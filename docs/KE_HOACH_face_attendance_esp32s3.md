@@ -3372,8 +3372,8 @@ firmware/
 ├── third_party/
 ├── assets/                           # ✅ commit — NGUỒN của partition `assets`
 │   ├── fonts/{gen_font.py, kiosk_ui_{15,20,24,28}.{c,h}}  # 4bpp khử răng cưa, sinh từ MiSans Latin
-│   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp giữ mẫu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
-│   ├── sounds/gen_voice.py           # sáu câu nói đọc bằng TTS, hai thứ tiếng (§6.2.8)
+│   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp thay "Xin cảm ơn" khi thiếu câu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
+│   ├── sounds/gen_voice.py           # sáu câu nói đọc bằng TTS, hai thứ tiếng, một giọng (§6.2.8)
 │   ├── sounds/{vi,en}/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav  # thành snd/{vi,en}/ qua STAGE
 │   └── build_assets.py               # → build/assets.bin (image SPIFFS)
 │
@@ -4274,8 +4274,8 @@ và thêm `…` thay vì để lại nửa chữ.
 Máy thương mại lấy nhiều mẫu và hiện vạch phần trăm; người dùng biết còn phải đứng bao lâu.
 `Capture` lấy **3 mẫu cách nhau ≥ 400 ms** (chính diện, hơi nghiêng trái, hơi nghiêng phải),
 mỗi mẫu là một `template_idx`, và vẽ ba vạch sáng dần. Người đang quay đầu không đọc được kính,
-nên màn này nói (§6.2.8): mỗi mẫu giữ được kêu một tiếng bíp, rồi câu nhắc của mẫu kế được đọc
-lên, và lưu xong thì nói "Đã lưu khuôn mặt". Câu nhắc đổi theo mẫu đang chờ, và tên
+nên màn này nói (§6.2.8): mỗi mẫu giữ được thì câu nhắc của mẫu kế được đọc lên ngay, và lưu
+xong thì nói "Đã lưu khuôn mặt". Câu nhắc đổi theo mẫu đang chờ, và tên
 người đang được chụp nằm ở thanh trên suốt màn, để mặt không thể rơi vào tên người khác.
 Bỏ dở giữa chừng thì những mẫu đã lấy **bị xoá**, vì một người chỉ có mẫu chính diện sẽ nhận
 kém ở mọi tư thế khác và đó là lỗi khó truy sau này.
@@ -4350,7 +4350,10 @@ chế*:
    vừa tránh nhoè vừa làm thao tác có cảm giác dứt khoát.
 3. **Có trễ ở ngưỡng nhận**, cùng lý do §4.5.5h.1: điểm mốc rung thì vạch sẽ giật quanh biên.
 4. **Quay nhầm bên thì nói ra** — "Quay ngược lại" — chứ không im lặng từ chối. Im lặng là lúc
-   người dùng nghĩ máy hỏng.
+   người dùng nghĩ máy hỏng. Nhầm bên là quay xa thêm về phía ngược lại **so với chỗ mẫu ấy bắt
+   đầu**, không so với mốc nhìn thẳng: mẫu nghiêng phải bắt đầu khi đầu còn nghiêng trái sau mẫu
+   trước, nên so với mốc thì người đang quay sang phải, chưa qua đường giữa, bị bảo "Quay ngược
+   lại" ngay sau câu "Quay nhẹ sang phải".
 5. **Không bao giờ nhốt người dùng.** Quá **6 giây** chưa đạt thì lấy **khung quay nhiều nhất
    đã thấy** rồi đi tiếp, không báo gì. Một mẫu hơi thiếu góc vẫn hơn một người bị kẹt ở màn
    đăng ký. Luật này đứng trên bốn luật kia.
@@ -6725,25 +6728,24 @@ Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn
 |---|---|---|---|
 | Mở cửa sau một lượt chấm công, kể cả lượt chỉ mở cửa | `APP_SOUND_OK` | `attend_task` | `thanks`: "Xin cảm ơn" · "Thank you" |
 | Màn `Capture` chờ mẫu chính diện | `APP_SOUND_LOOK_AHEAD` | `ui_task` | `look_ahead`: "Nhìn thẳng vào camera" · "Look at the camera" |
-| Giữ được một mẫu | `APP_SOUND_ENROLL` | `ui_task` | `ok.wav`, tiếng bíp |
 | Chờ mẫu nghiêng trái | `APP_SOUND_TURN_LEFT` | `ui_task` | `turn_left`: "Quay nhẹ sang trái" · "Turn slightly to the left" |
 | Chờ mẫu nghiêng phải | `APP_SOUND_TURN_RIGHT` | `ui_task` | `turn_right`: "Quay nhẹ sang phải" · "Turn slightly to the right" |
 | Quay nhầm bên (§4.5.5h.2 luật 4) | `APP_SOUND_TURN_BACK` | `ui_task` | `turn_back`: "Quay ngược lại" · "Turn the other way" |
-| Đã lưu đủ ba mẫu | `APP_SOUND_SAVED` | `ui_task` | `saved`: "Đã lưu khuôn mặt" · "Your face is saved" |
+| Đã lưu đủ ba mẫu | `APP_SOUND_SAVED` | `ui_task` | `saved`: "Đã lưu khuôn mặt" · "Your face has been saved" |
 
-Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả nó, `ui_task` đọc mỗi nhịp và đẩy tiếng khi câu đổi. Một mẫu giữ được nên nghe thành **bíp rồi câu kế tiếp**: tiếng bíp vào hàng trước, câu kế vào ở nhịp sau, và `audio_task` phát lần lượt. "Đã lưu khuôn mặt" chỉ vào hàng sau khi bảng mẫu đã ghi xong xuống flash, nên nó đến sau tiếng bíp chừng thời gian một lần ghi (1,8–2,3 s). Mỗi câu nhắc chỉ nói một lần cho mỗi mẫu; "Quay ngược lại" thì nói lại được, nhưng cách lần trước ít nhất **3 s**, vì người đang loay hoay quay qua quay lại sẽ đẩy nó lên liên tục.
+Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả nó, `ui_task` đọc mỗi nhịp và đẩy tiếng khi câu đổi. Một mẫu giữ được thì câu của mẫu kế được đọc ngay, không có tiếng bíp riêng: câu kế đã báo mẫu trước lấy xong, và một tiếng bíp chen trước nó là một âm thanh thứ hai, khác giọng, cho cùng một tin. Mẫu cuối không có câu kế nên lặng cho tới "Đã lưu khuôn mặt", câu chỉ vào hàng sau khi bảng mẫu đã ghi xong xuống flash, chừng thời gian một lần ghi (1,8–2,3 s); trong lúc ấy khung ngắm đã xanh và màn đã hiện "Đã thêm". Mỗi câu nhắc chỉ nói một lần cho mỗi mẫu; "Quay ngược lại" thì nói lại được, nhưng cách lần trước ít nhất **3 s**, vì người đang loay hoay quay qua quay lại sẽ đẩy nó lên liên tục.
 
-**Không nói:** "Giữ nguyên" chỉ kéo dài 300 ms, ngắn hơn chính câu nói; "Lại gần hơn" và "Lùi lại một chút" ở màn quét bật lên với mọi người đi ngang; từ chối, ảnh giả, không nhận ra là cái trượt của người ta; lỗi ở màn `Capture` hiện chữ trước mặt người vận hành. `APP_SOUND_DENIED` và `APP_SOUND_SPOOF` vì thế không ai đẩy, và còn trong bảng để không phá hợp đồng của `app_events.h`.
+**Không nói:** "Giữ nguyên" chỉ kéo dài 300 ms, ngắn hơn chính câu nói; "Lại gần hơn" và "Lùi lại một chút" ở màn quét bật lên với mọi người đi ngang; từ chối, ảnh giả, không nhận ra là cái trượt của người ta; lỗi ở màn `Capture` hiện chữ trước mặt người vận hành. `APP_SOUND_DENIED` và `APP_SOUND_SPOOF` vì thế không ai đẩy, và còn trong bảng để không phá hợp đồng của `app_events.h`. `APP_SOUND_ENROLL` cũng không ai đẩy: khe của nó giữ tiếng bíp để phát thay khi thiếu `thanks`.
 
-**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 206.708 B và bộ tiếng Anh 237.748 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
+**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 200.308 B và bộ tiếng Anh 231.028 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
 
 **`ok.wav` là tiếng bíp sinh bằng code, không phải bản ghi.** `assets/sounds/gen_beep.py` viết `sounds/beep.wav`: một sin 2 kHz dài 150 ms, hai sườn cosin 5 ms để loa không lách cách lúc bật tắt, đỉnh nửa thang (−6 dBFS). Nửa thang cân hai đầu: `drv_audio` chỉ nhân xuống theo âm lượng nên file nhỏ thì thanh trượt không nâng lên được, còn ở 100 % âm lượng dòng amp vẫn dưới ngân sách rail 1 (§2.5). Đổi cao độ, độ dài hay độ to là sửa hằng số trong script, sinh lại file rồi dựng lại ảnh như trên.
 
-**Câu nói do TTS đọc, không phải bản ghi.** `assets/sounds/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh), giọng thiết kế `female, young adult, moderate pitch`.
+**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `assets/sounds/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; mười một câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
 
-**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài, khởi điểm 0,28 s mỗi âm tiết cộng 0,15 s, và một seed; mỗi bản giữ lại là một bản PhoWhisper-large nghe ra khớp từng chữ với câu cần nói, chọn trong 8–24 bản ứng viên của câu ấy. Bản dư thời gian nào cũng hỏng; tiếng Anh vì vậy đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face is saved" thay "Face saved" (nghe ra "face save"). Chữ trên màn giữ nguyên.
+**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên.
 
-Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 0,74–1,81 s. Sinh lại bằng `make fw-voices`, chạy trong môi trường có `omnivoice` mà `OMNIVOICE_PROJECT` chỉ tới. Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
+Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 0,72–1,36 s. Sinh lại bằng `make fw-voices`, chạy trong môi trường có `omnivoice` mà `OMNIVOICE_PROJECT` chỉ tới. Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
 
 Font không nằm ở đây: bốn bảng chữ 4bpp của kiosk biên dịch thẳng vào ảnh firmware (`assets/fonts/kiosk_ui_{15,20,24,28}.c`, §4.5.5h), vì chúng phải vẽ được trước khi mount xong bất cứ thứ gì.
 
