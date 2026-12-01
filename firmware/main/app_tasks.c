@@ -75,7 +75,6 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define TOF_POLL_MS 100
 #define PRESENCE_WAIT_MS 50
 #define SOUND_WAIT_MS 20
-#define TURN_BACK_GAP_MS 3000             // "turn back" said again no sooner (KEHOACH 6.2.8)
 #define REST_ALL_MS 60000
 #define REST_POLL_MS 40
 #define SCREEN_DIM_PERCENT 0
@@ -2263,29 +2262,21 @@ static void speak(const app_wiring_t *wiring, app_sound_t sound)
 }
 
 // Each prompt is said once a sample; a fresh capture or a refusal clears the record (KEHOACH 6.2.8).
-static void say_cue(const app_wiring_t *wiring, ui_kiosk_cue_t cue, ui_kiosk_cue_t *said, int64_t *back_said_ms)
+static void say_cue(const app_wiring_t *wiring, ui_kiosk_cue_t cue, ui_kiosk_cue_t *said)
 {
     static const app_sound_t kSound[] = {
         [UI_KIOSK_CUE_LOOK_AHEAD] = APP_SOUND_LOOK_AHEAD,
         [UI_KIOSK_CUE_TURN_LEFT] = APP_SOUND_TURN_LEFT,
         [UI_KIOSK_CUE_TURN_RIGHT] = APP_SOUND_TURN_RIGHT,
-        [UI_KIOSK_CUE_TURN_BACK] = APP_SOUND_TURN_BACK,
     };
     if (cue == UI_KIOSK_CUE_NONE) {
         *said = UI_KIOSK_CUE_NONE;
         return;
     }
-    if (cue == UI_KIOSK_CUE_TURN_BACK) {
-        const int64_t now_ms = esp_timer_get_time() / 1000;
-        if (now_ms - *back_said_ms < TURN_BACK_GAP_MS) {
-            return;
-        }
-        *back_said_ms = now_ms;
-    } else if (cue == *said) {
+    if (cue == *said) {
         return;
-    } else {
-        *said = cue;
     }
+    *said = cue;
     speak(wiring, kSound[cue]);
 }
 
@@ -2312,7 +2303,6 @@ static void ui_task(void *arg)
     uint32_t owed_employee = 0;           // a bank to drop once the step in flight is over
     uint16_t owed_bank = 0;
     ui_kiosk_cue_t said = UI_KIOSK_CUE_NONE;
-    int64_t back_said_ms = -TURN_BACK_GAP_MS;
     // A wake relights the panel at this level, so it starts as the one NVS holds.
     atomic_store(&s_brightness_pct, app_boot_brightness_pct());
 
@@ -2321,7 +2311,7 @@ static void ui_task(void *arg)
             rest_level() == REST_ALL ? UI_REST_TICK_MS : UI_TICK_MS;
         vTaskDelay(pdMS_TO_TICKS(tick_ms));
         ui_kiosk_tick(tick_ms);
-        say_cue(wiring, ui_kiosk_capture_cue(), &said, &back_said_ms);
+        say_cue(wiring, ui_kiosk_capture_cue(), &said);
         const bool now_enrolling = ui_kiosk_enrolling();
         // A capture that failed or closed takes back the face it asked for (KEHOACH 4.5.5h.2).
         if (armed && !ui_kiosk_enrol_wanted()) {
@@ -2472,7 +2462,6 @@ static const char *const kVoice[APP_SOUND_COUNT] = {
     [APP_SOUND_LOOK_AHEAD] = "look_ahead",
     [APP_SOUND_TURN_LEFT] = "turn_left",
     [APP_SOUND_TURN_RIGHT] = "turn_right",
-    [APP_SOUND_TURN_BACK] = "turn_back",
     [APP_SOUND_SAVED] = "saved",
 };
 

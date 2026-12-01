@@ -24,7 +24,6 @@ typedef enum {
     APP_SOUND_LOOK_AHEAD,
     APP_SOUND_TURN_LEFT,
     APP_SOUND_TURN_RIGHT,
-    APP_SOUND_TURN_BACK,
     APP_SOUND_SAVED,
     APP_SOUND_COUNT,
 } app_sound_t;
