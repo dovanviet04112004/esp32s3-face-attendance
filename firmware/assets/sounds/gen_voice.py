@@ -27,12 +27,26 @@ FADE_S = 0.005
 PHRASES = {
     "thanks": {"vi": "Xin cảm ơn.", "en": "Thank you."},
     "look_ahead": {"vi": "Nhìn thẳng vào camera.", "en": "Look at the camera."},
-    "turn_left": {"vi": "Quay nhẹ sang trái.", "en": "Turn slightly left."},
-    "turn_right": {"vi": "Quay nhẹ sang phải.", "en": "Turn slightly right."},
+    "turn_left": {"vi": "Quay nhẹ sang trái.", "en": "Turn slightly to the left."},
+    "turn_right": {"vi": "Quay nhẹ sang phải.", "en": "Turn slightly to the right."},
     "turn_back": {"vi": "Quay ngược lại.", "en": "Turn the other way."},
-    "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Face saved."},
+    "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Your face is saved."},
 }
-SEEDS = {("thanks", "en"): 1}  # (clip, language) whose seed 0 swallows a syllable
+# Seconds and seed of the take each clip keeps: one PhoWhisper heard word for word (KEHOACH 6.2.8).
+TAKES = {
+    ("thanks", "vi"): (0.99, 0),
+    ("thanks", "en"): (0.71, 0),
+    ("look_ahead", "vi"): (1.30, 0),
+    ("look_ahead", "en"): (1.83, 1),
+    ("turn_left", "vi"): (1.27, 0),
+    ("turn_left", "en"): (1.30, 0),
+    ("turn_right", "vi"): (1.27, 0),
+    ("turn_right", "en"): (1.30, 0),
+    ("turn_back", "vi"): (0.99, 0),
+    ("turn_back", "en"): (1.55, 1),
+    ("saved", "vi"): (1.27, 0),
+    ("saved", "en"): (1.00, 0),
+}
 
 
 def shaped(audio: np.ndarray) -> np.ndarray:
@@ -56,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument(
-        "--seed", type=int, default=None, help="one seed for every clip, to audition takes"
+        "--seed", type=int, default=None, help="one seed for every clip, to audition"
     )
     args = parser.parse_args(argv)
 
@@ -70,15 +84,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     for name, said in PHRASES.items():
         for language, text in said.items():
-            seed = args.seed if args.seed is not None else SEEDS.get((name, language), 0)
+            seconds, seed = TAKES[(name, language)]
+            seed = args.seed if args.seed is not None else seed
             torch.manual_seed(seed)
-            audio = model.generate(text=[text], language=language, instruct=[VOICE])[0]
+            # Left to itself the model pads a short line out and fills it by reading VOICE aloud.
+            audio = model.generate(
+                text=[text], language=language, instruct=[VOICE], duration=[seconds]
+            )[0]
             clip = shaped(np.asarray(audio))
             path = args.out / language / f"{name}.wav"
             path.parent.mkdir(parents=True, exist_ok=True)
             sf.write(path, clip, CLIP_HZ, subtype="PCM_16")
-            seconds = len(clip) / CLIP_HZ
-            print(f"{language}/{name}.wav seed {seed}: {seconds:.2f} s, {path.stat().st_size} B")
+            length_s = len(clip) / CLIP_HZ
+            print(f"{language}/{name}.wav seed {seed}: {length_s:.2f} s, {path.stat().st_size} B")
     return 0
 
 
