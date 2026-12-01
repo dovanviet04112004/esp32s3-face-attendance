@@ -63,6 +63,8 @@ uint32_t s_offer_serial;
 uint32_t s_taken_serial;
 int64_t s_clear_in_ms;
 std::atomic<int32_t> s_touch{ kTouchUp };
+bool s_pressing;                          // touch_task alone: a finger is down
+uint32_t s_presses;                       // touch_task alone: landings so far
 int32_t s_touch_taken = kTouchUp;         // the last value of s_touch handed on
 int32_t s_landed = kTouchUp;              // where the press in progress landed
 int32_t s_last = kTouchUp;                // the latest point of that press
@@ -180,12 +182,17 @@ int64_t now_ms()
 
 int touch_x(int32_t at)
 {
-    return (at >> 12) & 0xFFFF;
+    return (at >> 12) & 0xFFF;
 }
 
 int touch_y(int32_t at)
 {
     return at & 0xFFF;
+}
+
+int press_of(int32_t at)
+{
+    return (at >> 24) & 0x7F;
 }
 
 void hand_touch(int32_t at, bool down)
@@ -256,6 +263,10 @@ void take_touch()
     }
     s_touch_taken = now;
     s_touched_ms = now_ms();
+    // A lift and the next landing inside one tick leave only the new point (KEHOACH 5.3).
+    if (now >= 0 && s_landed >= 0 && press_of(now) != press_of(s_landed)) {
+        lift(false);
+    }
     if (now >= 0 && s_landed < 0) {
         land(now);
     } else if (now >= 0) {
@@ -531,12 +542,19 @@ void ui_kiosk_on_touch(bool down, int x, int y)
     if (!s_ready) {
         return;
     }
-    s_touch.store(down ? ((x & 0xFFFF) << 12) | (y & 0xFFF) : kTouchUp, std::memory_order_release);
+    if (down && !s_pressing) {
+        ++s_presses;
+    }
+    s_pressing = down;
+    // y in bits 0-11, x in 12-23, the landing's number in 24-30 (KEHOACH 5.3).
+    const uint32_t at = (s_presses & 0x7Fu) << 24 | ((uint32_t)x & 0xFFFu) << 12 | ((uint32_t)y & 0xFFFu);
+    s_touch.store(down ? (int32_t)at : kTouchUp, std::memory_order_release);
 }
 
 void ui_kiosk_on_touch_lost(void)
 {
     if (s_ready) {
+        s_pressing = false;
         s_touch.store(kTouchLost, std::memory_order_release);
     }
 }
