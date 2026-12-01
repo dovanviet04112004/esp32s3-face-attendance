@@ -1139,8 +1139,8 @@ Hai rail, chung mass. Board đế nhận điện qua đúng hai domino vít: `J1
 | **Tổng** | ~375 mA | **~1.34 A** |
 
 Đỉnh 600 mA của amp ứng với tín hiệu tới loa có đỉnh khoảng 63 % thang, còn trong mức ra sạch của
-amp (~4,5 V đỉnh ở 1 % THD trên loa 4 Ω); dòng amp đi theo bình phương biên độ. Tiếng bíp mở cửa có
-đỉnh nửa thang (§6.2.8), nên ở 100 % âm lượng amp cần khoảng 380 mA, ở mức gieo 70 % khoảng 185 mA 🔬.
+amp (~4,5 V đỉnh ở 1 % THD trên loa 4 Ω); dòng amp đi theo bình phương biên độ. Mọi clip trong `assets`
+có đỉnh nửa thang (§6.2.8), nên ở 100 % âm lượng amp cần khoảng 380 mA, ở mức gieo 70 % khoảng 185 mA 🔬.
 
 **Rail 2 — 5 V / ≥ 1 A, cơ cấu chấp hành**
 
@@ -3355,7 +3355,9 @@ firmware/
 ├── third_party/
 ├── assets/                           # ✅ commit — NGUỒN của partition `assets`
 │   ├── fonts/{gen_font.py, kiosk_ui_{15,20,24,28}.{c,h}}  # 4bpp khử răng cưa, sinh từ MiSans Latin
-│   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp mở cửa (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
+│   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp giữ mẫu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
+│   ├── sounds/gen_voice.py           # sáu câu nói đọc bằng TTS, hai thứ tiếng (§6.2.8)
+│   ├── sounds/{vi,en}/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav  # thành snd/{vi,en}/ qua STAGE
 │   └── build_assets.py               # → build/assets.bin (image SPIFFS)
 │
 ├── models/                           # ❌ gitignore trừ README và meta.json ✅; lock chỉ ở contracts/
@@ -4254,9 +4256,9 @@ và thêm `…` thay vì để lại nửa chữ.
 
 Máy thương mại lấy nhiều mẫu và hiện vạch phần trăm; người dùng biết còn phải đứng bao lâu.
 `Capture` lấy **3 mẫu cách nhau ≥ 400 ms** (chính diện, hơi nghiêng trái, hơi nghiêng phải),
-mỗi mẫu là một `template_idx`, và vẽ ba vạch sáng dần. Mỗi mẫu giữ được còn kêu một tiếng bíp
-(§6.2.8): người đang quay đầu không đọc được kính, nghe bíp là biết hướng ấy xong để quay sang
-hướng kế. Câu nhắc đổi theo mẫu đang chờ, và tên
+mỗi mẫu là một `template_idx`, và vẽ ba vạch sáng dần. Người đang quay đầu không đọc được kính,
+nên màn này nói (§6.2.8): mỗi mẫu giữ được kêu một tiếng bíp, rồi câu nhắc của mẫu kế được đọc
+lên, và lưu xong thì nói "Đã lưu khuôn mặt". Câu nhắc đổi theo mẫu đang chờ, và tên
 người đang được chụp nằm ở thanh trên suốt màn, để mặt không thể rơi vào tên người khác.
 Bỏ dở giữa chừng thì những mẫu đã lấy **bị xoá**, vì một người chỉ có mẫu chính diện sẽ nhận
 kém ở mọi tư thế khác và đó là lỗi khó truy sau này.
@@ -5940,7 +5942,7 @@ và ở `metrics.json` của từng run, không viết thẳng vào code.
 |---|---|---|---|---|---|---|
 | `cam_task` | `drv_camera` | 0 | 7 | 4 KB | mỗi frame (~15 fps); màn phủ kín: thêm mỗi lần overlay đổi | `esp_camera_fb_get()` → vẽ preview kèm overlay của `ui_kiosk` → đẩy con trỏ vào `q_frame_ai` (overwrite). Màn phủ kín: chờ overlay mới tối đa một chu kỳ khung trước khi lấy khung (§4.5.5h) |
 | `tof_task` | `drv_tof` | 0 | 6 | 3 KB | ngắt GPIO3 / poll 100 ms | Đọc khoảng cách → phát `EVT_PRESENCE_ON/OFF`, đánh thức hệ thống |
-| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` từ partition `assets` **một lần lúc lên**, giữ PCM trong PSRAM rồi phát khi có `APP_SOUND_OK` hoặc `APP_SOUND_ENROLL`: mở cửa hay giữ mẫu xong không phải đọc file. Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
+| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và sáu câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: mở cửa hay giữ mẫu xong không phải đọc file. Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
 | `touch_task` | `drv_touch` | 0 | 5 | 3 KB | ngắt INT GPIO14; poll 40 ms chỉ khi đang có ngón tay | Đọc GT911 → ô `s_touch` của `ui_kiosk` (§5.3). Không ai chạm thì không có giao dịch I2C nào ngoài một lượt đọc an toàn mỗi giây, phòng ngắt lỡ |
 | **`ai_task`** | `svc_vision` | **1** | 5 | 8 KB | chờ `q_frame_ai` | mỗi khung một `svc_vision_step()`: detect, và khi mặt đã ổn định thì spoof → recog → tra bảng ngay trong bước đó (§4.5.5d); kết quả khác `NONE` → `q_result`; `esp_task_wdt_reset()` sau mỗi step (§5.1). Máy nghỉ, màn Cập nhật hay một màn phủ kín đang mở thì model nghỉ, khung trả thẳng về pool (§5.4) |
 | `ui_task` | `ui_kiosk` | 0 | 4 | 4 KB | tick 20 ms | Chạy `ScreenManager`, dựng ảnh overlay cho `cam_task`, đọc điểm chạm ở `s_touch`, đọc `eg_system`, đẩy `q_audio` mỗi khi giữ được một mẫu ghi danh mà không chờ. **Không cầm panel**: `cam_task` vẽ mọi màn, kể cả màn phủ kín (§4.5.5h) |
@@ -6217,7 +6219,7 @@ USB bảng mới, cả hai slot app và slot model.
 | `nvs` | Wi-Fi credential, device JWT, cấu hình, số serial — bố cục namespace ở §6.2.1 | `nvs_flash` |
 | `nvs_keys` | Khoá AES để mã hoá `nvs`. Chỉ có tác dụng khi bật Flash Encryption | `nvs_flash_secure_init` |
 | `models_0` / `models_1` | Header (magic, version, offset, sha256) + 3 file INT8 của một runtime: `.espdl` 2.160 KB hoặc `.tflite` 1.481 KB | `esp_partition_mmap` → `const void*`, **0 byte RAM**; ESP-DL chép trọng số từ đó sang PSRAM lúc nạp |
-| `assets` | file WAV thông báo (`snd/ok.wav`); font biên dịch thẳng vào app (§6.2.8) | SPIFFS, không ai ghi lúc chạy |
+| `assets` | file WAV thông báo (`snd/ok.wav`, `snd/{vi,en}/`); font biên dịch thẳng vào app (§6.2.8) | SPIFFS, không ai ghi lúc chạy |
 | `storage` | `db/faces.bin` (embedding), `log/attend.NNN` (append-only), `tmp/` — bố cục ở §6.2.3 | LittleFS (chống mất điện tốt hơn SPIFFS) |
 
 ### 6.2 Bố cục dữ liệu trên thiết bị
@@ -6692,14 +6694,35 @@ Ba hệ quả bắt buộc:
 
 ```
 /assets
-└── snd/ok.wav                                    # tiếng bíp; 16 kHz, 16-bit, mono
+└── snd/
+    ├── ok.wav                                    # tiếng bíp; 16 kHz, 16-bit, mono như mọi clip ở đây
+    ├── vi/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav   # sáu câu nói tiếng Việt
+    └── en/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav   # cùng sáu câu, tiếng Anh
 ```
 
-Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn LittleFS. SPIFFS của IDF không có cờ mount read-only: phân vùng mount bình thường, chỉ là không ai ghi. Cập nhật bằng cách dựng lại ảnh rồi ghi đè cả partition qua cổng nạp, `make fw-assets` rồi `make fw-part-write PART=assets IN=firmware/build/assets.bin`; OTA chưa có đường cho gói `ASSETS` (§7.7). Ảnh do `assets/build_assets.py` dựng bằng `spiffsgen.py` của IDF; script giữ **bảng ánh xạ** từ tên file nguồn sang tên trên thiết bị, nên đổi file âm thanh không phải sửa một dòng firmware nào. Script từ chối clip máy không phát được, theo đúng phép thử của `audio_task`: không phải PCM (mã định dạng 1), không phải 16 kHz 16-bit mono, hay to hơn `STORAGE_SOUND_CAP_BYTES` (128 KiB, khoảng 4 s) mà `audio_task` cấp làm bộ đệm.
+Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn LittleFS. SPIFFS của IDF không có cờ mount read-only: phân vùng mount bình thường, chỉ là không ai ghi. Cập nhật bằng cách dựng lại ảnh rồi ghi đè cả partition qua cổng nạp, `make fw-assets` rồi `make fw-part-write PART=assets IN=firmware/build/assets.bin`; OTA chưa có đường cho gói `ASSETS` (§7.7). Ảnh do `assets/build_assets.py` dựng bằng `spiffsgen.py` của IDF; script giữ **bảng ánh xạ** từ tên file nguồn sang tên trên thiết bị, nên đổi file âm thanh không phải sửa một dòng firmware nào. Script từ chối clip máy không phát được, theo đúng phép thử của `audio_task`: không phải PCM (mã định dạng 1), không phải 16 kHz 16-bit mono, hay to hơn `STORAGE_SOUND_CAP_BYTES` (128 KiB, khoảng 4 s); và từ chối bộ ngôn ngữ nào cộng tiếng bíp mà vượt vùng `STORAGE_SOUND_POOL_BYTES` `audio_task` nạp chúng vào.
 
-**Máy chỉ lên tiếng khi một việc đã xong: mở cửa, hay giữ được một mẫu ghi danh.** `app_sound_t` có bốn tiếng `ok / denied / spoof / enroll`, nhưng máy chỉ mang `ok.wav` và chỉ phát nó cho `ok` và `enroll`. Một lần từ chối đã hiện chữ và đổi màu khung ngắm ngay trước mặt người đứng đó (§4.5.5h.1), còn phát tiếng cho nó thì **thông báo cái trượt của người ta ra cả phòng** — kiosk đặt ở cửa, người xung quanh nghe được. Một tiếng bíp báo "xong rồi, đi được" là thứ duy nhất người chấm công cần nghe mà không phải nhìn màn. Ở màn `Capture` người đang quay đầu cũng không nhìn được màn, nên mỗi mẫu giữ được là một tiếng bíp báo "hướng này xong, quay tiếp" (§4.5.5h.2). `attend_task` vì thế chỉ đẩy `APP_SOUND_OK` vào `q_audio`, `ui_task` chỉ đẩy `APP_SOUND_ENROLL`, và bảng `app_sound_t` giữ nguyên bốn giá trị để không phá hợp đồng của `app_events.h`.
+**Máy nói khi một việc đã xong, và khi người trước máy phải làm bước kế mà không nhìn được màn.** Một lần từ chối đã hiện chữ và đổi màu khung ngắm ngay trước mặt người đứng đó (§4.5.5h.1), còn phát tiếng cho nó thì **thông báo cái trượt của người ta ra cả phòng** — kiosk đặt ở cửa, người xung quanh nghe được. Ở màn `Capture` thì ngược lại: người đang quay đầu không đọc được kính, nên mỗi bước ở đó được nói ra.
+
+| Lúc | `app_sound_t` | Ai đẩy vào `q_audio` | Phát |
+|---|---|---|---|
+| Mở cửa sau một lượt chấm công, kể cả lượt chỉ mở cửa | `APP_SOUND_OK` | `attend_task` | `thanks`: "Xin cảm ơn" · "Thank you" |
+| Màn `Capture` chờ mẫu chính diện | `APP_SOUND_LOOK_AHEAD` | `ui_task` | `look_ahead`: "Nhìn thẳng vào camera" · "Look at the camera" |
+| Giữ được một mẫu | `APP_SOUND_ENROLL` | `ui_task` | `ok.wav`, tiếng bíp |
+| Chờ mẫu nghiêng trái | `APP_SOUND_TURN_LEFT` | `ui_task` | `turn_left`: "Quay nhẹ sang trái" · "Turn slightly left" |
+| Chờ mẫu nghiêng phải | `APP_SOUND_TURN_RIGHT` | `ui_task` | `turn_right`: "Quay nhẹ sang phải" · "Turn slightly right" |
+| Quay nhầm bên (§4.5.5h.2 luật 4) | `APP_SOUND_TURN_BACK` | `ui_task` | `turn_back`: "Quay ngược lại" · "Turn the other way" |
+| Đã lưu đủ ba mẫu | `APP_SOUND_SAVED` | `ui_task` | `saved`: "Đã lưu khuôn mặt" · "Face saved" |
+
+Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả nó, `ui_task` đọc mỗi nhịp và đẩy tiếng khi câu đổi. Một mẫu giữ được nên nghe thành **bíp rồi câu kế tiếp**: tiếng bíp vào hàng trước, câu kế vào ở nhịp sau, và `audio_task` phát lần lượt. "Đã lưu khuôn mặt" chỉ vào hàng sau khi bảng mẫu đã ghi xong xuống flash, nên nó đến sau tiếng bíp chừng thời gian một lần ghi (1,8–2,3 s). Mỗi câu nhắc chỉ nói một lần cho mỗi mẫu; "Quay ngược lại" thì nói lại được, nhưng cách lần trước ít nhất **3 s**, vì người đang loay hoay quay qua quay lại sẽ đẩy nó lên liên tục.
+
+**Không nói:** "Giữ nguyên" chỉ kéo dài 300 ms, ngắn hơn chính câu nói; "Lại gần hơn" và "Lùi lại một chút" ở màn quét bật lên với mọi người đi ngang; từ chối, ảnh giả, không nhận ra là cái trượt của người ta; lỗi ở màn `Capture` hiện chữ trước mặt người vận hành. `APP_SOUND_DENIED` và `APP_SOUND_SPOOF` vì thế không ai đẩy, và còn trong bảng để không phá hợp đồng của `app_events.h`.
+
+**Câu nói theo ngôn ngữ của kiosk.** `audio_task` đọc `ui/lang` trong NVS trước mỗi lần phát; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 300.468 B và bộ tiếng Anh 308.788 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
 
 **`ok.wav` là tiếng bíp sinh bằng code, không phải bản ghi.** `assets/sounds/gen_beep.py` viết `sounds/beep.wav`: một sin 2 kHz dài 150 ms, hai sườn cosin 5 ms để loa không lách cách lúc bật tắt, đỉnh nửa thang (−6 dBFS). Nửa thang cân hai đầu: `drv_audio` chỉ nhân xuống theo âm lượng nên file nhỏ thì thanh trượt không nâng lên được, còn ở 100 % âm lượng dòng amp vẫn dưới ngân sách rail 1 (§2.5). Đổi cao độ, độ dài hay độ to là sửa hằng số trong script, sinh lại file rồi dựng lại ảnh như trên.
+
+**Câu nói do TTS đọc, không phải bản ghi.** `assets/sounds/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh), giọng thiết kế `female, young adult, moderate pitch`, seed 0 cho mọi câu trừ `en/thanks` (seed 1: seed 0 nuốt chữ, chỉ dài 0,55 s so với 1,3 s). Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 1,4–1,8 s. Sinh lại bằng `make fw-voices`, chạy trong môi trường có `omnivoice` mà `OMNIVOICE_PROJECT` chỉ tới. Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
 
 Font không nằm ở đây: bốn bảng chữ 4bpp của kiosk biên dịch thẳng vào ảnh firmware (`assets/fonts/kiosk_ui_{15,20,24,28}.c`, §4.5.5h), vì chúng phải vẽ được trước khi mount xong bất cứ thứ gì.
 
