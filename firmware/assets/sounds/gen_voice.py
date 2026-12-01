@@ -1,6 +1,7 @@
 """Speak the kiosk's voice prompts with KhanhTTS-OmniVoice and write them as clips audio_task plays.
 
-Runs in an environment that has `omnivoice`, `soxr` and `soundfile` (KEHOACH 6.2.8); every
+Runs in an environment that has `omnivoice`, `soxr` and `soundfile` (KEHOACH 6.2.8). The vi thanks
+take is designed from VOICE and every other clip clones it, so the kiosk speaks in one voice; every
 clip comes out 16 kHz 16-bit mono, trimmed, faded and peaking at half scale like the beep.
 """
 
@@ -17,6 +18,7 @@ from huggingface_hub import snapshot_download
 
 MODEL = "kjanh/KhanhTTS-OmniVoice@20d056b8ea5d8d578b4cbaf1f703012fa3798a84"
 VOICE = "female, young adult, moderate pitch"
+REFERENCE = ("thanks", "vi")  # the designed take the other clips clone
 TTS_HZ = 24000
 CLIP_HZ = 16000
 PEAK = 0.5  # the beep's level, inside rail 1 (KEHOACH 2.5)
@@ -30,22 +32,22 @@ PHRASES = {
     "turn_left": {"vi": "Quay nhẹ sang trái.", "en": "Turn slightly to the left."},
     "turn_right": {"vi": "Quay nhẹ sang phải.", "en": "Turn slightly to the right."},
     "turn_back": {"vi": "Quay ngược lại.", "en": "Turn the other way."},
-    "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Your face is saved."},
+    "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Your face has been saved."},
 }
-# Seconds and seed of the take each clip keeps: one PhoWhisper heard word for word (KEHOACH 6.2.8).
+# Seconds and seed of each kept take: heard word for word, near the reference voice (KEHOACH 6.2.8).
 TAKES = {
     ("thanks", "vi"): (0.99, 0),
-    ("thanks", "en"): (0.71, 0),
-    ("look_ahead", "vi"): (1.30, 0),
-    ("look_ahead", "en"): (1.83, 1),
-    ("turn_left", "vi"): (1.27, 0),
-    ("turn_left", "en"): (1.30, 0),
-    ("turn_right", "vi"): (1.27, 0),
-    ("turn_right", "en"): (1.30, 0),
-    ("turn_back", "vi"): (0.99, 0),
-    ("turn_back", "en"): (1.55, 1),
-    ("saved", "vi"): (1.27, 0),
-    ("saved", "en"): (1.00, 0),
+    ("thanks", "en"): (0.80, 3),
+    ("look_ahead", "vi"): (1.17, 0),
+    ("look_ahead", "en"): (1.65, 2),
+    ("turn_left", "vi"): (1.14, 1),
+    ("turn_left", "en"): (1.46, 1),
+    ("turn_right", "vi"): (1.14, 0),
+    ("turn_right", "en"): (1.46, 0),
+    ("turn_back", "vi"): (0.99, 1),
+    ("turn_back", "en"): (1.40, 0),
+    ("saved", "vi"): (1.14, 1),
+    ("saved", "en"): (1.30, 2),
 }
 
 
@@ -70,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument(
-        "--seed", type=int, default=None, help="one seed for every clip, to audition"
+        "--seed", type=int, default=None, help="one seed for every cloned clip, to audition"
     )
     args = parser.parse_args(argv)
 
@@ -82,16 +84,30 @@ def main(argv: list[str] | None = None) -> int:
         device_map="cuda:0",
         dtype=torch.float16,
     )
+
+    def take(name: str, language: str, seed: int, **voice) -> np.ndarray:
+        seconds, _ = TAKES[(name, language)]
+        torch.manual_seed(seed)
+        # Left to itself the model pads a short line out and fills it by reading VOICE aloud.
+        audio = model.generate(
+            text=[PHRASES[name][language]], language=language, duration=[seconds], **voice
+        )[0]
+        return np.asarray(audio, dtype=np.float32)
+
+    reference = take(*REFERENCE, TAKES[REFERENCE][1], instruct=[VOICE])
+    clone = model.create_voice_clone_prompt(
+        ref_audio=(torch.from_numpy(reference)[None], TTS_HZ),
+        ref_text=PHRASES[REFERENCE[0]][REFERENCE[1]],
+    )
     for name, said in PHRASES.items():
-        for language, text in said.items():
-            seconds, seed = TAKES[(name, language)]
-            seed = args.seed if args.seed is not None else seed
-            torch.manual_seed(seed)
-            # Left to itself the model pads a short line out and fills it by reading VOICE aloud.
-            audio = model.generate(
-                text=[text], language=language, instruct=[VOICE], duration=[seconds]
-            )[0]
-            clip = shaped(np.asarray(audio))
+        for language in said:
+            seed = TAKES[(name, language)][1]
+            if (name, language) == REFERENCE:
+                audio = reference
+            else:
+                seed = args.seed if args.seed is not None else seed
+                audio = take(name, language, seed, voice_clone_prompt=[clone])
+            clip = shaped(audio)
             path = args.out / language / f"{name}.wav"
             path.parent.mkdir(parents=True, exist_ok=True)
             sf.write(path, clip, CLIP_HZ, subtype="PCM_16")
