@@ -3916,6 +3916,21 @@ Không có luật này thì một cú vuốt qua danh sách Wi-Fi chọn mạng 
 qua danh sách lấy mặt mở chụp cho người ở cuối đường vuốt, còn ngón lướt qua thanh trượt thì kéo
 luôn thanh ấy. Kiosk không có danh sách cuộn, nên kéo không có nghĩa gì ngoài thanh trượt.
 
+**Kéo thanh trượt chỉ vẽ lại dải hàng của nó.** Mỗi nấc kéo đổi đúng một hàng. Vẽ lại cả màn thì
+`ui_task` tốn ~21 ms dựng map và `cam_task` tốn ~51 ms (trung vị) ghi cả panel, và hai việc ấy nối
+đuôi nhau vì map sau chỉ được dựng khi map trước đã lên kính. Đo 01/12 trên kiosk: thanh trượt lên
+kính 11,6 lần mỗi giây, 86 ms một lần, trong khi cảm ứng đọc ngón mỗi 40 ms. Nên màn nào phủ kín
+panel mà có thứ để kéo thì khai `band()`, tức các hàng cú kéo làm đổi. Một nhịp chỉ bẩn vì `on_drag`
+thì `ui_task` nới dải ấy ra bội của `DRV_LCD_STRIP_ROWS`, rồi xoá, vẽ và gửi đúng các hàng đó.
+`Canvas` cắt mọi nét vẽ vào dải, nên `paint()` của màn vẫn là một hàm duy nhất. Dải phải trùm trọn
+các dải 20 dòng của panel, vì `drv_lcd_paint` tô nền cả dải nó ghi: dải lệch thì các hàng nằm ngoài
+dải hàng nhưng trong cùng dải panel bị tô nền mất nét. Màn xem trước không dùng cách này, vì mỗi
+khung video vẽ lại cả panel và một map thiếu hàng là mất chữ. Nhịp nào bẩn vì lý do khác thì vẽ cả
+màn như thường, và cú nhấc ngón cũng vẽ lại cả màn một lần. Đo lại cùng ngày sau khi đổi, cảm ứng
+đọc mỗi 20 ms: dựng một dải mất ~9 ms và ghi mất ~24 ms (trung vị; không phải chờ tia quét chống
+xé hình của §2.3A thì chỉ 5 ms), thanh trượt lên kính 23,3 lần mỗi giây (43 ms một lần), và một
+điểm ngón tới lúc lên kính mất 42 ms (trung vị).
+
 **Không dùng LVGL, và đó là hệ quả của chính đoạn dưới.** §4.5.5h đã chốt vùng preview vẽ
 thẳng, không qua LVGL — mà **màn hình chính của kiosk chính là preview**. Để LVGL vào thì hai
 bộ vẽ cùng ghi một panel SPI và phải xếp hàng sau một khoá chung, còn mỗi lần chuyển màn là
@@ -5963,7 +5978,7 @@ và ở `metrics.json` của từng run, không viết thẳng vào code.
 | `cam_task` | `drv_camera` | 0 | 7 | 4 KB | mỗi frame (~15 fps); màn phủ kín: thêm mỗi lần overlay đổi | `esp_camera_fb_get()` → vẽ preview kèm overlay của `ui_kiosk` → đẩy con trỏ vào `q_frame_ai` (overwrite). Màn phủ kín: chờ overlay mới tối đa một chu kỳ khung trước khi lấy khung (§4.5.5h) |
 | `tof_task` | `drv_tof` | 0 | 6 | 3 KB | ngắt GPIO3 / poll 100 ms | Đọc khoảng cách → phát `EVT_PRESENCE_ON/OFF`, đánh thức hệ thống |
 | `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và sáu câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: mở cửa hay giữ mẫu xong không phải đọc file. Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
-| `touch_task` | `drv_touch` | 0 | 5 | 3 KB | ngắt INT GPIO14; poll 40 ms chỉ khi đang có ngón tay | Đọc GT911 → ô `s_touch` của `ui_kiosk` (§5.3). Không ai chạm thì không có giao dịch I2C nào ngoài một lượt đọc an toàn mỗi giây, phòng ngắt lỡ |
+| `touch_task` | `drv_touch` | 0 | 5 | 3 KB | ngắt INT GPIO14; poll 20 ms chỉ khi đang có ngón tay, bằng nhịp `ui_task`, để thanh trượt nhận đủ từng điểm (§4.5.5h) | Đọc GT911 → ô `s_touch` của `ui_kiosk` (§5.3). Không ai chạm thì không có giao dịch I2C nào ngoài một lượt đọc an toàn mỗi giây, phòng ngắt lỡ |
 | **`ai_task`** | `svc_vision` | **1** | 5 | 8 KB | chờ `q_frame_ai` | mỗi khung một `svc_vision_step()`: detect, và khi mặt đã ổn định thì spoof → recog → tra bảng ngay trong bước đó (§4.5.5d); kết quả khác `NONE` → `q_result`; `esp_task_wdt_reset()` sau mỗi step (§5.1). Máy nghỉ, màn Cập nhật hay một màn phủ kín đang mở thì model nghỉ, khung trả thẳng về pool (§5.4) |
 | `ui_task` | `ui_kiosk` | 0 | 4 | 4 KB | tick 20 ms | Chạy `ScreenManager`, dựng ảnh overlay cho `cam_task`, đọc điểm chạm ở `s_touch`, đọc `eg_system`, đẩy `q_audio` mỗi khi giữ được một mẫu ghi danh mà không chờ. **Không cầm panel**: `cam_task` vẽ mọi màn, kể cả màn phủ kín (§4.5.5h) |
 | `attend_task` | `svc_attendance` | 0 | 4 | 4 KB | chờ `q_result` | State machine, chống trùng, ghi LittleFS, mở cửa, đẩy `q_audio` + `q_uplink` |
@@ -6031,7 +6046,7 @@ Overlay vì thế không tốn thêm một byte nào trên SPI và không tốn 
 **Không có semaphore giữa ISR camera và `cam_task`.** `esp_camera_fb_get()` đã tự chặn cho tới khi có khung, nên một binary semaphore nữa chỉ là tầng chờ thứ hai chờ đúng thứ mà tầng dưới đã chờ. Tầng dưới ấy là của esp32-camera: ngắt DMA báo cho `cam_task` riêng của driver (§5.2) qua một hàng sự kiện, và khung đầy nằm trong hàng 3 con trỏ — `GRAB_LATEST` với pool 4 khung — chờ `esp_camera_fb_get()` lấy.
 
 | `q_result` | Queue, depth 4, `svc_vision_result_t` | 4 × 156 B | `ai_task` | `attend_task` | Tách hẳn tính toán khỏi nghiệp vụ |
-| `s_touch` | **`std::atomic<int32_t>`** trong `ui_kiosk`, không phải queue | 4 B | `touch_task` | `ui_task` | Điểm chạm là **mức, không phải chuỗi sự kiện**: `ui_task` chỉ cần biết ngón tay *đang* ở đâu tại mỗi nhịp 20 ms. Hàng đợi ở đây phát lại những điểm đã cũ và làm nút bấm trễ theo độ sâu hàng đợi. Một người ghi, một người đọc, `release`/`acquire` — không khoá, không mất, không cũ. Ngón nhấc lên lưu `-1` và `ui_task` dựng lại cú thả: tại chỗ ngón đặt xuống nếu ngón chưa trượt quá `kTapSlopPx`, còn trượt xa hơn là kéo, chỉ thanh trượt nhận (§4.5.5h) |
+| `s_touch` | **`std::atomic<int32_t>`** trong `ui_kiosk`, không phải queue | 4 B | `touch_task` | `ui_task` | Điểm chạm là **mức, không phải chuỗi sự kiện**: `ui_task` chỉ cần biết ngón tay *đang* ở đâu tại mỗi nhịp 20 ms. Hàng đợi ở đây phát lại những điểm đã cũ và làm nút bấm trễ theo độ sâu hàng đợi. Một người ghi, một người đọc, `release`/`acquire` — không khoá, không cũ. Ngón nhấc lên lưu `-1` và `ui_task` dựng lại cú thả: tại chỗ ngón đặt xuống nếu ngón chưa trượt quá `kTapSlopPx`, còn trượt xa hơn là kéo, chỉ thanh trượt nhận (§4.5.5h). **Mỗi lần đặt ngón mang một số thứ tự 7 bit** cùng toạ độ (y 12 bit, x 12 bit, số thứ tự ở bit 24–30): ngón nhấc rồi một ngón khác đặt xuống trong cùng một nhịp thì ô chỉ còn điểm mới, và số khác đi là cách duy nhất `ui_task` biết lần bấm cũ đã xong. Thấy số mới khi lần cũ còn mở, nó dựng cú thả cho lần cũ rồi mới nhận lần mới. Thiếu số ấy thì hai cú bấm nối nhau đọc thành một cú trượt dài: đo 01/12 trên kiosk, 2 trong 67 lần bấm nhanh có lần nhấc và lần đặt cách nhau 3 ms, cú trước không kích hoạt và cú sau, một lần kéo thanh độ sáng, bị bỏ cả. Có số thứ tự, đo lại: 77 trên 77 lần bấm tới màn, 7 lần trong đó được tách ra nhờ số |
 | `s_offer` (+ `s_offer_lock`) | **`portMUX_TYPE` + một `ui_kiosk_verdict_t`** trong `ui_kiosk`, không phải queue | 44 B | `attend_task` | `ui_task` | Phán quyết cũng là **mức**: màn chỉ cần câu mới nhất, và mỗi nhịp 20 ms so số thứ tự để biết có câu mới. Nhưng nó dài hơn một từ máy (loại, track, mã, tên), nên một atomic không chở hết, còn chép rời thì tên của người này đi với mã của người kia. Chép dưới spinlock: vài chục byte, không gọi gì bên trong |
 | `q_audio` | Queue, depth 4, `app_sound_t` | 4 × 4 B | `attend_task`, `ui_task` | `audio_task` | Phát âm không được chặn nghiệp vụ; chỉ lượt mở cửa và mẫu ghi danh giữ được mới lên tiếng (§6.2.8) |
 | `q_uplink` | Queue, depth 16, `storage_attend_record_t` | 16 × 48 B | `attend_task` | `sync_task` | **Chỉ là lời nhắc, không phải hàng đợi thật**: bản ghi đã nằm trên LittleFS kèm con trỏ trước khi chạm vào đây (§6.2.6), nên đầy là chuyện bình thường chứ không phải lỗi — nhất là khi `sync_task` chưa tồn tại. Vì vậy chỉ log **một lần** ở cạnh đầy, không log mỗi bản ghi |
