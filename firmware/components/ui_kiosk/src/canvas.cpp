@@ -28,7 +28,7 @@ uint8_t coverage_at(float distance, float radius)
 // the spans the last screen touched is already zero.
 void Canvas::clear() noexcept
 {
-    for (int row = 0; row < height_; ++row) {
+    for (int row = clip_y1_; row < clip_y2_; ++row) {
         if (row_x2_[row] > row_x1_[row]) {
             memset(cells_ + (size_t)row * width_ + row_x1_[row], 0,
                    (size_t)(row_x2_[row] - row_x1_[row]));
@@ -47,6 +47,12 @@ void Canvas::wipe() noexcept
     }
 }
 
+void Canvas::clip_rows(int y1, int y2) noexcept
+{
+    clip_y1_ = y1 > 0 ? y1 : 0;
+    clip_y2_ = y2 < height_ ? y2 : height_;
+}
+
 void Canvas::touched(int x1, int y1, int x2, int y2) noexcept
 {
     for (int row = y1; row < y2; ++row) {
@@ -57,8 +63,11 @@ void Canvas::touched(int x1, int y1, int x2, int y2) noexcept
 
 void Canvas::offer_painted() noexcept
 {
-    memcpy(send_x1_, row_x1_, sizeof(send_x1_));
-    memcpy(send_x2_, row_x2_, sizeof(send_x2_));
+    for (int row = 0; row < height_; ++row) {
+        const bool held = row >= clip_y1_ && row < clip_y2_;
+        send_x1_[row] = held ? row_x1_[row] : (int16_t)width_;
+        send_x2_[row] = held ? row_x2_[row] : 0;
+    }
 }
 
 int Canvas::regions(Region *out, int cap) const noexcept
@@ -91,7 +100,7 @@ int Canvas::regions(Region *out, int cap) const noexcept
 // not erase an earlier centre: same colour keeps whichever covers more.
 void Canvas::put(int x, int y, uint8_t cell) noexcept
 {
-    if (x < 0 || x >= width_ || y < 0 || y >= height_) {
+    if (x < 0 || x >= width_ || y < clip_y1_ || y >= clip_y2_) {
         return;
     }
     uint8_t *at = &cells_[(size_t)y * width_ + x];
@@ -105,9 +114,9 @@ void Canvas::put(int x, int y, uint8_t cell) noexcept
 void Canvas::fill(int x, int y, int w, int h, uint8_t colour) noexcept
 {
     const int x1 = x > 0 ? x : 0;
-    const int y1 = y > 0 ? y : 0;
+    const int y1 = y > clip_y1_ ? y : clip_y1_;
     const int x2 = x + w < width_ ? x + w : width_;
-    const int y2 = y + h < height_ ? y + h : height_;
+    const int y2 = y + h < clip_y2_ ? y + h : clip_y2_;
     if (x2 <= x1 || y2 <= y1) {
         return;
     }
@@ -211,7 +220,7 @@ void Canvas::stamp(theme::Font face, int pen_x, int top, const char *utf8, int b
         const int stride = (glyph->w + 1) / 2;
         for (int gy = 0; gy < glyph->h; ++gy) {
             const int row = top + glyph->off_y + gy;
-            if (row < 0 || row >= height_) {
+            if (row < clip_y1_ || row >= clip_y2_) {
                 continue;
             }
             for (int gx = 0; gx < glyph->w; ++gx) {

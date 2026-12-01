@@ -51,6 +51,7 @@ uint32_t s_sent;                          // serial of the last map published
 std::atomic<uint32_t> s_on_glass{ 0 };    // serial cam_task last put on the panel
 bool s_ready;
 bool s_dirty = true;
+bool s_band_dirty;                        // a drag moved only the rows its screen names
 SemaphoreHandle_t s_published;
 
 ui::Sight s_seen;
@@ -230,7 +231,7 @@ void slide(int32_t at)
     ui::Screen *screen = ui::manager().current();
     if (screen->drags()) {
         s_dragging = true;
-        s_dirty = screen->on_drag(touch_x(at), touch_y(at)) || s_dirty;
+        s_band_dirty = screen->on_drag(touch_x(at), touch_y(at)) || s_band_dirty;
         return;
     }
     // A slide on a screen that drags nothing ends the press there: whatever it held stays unfired.
@@ -619,7 +620,7 @@ void ui_kiosk_tick(uint32_t dt_ms)
     }
     s_enrolling.store(ui::manager().at() == ui::ScreenId::Capture, std::memory_order_release);
     s_spoken_code.store(ui::language_code(ui::language()), std::memory_order_release);
-    if (!s_dirty) {
+    if (!s_dirty && !s_band_dirty) {
         return;
     }
     // The next map is a delta against this one, so publishing over an untaken map drops what it alone carried.
@@ -639,11 +640,23 @@ void ui_kiosk_tick(uint32_t dt_ms)
     if (free_slot < 0) {
         return;
     }
+    ui::Screen *screen = ui::manager().current();
+    int y1 = 0;
+    int y2 = APP_LCD_V_RES;
+    // Video repaints the whole panel each frame, so only a covering screen keeps rows a map leaves out.
+    if (s_dirty || !screen->opaque() || !screen->band(&y1, &y2)) {
+        y1 = 0;
+        y2 = APP_LCD_V_RES;
+    }
     s_dirty = false;
+    s_band_dirty = false;
     s_next = free_slot;
     ui::Canvas &canvas = *s_canvas[s_next];
+    // drv_lcd grounds each strip it writes whole, so a band takes whole strips (KEHOACH 4.5.5h).
+    canvas.clip_rows(y1 / DRV_LCD_STRIP_ROWS * DRV_LCD_STRIP_ROWS,
+                     (y2 + DRV_LCD_STRIP_ROWS - 1) / DRV_LCD_STRIP_ROWS * DRV_LCD_STRIP_ROWS);
     canvas.clear();
-    ui::manager().current()->paint(canvas, s_seen);
+    screen->paint(canvas, s_seen);
     publish(canvas);
 }
 

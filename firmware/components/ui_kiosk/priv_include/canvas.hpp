@@ -16,7 +16,7 @@ enum class Align : uint8_t { Left, Centre, Right };
 class Canvas {
 public:
     Canvas(uint8_t *cells, int width, int height) noexcept
-        : cells_(cells), width_(width), height_(height)
+        : cells_(cells), width_(width), height_(height), clip_y2_(height)
     {
     }
 
@@ -26,6 +26,11 @@ public:
 
     /** Zero the whole map, for a buffer nothing has painted into yet. */
     void wipe() noexcept;
+
+    /** Hold every later write, clear() and offer_painted() to rows [y1, y2).
+     *  @ctx ui_task | non-blocking | rows outside keep their cells; 0 and the height free it
+     */
+    void clip_rows(int y1, int y2) noexcept;
 
     struct Region {
         int16_t x;
@@ -92,6 +97,8 @@ private:
     uint8_t *cells_;
     int width_;
     int height_;
+    int clip_y1_ = 0;
+    int clip_y2_;
     int16_t row_x1_[APP_LCD_V_RES] = {};
     int16_t row_x2_[APP_LCD_V_RES] = {};
     int16_t send_x1_[APP_LCD_V_RES] = {};

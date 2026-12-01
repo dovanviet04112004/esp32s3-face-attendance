@@ -819,6 +819,16 @@ public:
         return drag(held_, x);
     }
 
+    bool band(int *y1, int *y2) const noexcept override
+    {
+        if (!drags()) {
+            return false;
+        }
+        *y1 = slider_y(held_ == kBright ? 0 : 1);
+        *y2 = *y1 + theme::kRowH;
+        return true;
+    }
+
     bool on_touch(int x, int y, bool down) noexcept override
     {
         if (down && on_slider(x, y, kBright)) {

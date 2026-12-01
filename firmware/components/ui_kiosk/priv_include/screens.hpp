@@ -55,6 +55,10 @@ public:
     virtual bool drags() const noexcept { return false; }
     /** @ret true when the screen wants repainting */
     virtual bool on_drag(int x, int y) noexcept { return false; }
+    /** The rows [y1, y2) an on_drag repaint changes, so only they are sent (KEHOACH 4.5.5h).
+     *  @ret false when a drag repaints the whole screen
+     */
+    virtual bool band(int *y1, int *y2) const noexcept { return false; }
     virtual bool tick(uint32_t dt_ms, const Sight &seen) noexcept { return false; }
     virtual void paint(Canvas &to, const Sight &seen) noexcept = 0;
 
