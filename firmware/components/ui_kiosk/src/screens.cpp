@@ -1346,6 +1346,11 @@ private:
             origin_sum_ += yaw_;
             ++origin_n_;
         }
+        if (kept_ > 0 && !start_known_) {
+            const float turn = (yaw_ - origin()) * wanted();
+            start_turn_ = turn < 0.0f ? turn : 0.0f;
+            start_known_ = true;
+        }
     }
 
     // Six seconds of trying settles for the best turn this person managed rather
@@ -1408,15 +1413,15 @@ private:
         return wrong_ ? text(StrId::CaptureTurnBack) : nullptr;
     }
 
-    // Any turn against the asked side counts, not only a wide one: silence is
-    // when a person decides the machine is broken (KEHOACH 4.5.5h.2 rule 4).
+    // Any turn further against the asked side than where this sample began counts, not only
+    // a wide one: the right sample begins turned left (KEHOACH 4.5.5h.2 rule 4).
     bool astray(const Sight &seen) const noexcept
     {
-        if (!seen.face || kept_ == 0) {
+        if (!seen.face || kept_ == 0 || !start_known_) {
             return false;
         }
         const float turn = (yaw_ - origin()) * wanted();
-        return wrong_ ? turn < 0.0f : turn < -kWrongYaw;
+        return wrong_ ? turn < start_turn_ : turn < start_turn_ - kWrongYaw;
     }
 
     // Retry keeps the id and the name, so the three fresh samples overwrite the
@@ -1451,6 +1456,7 @@ private:
         best_ = 0.0f;
         armed_ = false;
         wrong_ = false;
+        start_known_ = false;
         step_ = -1;
     }
 
@@ -1486,6 +1492,8 @@ private:
     int ring_ = 0;
     int voted_ = 0;
     float yaw_ = 0.0f;                  // the de-spiked turn every gate reads
+    float start_turn_ = 0.0f;           // turn at this sample's first reading, at most 0
+    bool start_known_ = false;
     int step_ = -1;
     bool took_ = false;
     bool armed_ = false;
