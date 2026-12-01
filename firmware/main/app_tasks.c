@@ -75,6 +75,7 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define TOF_POLL_MS 100
 #define PRESENCE_WAIT_MS 50
 #define SOUND_WAIT_MS 20
+#define TURN_BACK_GAP_MS 3000             // "turn back" said again no sooner (KEHOACH 6.2.8)
 #define REST_ALL_MS 60000
 #define REST_POLL_MS 40
 #define SCREEN_DIM_PERCENT 0
@@ -2263,6 +2264,40 @@ static void announce_sample(const app_wiring_t *wiring)
     }
 }
 
+static void speak(const app_wiring_t *wiring, app_sound_t sound)
+{
+    if (xQueueSend(wiring->sounds, &sound, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "voice %d dropped, audio queue full", (int)sound);
+    }
+}
+
+// Each prompt is said once a sample; a fresh capture or a refusal clears the record (KEHOACH 6.2.8).
+static void say_cue(const app_wiring_t *wiring, ui_kiosk_cue_t cue, ui_kiosk_cue_t *said, int64_t *back_said_ms)
+{
+    static const app_sound_t kSound[] = {
+        [UI_KIOSK_CUE_LOOK_AHEAD] = APP_SOUND_LOOK_AHEAD,
+        [UI_KIOSK_CUE_TURN_LEFT] = APP_SOUND_TURN_LEFT,
+        [UI_KIOSK_CUE_TURN_RIGHT] = APP_SOUND_TURN_RIGHT,
+        [UI_KIOSK_CUE_TURN_BACK] = APP_SOUND_TURN_BACK,
+    };
+    if (cue == UI_KIOSK_CUE_NONE) {
+        *said = UI_KIOSK_CUE_NONE;
+        return;
+    }
+    if (cue == UI_KIOSK_CUE_TURN_BACK) {
+        const int64_t now_ms = esp_timer_get_time() / 1000;
+        if (now_ms - *back_said_ms < TURN_BACK_GAP_MS) {
+            return;
+        }
+        *back_said_ms = now_ms;
+    } else if (cue == *said) {
+        return;
+    } else {
+        *said = cue;
+    }
+    speak(wiring, kSound[cue]);
+}
+
 static void drop_bank(uint32_t employee_id, uint16_t bank)
 {
     for (uint16_t idx = bank; idx < bank + ENROL_SAMPLES; ++idx) {
@@ -2285,6 +2320,8 @@ static void ui_task(void *arg)
     uint32_t ticket = 0;
     uint32_t owed_employee = 0;           // a bank to drop once the step in flight is over
     uint16_t owed_bank = 0;
+    ui_kiosk_cue_t said = UI_KIOSK_CUE_NONE;
+    int64_t back_said_ms = -TURN_BACK_GAP_MS;
     // A wake relights the panel at this level, so it starts as the one NVS holds.
     atomic_store(&s_brightness_pct, app_boot_brightness_pct());
 
@@ -2293,6 +2330,7 @@ static void ui_task(void *arg)
             rest_level() == REST_ALL ? UI_REST_TICK_MS : UI_TICK_MS;
         vTaskDelay(pdMS_TO_TICKS(tick_ms));
         ui_kiosk_tick(tick_ms);
+        say_cue(wiring, ui_kiosk_capture_cue(), &said, &back_said_ms);
         const bool now_enrolling = ui_kiosk_enrolling();
         // A capture that failed or closed takes back the face it asked for (KEHOACH 4.5.5h.2).
         if (armed && !ui_kiosk_enrol_wanted()) {
@@ -2331,6 +2369,7 @@ static void ui_task(void *arg)
                          (long long)((esp_timer_get_time() - started_us) / 1000),
                          esp_err_to_name(saved));
                 if (saved == ESP_OK) {
+                    speak(wiring, APP_SOUND_SAVED);
                     hand_roster(wiring, APP_ROSTER_CAPTURED, ENROLL_PAYLOAD_OP_UPSERT, new_employee,
                                 new_name);
                 }
@@ -2433,35 +2472,84 @@ static size_t pcm_of(const uint8_t *wav, size_t len, const int16_t **pcm)
     return 0;
 }
 
+typedef struct {
+    const int16_t *pcm;
+    size_t samples;
+} clip_t;
+
+static const char *const kVoice[APP_SOUND_COUNT] = {
+    [APP_SOUND_OK] = "thanks",
+    [APP_SOUND_LOOK_AHEAD] = "look_ahead",
+    [APP_SOUND_TURN_LEFT] = "turn_left",
+    [APP_SOUND_TURN_RIGHT] = "turn_right",
+    [APP_SOUND_TURN_BACK] = "turn_back",
+    [APP_SOUND_SAVED] = "saved",
+};
+
+// Each clip starts 4-aligned in the pool, as drv_audio reads its samples as int16_t.
+static size_t pool_clip(const char *path, uint8_t *pool, size_t *used, const int16_t **pcm)
+{
+    const size_t room = STORAGE_SOUND_POOL_BYTES - *used;
+    size_t len = 0;
+    if (sys_storage_read(path, pool + *used, room < STORAGE_SOUND_CAP_BYTES ? room : STORAGE_SOUND_CAP_BYTES,
+                         &len) != ESP_OK) {
+        return 0;
+    }
+    const size_t samples = pcm_of(pool + *used, len, pcm);
+    if (samples > 0) {
+        *used += (len + 3u) & ~(size_t)3u;
+    }
+    return samples;
+}
+
+// A kiosk whose assets predate the voice still sounds at the door (KEHOACH 6.2.8).
+static void load_clips(const char *lang, uint8_t *pool, clip_t *clips)
+{
+    char path[48];
+    size_t used = 0;
+    memset(clips, 0, sizeof(clip_t) * APP_SOUND_COUNT);
+    clips[APP_SOUND_ENROLL].samples = pool_clip(STORAGE_SOUND_OK_PATH, pool, &used, &clips[APP_SOUND_ENROLL].pcm);
+    for (int s = 0; s < APP_SOUND_COUNT; ++s) {
+        if (kVoice[s] != NULL) {
+            snprintf(path, sizeof(path), STORAGE_SOUND_VOICE_FMT, lang, kVoice[s]);
+            clips[s].samples = pool_clip(path, pool, &used, &clips[s].pcm);
+        }
+    }
+    if (clips[APP_SOUND_OK].samples == 0) {
+        clips[APP_SOUND_OK] = clips[APP_SOUND_ENROLL];
+    }
+    ESP_LOGI(TAG, "audio: %s clips in %u of %u bytes", lang, (unsigned)used, (unsigned)STORAGE_SOUND_POOL_BYTES);
+}
+
 static void audio_task(void *arg)
 {
     const app_wiring_t *wiring = arg;
-    uint8_t *clip = heap_caps_malloc(STORAGE_SOUND_CAP_BYTES, MALLOC_CAP_SPIRAM);
-    const int16_t *pcm = NULL;
-    size_t samples = 0;
-    size_t len = 0;
-    const esp_err_t read = clip == NULL ? ESP_ERR_NO_MEM
-                                        : sys_storage_read(STORAGE_SOUND_OK_PATH, clip, STORAGE_SOUND_CAP_BYTES, &len);
-    if (read == ESP_OK) {
-        samples = pcm_of(clip, len, &pcm);
+    uint8_t *pool = heap_caps_malloc(STORAGE_SOUND_POOL_BYTES, MALLOC_CAP_SPIRAM);
+    clip_t clips[APP_SOUND_COUNT] = { 0 };
+    const char *loaded = ui_kiosk_language();
+    if (pool != NULL) {
+        load_clips(loaded, pool, clips);
     }
-    if (samples > 0) {
-        ESP_LOGI(TAG, "audio: %s, %u samples", STORAGE_SOUND_OK_PATH, (unsigned)samples);
-    } else {
-        ESP_LOGW(TAG, "audio: no clip, %s read %s at %u bytes, cap %u", STORAGE_SOUND_OK_PATH,
-                 esp_err_to_name(read), (unsigned)len, (unsigned)STORAGE_SOUND_CAP_BYTES);
-        note_fault(DEVICE_EVENT_TYPE_AUDIO_FAULT, read != ESP_OK ? read : ESP_ERR_NOT_SUPPORTED, "no playable clip");
+    if (clips[APP_SOUND_OK].samples == 0) {
+        ESP_LOGW(TAG, "audio: no clip for the door, pool %s", pool == NULL ? "not allocated" : "empty");
+        note_fault(DEVICE_EVENT_TYPE_AUDIO_FAULT, pool == NULL ? ESP_ERR_NO_MEM : ESP_ERR_NOT_FOUND,
+                   "no playable clip");
     }
 
     for (;;) {
         app_sound_t sound = APP_SOUND_OK;
-        if (xQueueReceive(wiring->sounds, &sound, portMAX_DELAY) != pdTRUE) {
+        if (xQueueReceive(wiring->sounds, &sound, portMAX_DELAY) != pdTRUE || (unsigned)sound >= APP_SOUND_COUNT) {
             continue;
         }
-        if ((sound != APP_SOUND_OK && sound != APP_SOUND_ENROLL) || samples == 0) {
+        const char *lang = ui_kiosk_language();
+        if (pool != NULL && strcmp(lang, loaded) != 0) {
+            loaded = lang;
+            load_clips(loaded, pool, clips);
+        }
+        if (clips[sound].samples == 0) {
             continue;
         }
-        const esp_err_t played = drv_audio_play_pcm(pcm, samples);
+        const esp_err_t played = drv_audio_play_pcm(clips[sound].pcm, clips[sound].samples);
         if (played != ESP_OK) {
             ESP_LOGE(TAG, "audio play %s", esp_err_to_name(played));
             note_fault(DEVICE_EVENT_TYPE_AUDIO_FAULT, played, "clip did not play");
