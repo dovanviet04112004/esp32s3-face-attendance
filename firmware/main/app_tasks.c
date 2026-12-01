@@ -134,7 +134,7 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define TOUCH_TASK_CORE 0
 #define TOUCH_TASK_PRIORITY 5
 #define TOUCH_TASK_STACK_BYTES 3072
-#define TOUCH_POLL_MS 40
+#define TOUCH_POLL_MS 20
 #define TOUCH_IDLE_WAIT_MS 1000
 #define TOUCH_POINTS 1
 #define TOUCH_FAILS_TO_RESET 5            // failed reads in a row that reset the controller
