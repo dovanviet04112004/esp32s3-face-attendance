@@ -33,10 +33,10 @@
 #define APP_LCD_DC_GPIO 39
 #define APP_LCD_RST_GPIO 40
 #define APP_LCD_BLK_GPIO 21
-// Reads come back whole at 4 MHz: 1-2 MHz give nothing and 3 MHz is right 42 %, for no known
-// reason, while past 6.6 MHz the cycle is shorter than the panel's 150 ns read (KEHOACH 2.3A).
+// Below 13 MHz this board reads the panel's low bits as ones, so reads run at 16 MHz,
+// past the datasheet's 150 ns read cycle (KEHOACH 2.3A).
 #define APP_LCD_SDO_GPIO 43
-#define APP_LCD_READ_HZ 4000000
+#define APP_LCD_READ_HZ 16000000
 // The panel is physically 320x480 portrait, and the kiosk stands it that way.
 #define APP_LCD_H_RES 320
 #define APP_LCD_V_RES 480
