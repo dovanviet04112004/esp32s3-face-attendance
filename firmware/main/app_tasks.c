@@ -2255,15 +2255,6 @@ static int64_t session_start_ms(void)
     return wall_ms > 0 ? wall_ms : esp_timer_get_time() / 1000 + 1;
 }
 
-// Whoever holds a turn cannot read the glass, so each kept sample is heard (KEHOACH 6.2.8).
-static void announce_sample(const app_wiring_t *wiring)
-{
-    const app_sound_t sound = APP_SOUND_ENROLL;
-    if (xQueueSend(wiring->sounds, &sound, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "sample sound dropped, audio queue full");
-    }
-}
-
 static void speak(const app_wiring_t *wiring, app_sound_t sound)
 {
     if (xQueueSend(wiring->sounds, &sound, 0) != pdTRUE) {
@@ -2359,7 +2350,6 @@ static void ui_task(void *arg)
         if (armed && !svc_vision_enrol_pending()) {
             armed = false;
             ui_kiosk_enrol_kept();
-            announce_sample(wiring);
             if (ui_kiosk_enrol_complete()) {
                 const int64_t started_us = esp_timer_get_time();
                 svc_facedb_seal_session(new_employee, bank, ENROL_SAMPLES, session_ms);

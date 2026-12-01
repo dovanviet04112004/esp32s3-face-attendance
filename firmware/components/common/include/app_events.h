@@ -20,7 +20,7 @@ typedef enum {
     APP_SOUND_OK = 0,                     // the door opened: "thank you"
     APP_SOUND_DENIED,
     APP_SOUND_SPOOF,
-    APP_SOUND_ENROLL,                     // the beep for each kept sample
+    APP_SOUND_ENROLL,                     // the beep, played when "thank you" is missing
     APP_SOUND_LOOK_AHEAD,
     APP_SOUND_TURN_LEFT,
     APP_SOUND_TURN_RIGHT,
