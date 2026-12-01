@@ -1211,6 +1211,16 @@ public:
 
     bool refusing() const noexcept { return spoofs_ > 0 && refused_ms_ < kRefusalShowMs; }
 
+    ui_kiosk_cue_t cue() const noexcept
+    {
+        static constexpr ui_kiosk_cue_t kSay[kSamples] = { UI_KIOSK_CUE_LOOK_AHEAD, UI_KIOSK_CUE_TURN_LEFT,
+                                                           UI_KIOSK_CUE_TURN_RIGHT };
+        if (!live() || refusing()) {
+            return UI_KIOSK_CUE_NONE;
+        }
+        return wrong_ && kept_ > 0 ? UI_KIOSK_CUE_TURN_BACK : kSay[kept_];
+    }
+
     void blocked(const char *why) noexcept
     {
         if (!live()) {
@@ -2392,6 +2402,11 @@ bool enrol_complete() noexcept
 bool enrol_wanted() noexcept
 {
     return manager().at() == ScreenId::Capture && s_capture.live();
+}
+
+ui_kiosk_cue_t capture_cue() noexcept
+{
+    return manager().at() == ScreenId::Capture ? s_capture.cue() : UI_KIOSK_CUE_NONE;
 }
 
 People &people() noexcept

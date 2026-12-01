@@ -104,6 +104,9 @@ void enrol_blocked(const char *why) noexcept;
 /** The capture screen is up and has neither failed nor finished. */
 bool enrol_wanted() noexcept;
 
+/** The prompt the capture screen shows, none off that screen. */
+ui_kiosk_cue_t capture_cue() noexcept;
+
 /** What the device page shows, handed down by main (KEHOACH 4.5.4 rule 2). */
 struct Facts {
     int count;

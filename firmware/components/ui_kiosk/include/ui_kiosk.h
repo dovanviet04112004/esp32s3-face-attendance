@@ -111,6 +111,25 @@ void ui_kiosk_enrol_blocked(ui_kiosk_enrol_block_t why);
  */
 bool ui_kiosk_enrol_wanted(void);
 
+/** The prompt the capture screen shows, so main can say it aloud (KEHOACH 6.2.8). */
+typedef enum {
+    UI_KIOSK_CUE_NONE = 0,                // off the capture screen, done, failed or showing a refusal
+    UI_KIOSK_CUE_LOOK_AHEAD,
+    UI_KIOSK_CUE_TURN_LEFT,
+    UI_KIOSK_CUE_TURN_RIGHT,
+    UI_KIOSK_CUE_TURN_BACK,               // turning against the side asked
+} ui_kiosk_cue_t;
+
+/** Which prompt the capture screen shows now.
+ *  @ctx ui_task | non-blocking | follows ui_kiosk_tick
+ */
+ui_kiosk_cue_t ui_kiosk_capture_cue(void);
+
+/** The language the screen speaks, "vi" or "en", so the voice can match it.
+ *  @ctx any | non-blocking | static storage; follows the screen within one ui_task tick
+ */
+const char *ui_kiosk_language(void);
+
 #define UI_KIOSK_FACTS 8
 
 /** Which reading a device page row carries (KEHOACH 4.5.5h.4). */

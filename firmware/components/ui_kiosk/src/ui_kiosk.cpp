@@ -83,6 +83,7 @@ uint32_t s_update_taken;
 std::atomic<uint8_t> s_update_state{ UI_KIOSK_UPDATE_NONE };
 int64_t s_update_left_ms;
 std::atomic<bool> s_enrolling{ false };
+std::atomic<const char *> s_spoken_code{ "vi" };
 
 // Another task's value reaches ui_task whole: edited and read under one spinlock, taken by serial (KEHOACH 5.3).
 template <typename T>
@@ -599,6 +600,7 @@ void ui_kiosk_tick(uint32_t dt_ms)
         s_heard = false;
     }
     s_enrolling.store(ui::manager().at() == ui::ScreenId::Capture, std::memory_order_release);
+    s_spoken_code.store(ui::language_code(ui::language()), std::memory_order_release);
     if (!s_dirty) {
         return;
     }
@@ -784,6 +786,16 @@ void ui_kiosk_enrol_blocked(ui_kiosk_enrol_block_t why)
 bool ui_kiosk_enrol_wanted(void)
 {
     return s_ready && ui::enrol_wanted();
+}
+
+ui_kiosk_cue_t ui_kiosk_capture_cue(void)
+{
+    return s_ready ? ui::capture_cue() : UI_KIOSK_CUE_NONE;
+}
+
+const char *ui_kiosk_language(void)
+{
+    return s_spoken_code.load(std::memory_order_acquire);
 }
 
 void ui_kiosk_set_facts(const ui_kiosk_fact_t *facts, int count)
