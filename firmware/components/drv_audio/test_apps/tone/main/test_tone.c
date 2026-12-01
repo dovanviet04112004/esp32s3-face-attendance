@@ -46,6 +46,24 @@
 extern const uint8_t s_shipped_start[] asm("_binary_beep_wav_start");
 extern const uint8_t s_shipped_end[] asm("_binary_beep_wav_end");
 
+// The clips it ships as snd/<language>/<name>.wav (KEHOACH 6.2.8).
+#define VOICES(X)                                                                                  \
+    X(vi, thanks) X(vi, look_ahead) X(vi, turn_left) X(vi, turn_right) X(vi, turn_back) X(vi, saved) \
+    X(en, thanks) X(en, look_ahead) X(en, turn_left) X(en, turn_right) X(en, turn_back) X(en, saved)
+#define VOICE_SYMBOLS(lang, name)                                                                  \
+    extern const uint8_t _binary_##lang##_##name##_wav_start[];                                    \
+    extern const uint8_t _binary_##lang##_##name##_wav_end[];
+#define VOICE_ROW(lang, name) { #lang "/" #name, _binary_##lang##_##name##_wav_start, _binary_##lang##_##name##_wav_end },
+VOICES(VOICE_SYMBOLS)
+
+typedef struct {
+    const char *name;
+    const uint8_t *start;
+    const uint8_t *end;
+} embedded_clip_t;
+
+static const embedded_clip_t VOICE_CLIPS[] = { VOICES(VOICE_ROW) };
+
 static const uint8_t LOOP_LEVELS[] = { DRV_AUDIO_VOLUME_MAX, KIOSK_VOLUME, QUIET_VOLUME };
 static int16_t s_clip[CLIP_SAMPLES];
 
@@ -159,10 +177,10 @@ TEST_CASE("a loud half second burst leaves the board running", "[drv_audio]")
     printf("main task stack left %u bytes\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
 }
 
-static const int16_t *shipped_pcm(size_t *samples)
+static int16_t *pcm_in(const uint8_t *start, const uint8_t *end, size_t *samples)
 {
-    const uint8_t *at = s_shipped_start + WAV_RIFF_BYTES;
-    while (at + WAV_CHUNK_BYTES <= s_shipped_end) {
+    const uint8_t *at = start + WAV_RIFF_BYTES;
+    while (at + WAV_CHUNK_BYTES <= end) {
         uint32_t size = 0;
         memcpy(&size, at + 4, sizeof(size));
         if (memcmp(at, "data", 4) == 0) {
@@ -177,6 +195,22 @@ static const int16_t *shipped_pcm(size_t *samples)
         at += WAV_CHUNK_BYTES + size + (size & 1u);
     }
     return NULL;
+}
+
+static const int16_t *shipped_pcm(size_t *samples)
+{
+    return pcm_in(s_shipped_start, s_shipped_end, samples);
+}
+
+static void play_embedded(const char *name, const uint8_t *start, const uint8_t *end)
+{
+    size_t samples = 0;
+    int16_t *pcm = pcm_in(start, end, &samples);
+    TEST_ASSERT_NOT_NULL(pcm);
+    printf("  %s, %u samples\n", name, (unsigned)samples);
+    TEST_ASSERT_EQUAL(ESP_OK, drv_audio_play_pcm(pcm, samples));
+    free(pcm);
+    vTaskDelay(pdMS_TO_TICKS(GAP_MS));
 }
 
 static void bare_loop(void)
@@ -220,22 +254,23 @@ static void bare_loop(void)
     }
 }
 
-TEST_CASE("the shipped clip on a loop for the ear, until reset", "[drv_audio][manual]")
+TEST_CASE("the shipped clips on a loop for the ear, until reset", "[drv_audio][manual]")
 {
     // The suite may have stopped part way up: what already answered stays, the rest comes up here.
     up_or_already(bsp_board_init());
     up_or_already(drv_ioexp_init());
     up_or_already(drv_audio_init());
-    size_t samples = 0;
-    const int16_t *pcm = shipped_pcm(&samples);
-    TEST_ASSERT_NOT_NULL(pcm);
-    printf("listen: the shipped clip, %u samples, at %u, %u and %u %% in turn, %d ms of silence between\n",
-           (unsigned)samples, LOOP_LEVELS[0], LOOP_LEVELS[1], LOOP_LEVELS[2], LOOP_GAP_MS);
+    const size_t voices = sizeof(VOICE_CLIPS) / sizeof(VOICE_CLIPS[0]);
+    printf("listen: the beep and %u voice clips, at %u, %u and %u %% in turn, %d ms of silence between\n",
+           (unsigned)voices, LOOP_LEVELS[0], LOOP_LEVELS[1], LOOP_LEVELS[2], GAP_MS);
     for (unsigned round = 0;; ++round) {
         const uint8_t level = LOOP_LEVELS[round % sizeof(LOOP_LEVELS)];
         TEST_ASSERT_EQUAL(ESP_OK, drv_audio_set_volume(level));
         printf("round %u at %u %%\n", round, level);
-        TEST_ASSERT_EQUAL(ESP_OK, drv_audio_play_pcm(pcm, samples));
+        play_embedded("beep", s_shipped_start, s_shipped_end);
+        for (size_t i = 0; i < voices; ++i) {
+            play_embedded(VOICE_CLIPS[i].name, VOICE_CLIPS[i].start, VOICE_CLIPS[i].end);
+        }
         vTaskDelay(pdMS_TO_TICKS(LOOP_GAP_MS));
     }
 }
