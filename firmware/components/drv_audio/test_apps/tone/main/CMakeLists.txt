@@ -1,7 +1,7 @@
 # EMBED_FILES names a symbol after the file alone, and vi/ and en/ share names, so each clip is copied under its language.
 set(voices "")
 foreach(lang vi en)
-    foreach(name thanks look_ahead turn_left turn_right turn_back saved)
+    foreach(name thanks look_ahead turn_left turn_right saved)
         set(copy ${CMAKE_CURRENT_BINARY_DIR}/${lang}_${name}.wav)
         configure_file(${CMAKE_CURRENT_LIST_DIR}/../../../../../assets/sounds/${lang}/${name}.wav ${copy} COPYONLY)
         list(APPEND voices ${copy})

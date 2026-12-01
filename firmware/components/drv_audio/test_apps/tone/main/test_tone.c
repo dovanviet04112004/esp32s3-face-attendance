@@ -48,8 +48,8 @@ extern const uint8_t s_shipped_end[] asm("_binary_beep_wav_end");
 
 // The clips it ships as snd/<language>/<name>.wav (KEHOACH 6.2.8).
 #define VOICES(X)                                                                                  \
-    X(vi, thanks) X(vi, look_ahead) X(vi, turn_left) X(vi, turn_right) X(vi, turn_back) X(vi, saved) \
-    X(en, thanks) X(en, look_ahead) X(en, turn_left) X(en, turn_right) X(en, turn_back) X(en, saved)
+    X(vi, thanks) X(vi, look_ahead) X(vi, turn_left) X(vi, turn_right) X(vi, saved) \
+    X(en, thanks) X(en, look_ahead) X(en, turn_left) X(en, turn_right) X(en, saved)
 #define VOICE_SYMBOLS(lang, name)                                                                  \
     extern const uint8_t _binary_##lang##_##name##_wav_start[];                                    \
     extern const uint8_t _binary_##lang##_##name##_wav_end[];
