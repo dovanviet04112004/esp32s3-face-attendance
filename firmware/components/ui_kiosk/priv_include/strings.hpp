@@ -72,7 +72,6 @@ enum class StrId : uint16_t {
     CaptureLookAhead,
     CaptureTurnLeft,
     CaptureTurnRight,
-    CaptureTurnBack,
     CaptureHold,
     CaptureNoSample,
     CaptureAddedFmt,                      // takes the person's name

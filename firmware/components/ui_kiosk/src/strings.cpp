@@ -72,7 +72,6 @@ constexpr Entry kRows[] = {
     { StrId::CaptureLookAhead, "Nhìn thẳng vào camera", "Look at the camera" },
     { StrId::CaptureTurnLeft, "Quay nhẹ sang trái", "Turn slightly left" },
     { StrId::CaptureTurnRight, "Quay nhẹ sang phải", "Turn slightly right" },
-    { StrId::CaptureTurnBack, "Quay ngược lại", "Turn the other way" },
     { StrId::CaptureHold, "Giữ nguyên", "Hold still" },
     { StrId::CaptureNoSample, "Chưa lấy được mẫu", "No sample taken" },
     { StrId::CaptureAddedFmt, "Đã thêm %s", "Added %s" },

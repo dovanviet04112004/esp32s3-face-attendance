@@ -60,9 +60,6 @@ constexpr float kFrontalYaw = 0.10f;
 constexpr float kTurnYaw = 0.20f;
 constexpr float kTurnSign = -1.0f;
 constexpr float kOpenYaw = 10.0f;
-// Enters the wrong-way line here and leaves it at zero, so a jittering landmark
-// cannot flicker the text (KEHOACH 4.5.5h.2 rule 3).
-constexpr float kWrongYaw = 0.03f;
 // A landmark spike lands in one detect, and every pose gate reads one detect.
 constexpr int kYawVotes = 3;
 constexpr int64_t kPoseHoldMs = 300;
@@ -1183,13 +1180,11 @@ public:
                 return true;
             }
         }
-        const bool turned_away = astray(seen);
         const int step = gauge(seen);
-        if (step == step_ && turned_away == wrong_) {
+        if (step == step_) {
             return false;
         }
         step_ = step;
-        wrong_ = turned_away;
         return true;
     }
 
@@ -1228,7 +1223,7 @@ public:
         if (!live() || refusing()) {
             return UI_KIOSK_CUE_NONE;
         }
-        return wrong_ && kept_ > 0 ? UI_KIOSK_CUE_TURN_BACK : kSay[kept_];
+        return kSay[kept_];
     }
 
     void blocked(const char *why) noexcept
@@ -1356,11 +1351,6 @@ private:
             origin_sum_ += yaw_;
             ++origin_n_;
         }
-        if (kept_ > 0 && !start_known_) {
-            const float turn = (yaw_ - origin()) * wanted();
-            start_turn_ = turn < 0.0f ? turn : 0.0f;
-            start_known_ = true;
-        }
     }
 
     // Six seconds of trying settles for the best turn this person managed rather
@@ -1417,21 +1407,7 @@ private:
         if (!seen.face || seen.stage != UI_KIOSK_STAGE_WORKING) {
             return prompt_for(seen.stage);
         }
-        if (kept_ == 0) {
-            return nullptr;
-        }
-        return wrong_ ? text(StrId::CaptureTurnBack) : nullptr;
-    }
-
-    // Any turn further against the asked side than where this sample began counts, not only
-    // a wide one: the right sample begins turned left (KEHOACH 4.5.5h.2 rule 4).
-    bool astray(const Sight &seen) const noexcept
-    {
-        if (!seen.face || kept_ == 0 || !start_known_) {
-            return false;
-        }
-        const float turn = (yaw_ - origin()) * wanted();
-        return wrong_ ? turn < start_turn_ : turn < start_turn_ - kWrongYaw;
+        return nullptr;
     }
 
     // Retry keeps the id and the name, so the three fresh samples overwrite the
@@ -1465,8 +1441,6 @@ private:
         pose_ms_ = 0;
         best_ = 0.0f;
         armed_ = false;
-        wrong_ = false;
-        start_known_ = false;
         step_ = -1;
     }
 
@@ -1502,12 +1476,9 @@ private:
     int ring_ = 0;
     int voted_ = 0;
     float yaw_ = 0.0f;                  // the de-spiked turn every gate reads
-    float start_turn_ = 0.0f;           // turn at this sample's first reading, at most 0
-    bool start_known_ = false;
     int step_ = -1;
     bool took_ = false;
     bool armed_ = false;
-    bool wrong_ = false;
     bool failed_ = false;
     int held_ = 0;                        // 0 none, 1 left button, 2 right
 };

@@ -117,7 +117,6 @@ typedef enum {
     UI_KIOSK_CUE_LOOK_AHEAD,
     UI_KIOSK_CUE_TURN_LEFT,
     UI_KIOSK_CUE_TURN_RIGHT,
-    UI_KIOSK_CUE_TURN_BACK,               // turning against the side asked
 } ui_kiosk_cue_t;
 
 /** Which prompt the capture screen shows now.
