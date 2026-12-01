@@ -311,7 +311,8 @@ static int shift_that_lands_on_the_id(uint32_t stream)
 
 TEST_CASE("which read clock and input delay bring the chip id back whole", "[drv_lcd][manual]")
 {
-    static const int clocks_hz[] = {1000000, 2000000, 3000000, 4000000, 6000000};
+    static const int clocks_hz[] = {1000000,  2000000,  3000000,  4000000, 6000000,
+                                    8000000, 10000000, 13333333, 16000000, 20000000};
     static const int delays_ns[] = {0, 25, 50, 75, 100};
     panel_up();
     TEST_ASSERT_EQUAL(ESP_OK, fill(WHITE));
