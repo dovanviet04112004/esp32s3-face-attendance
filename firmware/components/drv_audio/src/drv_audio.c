@@ -1,11 +1,14 @@
 #include "drv_audio.h"
 
+#include <inttypes.h>
 #include <string.h>
 
 #include "app_config.h"
 #include "app_err.h"
+#include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "drv_ioexp.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -25,6 +28,16 @@ static const char *TAG = "drv_audio";
 static i2s_chan_handle_t s_tx;
 static uint8_t s_volume_pct = DRV_AUDIO_VOLUME_MAX;
 static int16_t s_chunk[CHUNK_SAMPLES];
+static volatile uint32_t s_dry;           // DMA buffers sent with nothing new in them
+
+static IRAM_ATTR bool ring_ran_dry(i2s_chan_handle_t handle, i2s_event_data_t *event, void *ctx)
+{
+    (void)handle;
+    (void)event;
+    (void)ctx;
+    ++s_dry;
+    return false;
+}
 
 static esp_err_t amp_awake(bool awake, int tries)
 {
@@ -43,17 +56,25 @@ static esp_err_t push_chunk(size_t samples)
     return i2s_channel_write(s_tx, s_chunk, samples * sizeof(int16_t), &written, WRITE_TIMEOUT_MS);
 }
 
-static esp_err_t push_scaled(const int16_t *pcm, size_t samples)
+// The ring sends stale buffers until it first fills, so starving is counted from then on.
+static esp_err_t push_scaled(const int16_t *pcm, size_t samples, uint32_t *dry)
 {
+    size_t pushed = 0;
+    uint32_t full_at = 0;
     while (samples > 0) {
         const size_t n = samples < CHUNK_SAMPLES ? samples : CHUNK_SAMPLES;
         for (size_t i = 0; i < n; ++i) {
             s_chunk[i] = (int16_t)(((int32_t)pcm[i] * s_volume_pct) / DRV_AUDIO_VOLUME_MAX);
         }
         APP_RETURN_ON_ERR(push_chunk(n), TAG, "write");
+        if (pushed < DMA_RING_SAMPLES && pushed + n >= DMA_RING_SAMPLES) {
+            full_at = s_dry;
+        }
+        pushed += n;
         pcm += n;
         samples -= n;
     }
+    *dry = pushed >= DMA_RING_SAMPLES ? s_dry - full_at : 0;
     return ESP_OK;
 }
 
@@ -76,6 +97,8 @@ static esp_err_t channel_up(void)
     // A starved ring replays its last contents unless the driver zeroes each buffer it has sent.
     chan.auto_clear_after_cb = true;
     APP_RETURN_ON_ERR(i2s_new_channel(&chan, &s_tx, NULL), TAG, "channel");
+    const i2s_event_callbacks_t callbacks = { .on_send_q_ovf = ring_ran_dry };
+    APP_RETURN_ON_ERR(i2s_channel_register_event_callback(s_tx, &callbacks, NULL), TAG, "dry count");
     const i2s_std_config_t std = {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(DRV_AUDIO_SAMPLE_HZ),
         .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
@@ -89,6 +112,11 @@ static esp_err_t channel_up(void)
         },
     };
     esp_err_t err = i2s_channel_init_std_mode(s_tx, &std);
+    // At the default drive the preview's writes bend these edges at the amp and it hisses (KEHOACH 2.3E).
+    const gpio_num_t lines[] = { APP_AUDIO_BCLK_GPIO, APP_AUDIO_LRC_GPIO, APP_AUDIO_DIN_GPIO };
+    for (size_t i = 0; i < sizeof(lines) / sizeof(lines[0]) && err == ESP_OK; ++i) {
+        err = gpio_set_drive_capability(lines[i], GPIO_DRIVE_CAP_3);
+    }
     if (err == ESP_OK) {
         err = i2s_channel_enable(s_tx);
     }
@@ -132,7 +160,11 @@ esp_err_t drv_audio_play_pcm(const int16_t *pcm, size_t samples)
     }
     APP_RETURN_ON_ERR(amp_awake(true, AMP_SD_TRIES), TAG, "amp on");
     vTaskDelay(pdMS_TO_TICKS(AMP_WAKE_MS));
-    esp_err_t err = push_scaled(pcm, samples);
+    uint32_t dry = 0;
+    esp_err_t err = push_scaled(pcm, samples, &dry);
+    if (dry > 0) {
+        ESP_LOGW(TAG, "ring ran dry %" PRIu32 " times over %u samples", dry, (unsigned)samples);
+    }
     if (err == ESP_OK) {
         // Whatever the ring holds when SD drops is lost, so it has to hold silence by then.
         err = push_silence(DMA_RING_SAMPLES);
