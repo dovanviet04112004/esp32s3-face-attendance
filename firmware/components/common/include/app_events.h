@@ -15,12 +15,17 @@ typedef enum {
     APP_PRESENCE_ON = 1,
 } app_presence_t;
 
-/** What q_audio carries; APP_SOUND_OK and APP_SOUND_ENROLL play the assets partition's one clip (KEHOACH 6.2.8). */
+/** What q_audio carries; nobody sends DENIED or SPOOF, as a refusal is never said aloud (KEHOACH 6.2.8). */
 typedef enum {
-    APP_SOUND_OK = 0,
+    APP_SOUND_OK = 0,                     // the door opened: "thank you"
     APP_SOUND_DENIED,
     APP_SOUND_SPOOF,
-    APP_SOUND_ENROLL,
+    APP_SOUND_ENROLL,                     // the beep for each kept sample
+    APP_SOUND_LOOK_AHEAD,
+    APP_SOUND_TURN_LEFT,
+    APP_SOUND_TURN_RIGHT,
+    APP_SOUND_TURN_BACK,
+    APP_SOUND_SAVED,
     APP_SOUND_COUNT,
 } app_sound_t;
 
