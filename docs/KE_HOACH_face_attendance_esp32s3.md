@@ -402,7 +402,7 @@ ILI9488 trả `00 94 88`. Đường đọc đã có sẵn — chính đường �
 **Đo 19/09: `panel id 007796`** — module này là ST7796S, nên bản đồ thanh ghi đang dùng là đúng.
 
 **Giao thức đọc 4 dây chèn một bit dummy, và nó dịch mọi giá trị đọc được.** Chuỗi thô của
-`RDID4` về là `00 3b cb 7f`; bỏ **đúng một bit đầu** mới ra `00 77 96`. Hệ quả nằm ở chỗ khác:
+`RDID4` về là `00 3b cb 0f`; bỏ **đúng một bit đầu** mới ra `00 77 96`. Hệ quả nằm ở chỗ khác:
 `scan_line()` đọc `0x45` cùng kiểu và **không** bỏ bit ấy, nên 16 bit nó lấy là `N15…N1` chứ
 không phải `N15…N0` — con số đọc ra là **N/2**. Vậy dải `0…241` mà `SCANLINE_UNITS` chốt thực ra
 là bộ đếm **`0…483`** đọc ở nửa độ phân giải, và **484 = 480 + VFP 2 + VBP 2** đúng bằng tổng số
@@ -543,7 +543,7 @@ Siết vừa tay; siết mạnh là nứt mép.
 | GND | GND | | |
 | SCL / SCK | **GPIO42** | SPI CLK | **80 MHz** — ở 40 MHz một khung 307 KB mất 61 ms, màn hiện hai khoảnh khắc cùng lúc và mặt di chuyển thấy rõ vạch |
 | SDA / MOSI | **GPIO41** | SPI MOSI | |
-| SDO / MISO | **GPIO43** | Đọc thanh ghi panel | Khoá pha đọc `GET_SCANLINE`, chẩn đoán đọc `RDDPM`/`RDDSDR`/`RDID4` (xem dưới). Đọc **4 MHz**: 1–2 MHz không ra dữ liệu, **3 MHz chỉ đúng 42 %**, 4 MHz đúng 99,99 %, trên 6,6 MHz vượt chu kỳ đọc 150 ns của datasheet |
+| SDO / MISO | **GPIO43** | Đọc thanh ghi panel | Khoá pha đọc `GET_SCANLINE`, chẩn đoán đọc `RDDPM`/`RDDSDR`/`RDID4` (xem dưới). Đọc **16 MHz**: trên board đế mọi mức 1–10 MHz đều đọc sai, 13,3 MHz đúng ~90 %, 16 MHz đúng 99 %. 16 MHz vượt chu kỳ đọc 150 ns của datasheet (≤ 6,6 MHz), nhưng không mức nào trong dải ấy đọc đúng |
 | CS | **GPIO47** | Chip select | |
 | DC / RS | **GPIO39** | Data / Command | Chân thường. Không đặt trên GPIO45: board LCD hay có pull-up ở DC, mà GPIO45 là strapping VDD_SPI — kéo lên lúc reset là chọn flash 1.8 V và board không boot |
 | RES | **GPIO40** | Reset panel | (nguyên là SD_DATA — trống vì không dùng microSD) |
@@ -701,25 +701,33 @@ tạo của nó chỉ có `0xf0/0xb4/0xb7/0xe8/0xc1/0xc2/0xc5/0xe0/0xe1`. Nên p
 khi `GVDD = 3,85 + 1,50 = 5,35 V`, tức còn **1,25 V** biên — không phải sát trần. Nấc duy nhất
 còn lại là `AVDDS = 3` → 6,80 V, mua thêm 0,2 V.
 
-**Xung đọc 3 MHz là xung hỏng, và nó giấu mặt suốt từ đầu.** `RDID4 (0xD3)` là hằng số trong
-silicon nên mọi lượt đọc phải ra một giá trị; ở 3 MHz nó chỉ ra đúng **42 %**, và tỷ lệ ấy trôi
-từ 82 % xuống 1,6 % giữa hai lượt đo cách nhau 15 phút mà không ai đụng code. Quét 5 mức xung ×
-5 mức `input_delay_ns`, mỗi ô 2.000 lượt đọc, trên chính bus đó:
+**Xung đọc phải nhanh hơn datasheet cho phép, và ngưỡng ấy đi theo đường dây.** `RDID4 (0xD3)`
+là hằng số trong silicon nên nó là thước của đường đọc: lượt nào không ra `00 77 96` là lượt sai.
+Ca `which read clock and input delay bring the chip id back whole` của app `drv_lcd/test_apps/panel`
+quét 10 mức xung × 5 mức `input_delay_ns` (0–100 ns), mỗi ô 2.000 lượt đọc. Trên board đế:
 
-| Xin | Driver sinh thật | Giá trị trội | Ổn định |
+| Xin | Driver sinh thật | Giá trị trội | Đúng |
 |---|---|---|---|
-| 1 MHz | 1.000 kHz | `ffffffff` | không có dữ liệu |
-| 2 MHz | 2.000 kHz | `007fdf7f` | 100 % nhưng sai |
-| **3 MHz** | **2.962 kHz** | `003bcb7f` | **42 %** |
-| **4 MHz** | **4.000 kHz** | `003bcb7f` | **100 %** |
-| 6 MHz | 6.153 kHz | `003bcb3f` | 100 % |
+| 1 MHz | 1.000 kHz | `ffffffff` | 0 %, không có dữ liệu |
+| 2–4 MHz | 2.000–4.000 kHz | `007fdf7f` | 0 % |
+| 6–8 MHz | 6.153–8.000 kHz | `007fdf3f` | 0 % |
+| 10 MHz | 10.000 kHz | `007fdf1f` | 0 % |
+| 13,3 MHz | 13.333 kHz | `003bcb0f` | 89–92 % |
+| **16 MHz** | **16.000 kHz** | **`003bcb0f`** | **99 %** ở trễ 0–50 ns |
+| 20 MHz | 20.000 kHz | `003bcb03` | 86–92 % |
 
-`input_delay_ns` từ 0 đến 100 ns **không đổi một phần trăm nào**, nên đây không phải chuyện bù
-trễ dưới mức một bit. 🔬 Vì sao đúng mức 2.962 kHz hỏng trong khi 4.000 và 6.153 kHz đều sạch
-thì chưa giải thích được; số đo lặp lại ở hai lần chạy khác nhau nên cứ chốt theo số đo.
-`APP_LCD_READ_HZ` để **4 MHz**: sau đó `0xD3` đúng **30.198/30.200**, `0x0A` 30.199/30.200,
-`0x0F` 30.200/30.200. Đây cũng là lý do `SCANLINE_RETRIES` phải bằng 4 — khoá pha đi qua đúng
-đường đọc ấy, và nó đã chạy suốt với chưa tới nửa số lượt đọc là thật.
+Dưới 13 MHz chuỗi đọc về đúng bằng `thật OR (thật << 1)`: dữ liệu của panel tới được chân, nhưng
+một bit 0 đứng trước bit 1 thì đọc thành 1, và xung càng chậm càng nhiều số 1 (1 MHz ra toàn 1).
+Tức mức thấp của SDO không giữ được lâu bằng một nhịp đọc chậm. Trễ lấy mẫu không cứu được mức
+nào dưới 13 MHz; ở 13–20 MHz, trễ 75–100 ns làm mất luôn bit dummy (`0077961f`), mà `read_reg()`
+bỏ đúng một bit, nên trễ giữ ở 0. 🔬 Vì sao SDO mất mức thấp thì chưa đo; cùng module trên dây
+breadboard đọc đúng từ 4 MHz, nên ngưỡng đi theo đường dây chứ không theo panel. Đổi cách đấu SDO
+thì chạy lại ca quét này trước khi tin khoá pha.
+
+`APP_LCD_READ_HZ` để **16 MHz**, vượt chu kỳ đọc 150 ns của datasheet (≤ 6,6 MHz) vì không mức
+nào trong dải ấy đọc đúng. Đường đọc chỉ phục vụ khoá pha và chẩn đoán, không đường ghi nào đi
+qua nó. `SCANLINE_RETRIES` bằng 4: với 1 % lượt sai, khoá pha chỉ bỏ cuộc khi năm lần đọc liền
+đều trượt.
 
 **Dao động nội của panel phẳng, nên nguồn không phải thủ phạm.** Bộ đếm dòng chạy bằng dao động
 nội của ST7796S mà tần số dao động thì ăn theo điện áp, nên bấm giờ chu kỳ khung là đo gián tiếp
