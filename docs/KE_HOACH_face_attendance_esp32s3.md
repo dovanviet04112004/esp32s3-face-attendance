@@ -955,6 +955,23 @@ nên **loa đấu thẳng vào module**, board đế không mang đầu nối lo
 | OUT+ / OUT− | Loa | Ngõ ra **cầu (BTL)** — **tuyệt đối không nối OUT− xuống GND** |
 | Tụ lọc | 470–1000 µF gần VIN, **chân dài (+) về VIN, chân vạch sọc (−) về GND** | Bắt buộc, nếu không sẽ reset board khi phát to. Cắm ngược cực thì tụ dẫn dòng và kéo sập VIN: amp rè rồi câm hẳn trong khi mọi chân tín hiệu vẫn đúng (đo 10/09). **Tụ đã cắm ngược một lần thì thay tụ mới, không cắm lại**: nội trở tăng vĩnh viễn, và khối ra class-D vẫn băm ~300 kHz kể cả khi đầu vào bằng 0 nên rail thiếu điện tích là rè ngay dù không có tín hiệu. Chân tụ trên breadboard rất dễ lỏng, và **rung của servo che được một chân lỏng** — đo 10/09 mất cả buổi vì chỗ này |
 
+**Ba chân I²S lái ở mức mạnh nhất (`GPIO_DRIVE_CAP_3`), không để mặc định mức 2.** Ở mức 2, tiếng
+của kiosk rè ngay khi màn vẽ xem trước, dù dữ liệu tới I²S đủ — `drv_audio` đếm số lần vòng DMA cạn
+trong lúc phát và nó bằng 0 — và dù cùng clip ấy qua app `tone` nghe sạch. Đo trên board đế, mỗi lần
+đổi đúng một biến, máy tự đọc "Xin cảm ơn" mỗi 8 s:
+
+| Vẽ xem trước | Đọc dòng quét | Lái chân SPI của màn | Lái chân I²S | SD của amp | Tiếng |
+|---|---|---|---|---|---|
+| không | không | mức 2 | mức 2 | P3 | mượt |
+| có | không | mức 2 | mức 2 | P3 | rè |
+| có | có | mức 0 | mức 2 | P3 | rè, màn hỏng hình |
+| có | có | mức 2 | mức 2 | nối cứng 3,3 V | rè |
+| có | có | mức 2 | **mức 3** | P3 | **mượt** |
+
+Tức nhiễu của lượt vẽ màn đẩy lệch sườn xung ngay ở đầu vào amp, và một nguồn lái cứng hơn là đủ giữ
+chúng; không phải dữ liệu, không phải chân SD, không phải sườn SPI của màn. Màn ngủ thì không vẽ, nên
+nhiễu này chỉ lộ lúc có người đứng trước máy. `drv_audio` đặt mức lái ngay sau khi dựng kênh I²S.
+
 #### F. Chấp hành — servo SG90 + thanh chắn
 
 Board có **một** bộ chấp hành: servo gạt thanh chắn mở cửa mô hình. Không có relay, không có ngõ ra dành sẵn cho khoá điện — lắp khoá sau này là một thay đổi kiến trúc mới, đi qua §1.2 của CLAUDE.md. `svc_door` bọc servo sau `IDoor` (§4.5.5e) để logic chấm công không biết bên dưới là gì và để test trên host cắm được cửa giả vào cùng chỗ.
