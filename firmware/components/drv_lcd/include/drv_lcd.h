@@ -15,6 +15,7 @@ extern "C" {
 
 #define DRV_LCD_OVERLAY_MASKS 8
 #define DRV_LCD_OVERLAY_BOXES 4
+#define DRV_LCD_STRIP_ROWS 20             // rows every panel write carries as one piece
 
 #define DRV_LCD_CLEAR 0                   // lets the video or the ground through
 #define DRV_LCD_INK 1
@@ -97,7 +98,8 @@ esp_err_t drv_lcd_blit_frame(const void *pixels, int src_width, int src_height,
                              const drv_lcd_overlay_t *overlay);
 
 /** Paint an overlay on its own, with no camera frame under it. Strips no mask or box
- *  touches are not written, so ground_rgb565 fills only the strips the overlay reaches.
+ *  touches are not written, so ground_rgb565 fills only the strips the overlay reaches,
+ *  each one whole: a map that covers part of a strip leaves the rest of it ground.
  *  @ctx task | blocking | for a screen that covers the panel (KEHOACH 4.5.5h)
  */
 esp_err_t drv_lcd_paint(const drv_lcd_overlay_t *overlay, uint16_t ground_rgb565);
