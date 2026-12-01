@@ -3373,8 +3373,8 @@ firmware/
 ├── assets/                           # ✅ commit — NGUỒN của partition `assets`
 │   ├── fonts/{gen_font.py, kiosk_ui_{15,20,24,28}.{c,h}}  # 4bpp khử răng cưa, sinh từ MiSans Latin
 │   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp thay "Xin cảm ơn" khi thiếu câu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
-│   ├── sounds/gen_voice.py           # sáu câu nói đọc bằng TTS, hai thứ tiếng, một giọng (§6.2.8)
-│   ├── sounds/{vi,en}/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav  # thành snd/{vi,en}/ qua STAGE
+│   ├── sounds/gen_voice.py           # năm câu nói đọc bằng TTS, hai thứ tiếng, một giọng (§6.2.8)
+│   ├── sounds/{vi,en}/{thanks,look_ahead,turn_left,turn_right,saved}.wav  # thành snd/{vi,en}/ qua STAGE
 │   └── build_assets.py               # → build/assets.bin (image SPIFFS)
 │
 ├── models/                           # ❌ gitignore trừ README và meta.json ✅; lock chỉ ở contracts/
@@ -4312,7 +4312,7 @@ Nên `Capture` dựng mốc bằng **trung bình**. Mọi lần detect trong su�
 bố của một người đang nhìn thẳng nên không cắt cụt mẫu — cắt cụt ở ±`kFrontalYaw` mới là thứ kéo
 trung bình lệch xuống — mà vẫn loại được một cú quay thật. Và mỗi lần detect đi qua một phép
 **bỏ phiếu trung vị trên ba giá trị gần nhất** trước khi tới bất kỳ cổng nào, để một landmark
-nhảy một khung không tự mình mở được cổng tư thế. `posed`, `gauge`, `astray` và cửa sổ gửi xuống
+nhảy một khung không tự mình mở được cổng tư thế. `posed`, `gauge` và cửa sổ gửi xuống
 `svc_vision_enrol_next` đều đọc giá trị đã lọc và tính trên `yaw − origin()`.
 
 Cửa sổ của **mẫu chính diện** cũng đặt quanh mốc ấy — `origin() ± kFrontalYaw` — chứ không quanh
@@ -4354,7 +4354,7 @@ Cách đo lại nếu đổi camera hoặc đổi `hmirror`: ghi log giá trị 
 25 giây cho mỗi chiều — nhịp `on_seen` bằng nhịp bước pipeline nên một tư thế thoáng qua chỉ cho
 vài mẫu và không đủ kết luận.
 
-**Năm luật giữ cho nó không thành cực hình.** Đây là phần quyết định việc này *xịn* hay *ức
+**Bốn luật giữ cho nó không thành cực hình.** Đây là phần quyết định việc này *xịn* hay *ức
 chế*:
 
 1. **Phản hồi sống, không phải đúng/sai.** Một vạch chỉ hướng đầy dần theo góc quay hiện tại,
@@ -4364,14 +4364,16 @@ chế*:
 2. **Giữ 300 ms mới tính.** Quét nhanh qua đúng góc sẽ lấy phải khung nhoè. Giữ một nhịp ngắn
    vừa tránh nhoè vừa làm thao tác có cảm giác dứt khoát.
 3. **Có trễ ở ngưỡng nhận**, cùng lý do §4.5.5h.1: điểm mốc rung thì vạch sẽ giật quanh biên.
-4. **Quay nhầm bên thì nói ra** — "Quay ngược lại" — chứ không im lặng từ chối. Im lặng là lúc
-   người dùng nghĩ máy hỏng. Nhầm bên là quay xa thêm về phía ngược lại **so với chỗ mẫu ấy bắt
-   đầu**, không so với mốc nhìn thẳng: mẫu nghiêng phải bắt đầu khi đầu còn nghiêng trái sau mẫu
-   trước, nên so với mốc thì người đang quay sang phải, chưa qua đường giữa, bị bảo "Quay ngược
-   lại" ngay sau câu "Quay nhẹ sang phải".
-5. **Không bao giờ nhốt người dùng.** Quá **6 giây** chưa đạt thì lấy **khung quay nhiều nhất
+4. **Không bao giờ nhốt người dùng.** Quá **6 giây** chưa đạt thì lấy **khung quay nhiều nhất
    đã thấy** rồi đi tiếp, không báo gì. Một mẫu hơi thiếu góc vẫn hơn một người bị kẹt ở màn
-   đăng ký. Luật này đứng trên bốn luật kia.
+   đăng ký. Luật này đứng trên ba luật kia.
+
+**Không có câu nhắc quay nhầm bên.** Góc quay đọc từ landmark rung theo từng lần detect, mạnh
+nhất khi đầu đang nghiêng, nên một ngưỡng "quay xa thêm về phía ngược lại" đủ nhạy để bắt một cú
+quay sai cũng bắt luôn cái rung ấy: máy chen "Quay ngược lại" vào giữa mẫu nghiêng phải trong lúc
+người ta đang quay đúng, kể cả khi ngưỡng đo từ chỗ mẫu ấy bắt đầu chứ không từ mốc nhìn thẳng.
+Câu nhắc của mẫu đang chờ đã nói phía nào là đúng, vạch của luật 1 đứng yên khi quay sai, và
+luật 4 không để ai kẹt lại.
 
 Mẫu đầu cũng có điều kiện, ngược lại: **phải đủ chính diện**. Người bắt đầu ở tư thế đã quay mà
 không bị chặn thì cả ba mẫu lại cùng một phía.
@@ -4399,7 +4401,7 @@ IoU 0,5 — người đang quay đầu lấy mẫu 2 và 3 lệch liên tục. �
 **không bao giờ xong**, chuỗi 2 khung vẫn treo ở mẫu quay. Bộ đếm lượt đủ dùng: ba lượt là quá ít
 cho một phép thử lặp, và người vận hành thấy từng lượt trên màn (h.2 bên dưới).
 
-Luật này đứng **trên** luật 5 của đoạn trên: hết giờ vì tư thế thì lấy khung quay nhiều nhất đã
+Luật này đứng **trên** luật 4 của đoạn trên: hết giờ vì tư thế thì lấy khung quay nhiều nhất đã
 thấy, nhưng hết giờ vì chống giả thì không lấy gì hết, kể cả khung tốt nhất đã thấy.
 
 **Hai ngưỡng cho một tư thế: ngưỡng để bắt đầu và ngưỡng để giữ.** Màn hình chỉ xin mẫu khi góc
@@ -4413,7 +4415,7 @@ lượt đầu bị chính phép kiểm góc gạt.
 Nên ngưỡng *giữ* của pipeline chỉ hỏi một câu: mặt **còn ở đúng phía và chưa quay về chính diện**,
 tức vượt dải ±0,10 (`kFrontalYaw`) về phía đã xin. Ai đã giữ 0,20 được 300 ms mà tụt về dưới 0,10
 trong lượt kế là đã quay về nhìn thẳng thật, và khung đó **phải** bị gạt. Khi màn hình đã nới ngưỡng
-bắt đầu xuống dưới 0,10 (luật 5, sau 6 giây) thì ngưỡng giữ theo xuống cùng, không thì màn xin một
+bắt đầu xuống dưới 0,10 (luật 4, sau 6 giây) thì ngưỡng giữ theo xuống cùng, không thì màn xin một
 tư thế mà pipeline không bao giờ chấp nhận.
 
 **Đường đi của con số.** Góc quay tính ở `svc_vision`, nơi duy nhất biết ngữ nghĩa của điểm mốc,
@@ -4458,7 +4460,7 @@ không một dòng giải thích, lối ra duy nhất là nút "Huỷ". Hai lu�
   `Không khung nào đạt` — rồi chờ người vận hành chọn **Thử lại** hay **Thoát**; khung ngắm và ba
   vạch mẫu thôi vẽ, vì không còn gì để nhắm. Chờ chạm chứ không hẹn giờ: câu báo lỗi mà tự biến
   mất thì người vận hành giơ ảnh giả bị chặn sẽ không biết vì sao và thử lại mãi, còn nút thì luôn
-  có sẵn nên không ai bị nhốt. ⚠️ Khác hẳn luật 5 ở trên: hết giờ vì **tư thế** thì lấy khung tốt nhất đã
+  có sẵn nên không ai bị nhốt. ⚠️ Khác hẳn luật 4 ở trên: hết giờ vì **tư thế** thì lấy khung tốt nhất đã
   thấy, còn hết giờ vì **liveness** thì **tuyệt đối không được lấy** — nhận đại một mẫu ở đây là
   tự tay ghi khuôn mặt giả vào bảng.
 
@@ -5977,7 +5979,7 @@ và ở `metrics.json` của từng run, không viết thẳng vào code.
 |---|---|---|---|---|---|---|
 | `cam_task` | `drv_camera` | 0 | 7 | 4 KB | mỗi frame (~15 fps); màn phủ kín: thêm mỗi lần overlay đổi | `esp_camera_fb_get()` → vẽ preview kèm overlay của `ui_kiosk` → đẩy con trỏ vào `q_frame_ai` (overwrite). Màn phủ kín: chờ overlay mới tối đa một chu kỳ khung trước khi lấy khung (§4.5.5h) |
 | `tof_task` | `drv_tof` | 0 | 6 | 3 KB | ngắt GPIO3 / poll 100 ms | Đọc khoảng cách → phát `EVT_PRESENCE_ON/OFF`, đánh thức hệ thống |
-| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và sáu câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: mở cửa hay giữ mẫu xong không phải đọc file. Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
+| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và năm câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: mở cửa hay giữ mẫu xong không phải đọc file. Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
 | `touch_task` | `drv_touch` | 0 | 5 | 3 KB | ngắt INT GPIO14; poll 20 ms chỉ khi đang có ngón tay, bằng nhịp `ui_task`, để thanh trượt nhận đủ từng điểm (§4.5.5h) | Đọc GT911 → ô `s_touch` của `ui_kiosk` (§5.3). Không ai chạm thì không có giao dịch I2C nào ngoài một lượt đọc an toàn mỗi giây, phòng ngắt lỡ |
 | **`ai_task`** | `svc_vision` | **1** | 5 | 8 KB | chờ `q_frame_ai` | mỗi khung một `svc_vision_step()`: detect, và khi mặt đã ổn định thì spoof → recog → tra bảng ngay trong bước đó (§4.5.5d); kết quả khác `NONE` → `q_result`; `esp_task_wdt_reset()` sau mỗi step (§5.1). Máy nghỉ, màn Cập nhật hay một màn phủ kín đang mở thì model nghỉ, khung trả thẳng về pool (§5.4) |
 | `ui_task` | `ui_kiosk` | 0 | 4 | 4 KB | tick 20 ms | Chạy `ScreenManager`, dựng ảnh overlay cho `cam_task`, đọc điểm chạm ở `s_touch`, đọc `eg_system`, đẩy `q_audio` mỗi khi giữ được một mẫu ghi danh mà không chờ. **Không cầm panel**: `cam_task` vẽ mọi màn, kể cả màn phủ kín (§4.5.5h) |
@@ -6731,8 +6733,8 @@ Ba hệ quả bắt buộc:
 /assets
 └── snd/
     ├── ok.wav                                    # tiếng bíp; 16 kHz, 16-bit, mono như mọi clip ở đây
-    ├── vi/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav   # sáu câu nói tiếng Việt
-    └── en/{thanks,look_ahead,turn_left,turn_right,turn_back,saved}.wav   # cùng sáu câu, tiếng Anh
+    ├── vi/{thanks,look_ahead,turn_left,turn_right,saved}.wav   # năm câu nói tiếng Việt
+    └── en/{thanks,look_ahead,turn_left,turn_right,saved}.wav   # cùng năm câu, tiếng Anh
 ```
 
 Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn LittleFS. SPIFFS của IDF không có cờ mount read-only: phân vùng mount bình thường, chỉ là không ai ghi. Cập nhật bằng cách dựng lại ảnh rồi ghi đè cả partition qua cổng nạp, `make fw-assets` rồi `make fw-part-write PART=assets IN=firmware/build/assets.bin`; OTA chưa có đường cho gói `ASSETS` (§7.7). Ảnh do `assets/build_assets.py` dựng bằng `spiffsgen.py` của IDF; script giữ **bảng ánh xạ** từ tên file nguồn sang tên trên thiết bị, nên đổi file âm thanh không phải sửa một dòng firmware nào. Script từ chối clip máy không phát được, theo đúng phép thử của `audio_task`: không phải PCM (mã định dạng 1), không phải 16 kHz 16-bit mono, hay to hơn `STORAGE_SOUND_CAP_BYTES` (128 KiB, khoảng 4 s); và từ chối bộ ngôn ngữ nào cộng tiếng bíp mà vượt vùng `STORAGE_SOUND_POOL_BYTES` `audio_task` nạp chúng vào.
@@ -6745,18 +6747,17 @@ Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn
 | Màn `Capture` chờ mẫu chính diện | `APP_SOUND_LOOK_AHEAD` | `ui_task` | `look_ahead`: "Nhìn thẳng vào camera" · "Look at the camera" |
 | Chờ mẫu nghiêng trái | `APP_SOUND_TURN_LEFT` | `ui_task` | `turn_left`: "Quay nhẹ sang trái" · "Turn slightly to the left" |
 | Chờ mẫu nghiêng phải | `APP_SOUND_TURN_RIGHT` | `ui_task` | `turn_right`: "Quay nhẹ sang phải" · "Turn slightly to the right" |
-| Quay nhầm bên (§4.5.5h.2 luật 4) | `APP_SOUND_TURN_BACK` | `ui_task` | `turn_back`: "Quay ngược lại" · "Turn the other way" |
 | Đã lưu đủ ba mẫu | `APP_SOUND_SAVED` | `ui_task` | `saved`: "Đã lưu khuôn mặt" · "Your face has been saved" |
 
-Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả nó, `ui_task` đọc mỗi nhịp và đẩy tiếng khi câu đổi. Một mẫu giữ được thì câu của mẫu kế được đọc ngay, không có tiếng bíp riêng: câu kế đã báo mẫu trước lấy xong, và một tiếng bíp chen trước nó là một âm thanh thứ hai, khác giọng, cho cùng một tin. Mẫu cuối không có câu kế nên lặng cho tới "Đã lưu khuôn mặt", câu chỉ vào hàng sau khi bảng mẫu đã ghi xong xuống flash, chừng thời gian một lần ghi (1,8–2,3 s); trong lúc ấy khung ngắm đã xanh và màn đã hiện "Đã thêm". Mỗi câu nhắc chỉ nói một lần cho mỗi mẫu; "Quay ngược lại" thì nói lại được, nhưng cách lần trước ít nhất **3 s**, vì người đang loay hoay quay qua quay lại sẽ đẩy nó lên liên tục.
+Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả nó, `ui_task` đọc mỗi nhịp và đẩy tiếng khi câu đổi. Một mẫu giữ được thì câu của mẫu kế được đọc ngay, không có tiếng bíp riêng: câu kế đã báo mẫu trước lấy xong, và một tiếng bíp chen trước nó là một âm thanh thứ hai, khác giọng, cho cùng một tin. Mẫu cuối không có câu kế nên lặng cho tới "Đã lưu khuôn mặt", câu chỉ vào hàng sau khi bảng mẫu đã ghi xong xuống flash, chừng thời gian một lần ghi (1,8–2,3 s); trong lúc ấy khung ngắm đã xanh và màn đã hiện "Đã thêm". Mỗi câu nhắc chỉ nói một lần cho mỗi mẫu. Màn này không có câu nhắc quay nhầm bên (§4.5.5h.2).
 
 **Không nói:** "Giữ nguyên" chỉ kéo dài 300 ms, ngắn hơn chính câu nói; "Lại gần hơn" và "Lùi lại một chút" ở màn quét bật lên với mọi người đi ngang; từ chối, ảnh giả, không nhận ra là cái trượt của người ta; lỗi ở màn `Capture` hiện chữ trước mặt người vận hành. `APP_SOUND_DENIED` và `APP_SOUND_SPOOF` vì thế không ai đẩy, và còn trong bảng để không phá hợp đồng của `app_events.h`. `APP_SOUND_ENROLL` cũng không ai đẩy: khe của nó giữ tiếng bíp để phát thay khi thiếu `thanks`.
 
-**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 200.308 B và bộ tiếng Anh 231.028 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
+**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và năm câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 173.384 B và bộ tiếng Anh 192.584 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
 
 **`ok.wav` là tiếng bíp sinh bằng code, không phải bản ghi.** `assets/sounds/gen_beep.py` viết `sounds/beep.wav`: một sin 2 kHz dài 150 ms, hai sườn cosin 5 ms để loa không lách cách lúc bật tắt, đỉnh nửa thang (−6 dBFS). Nửa thang cân hai đầu: `drv_audio` chỉ nhân xuống theo âm lượng nên file nhỏ thì thanh trượt không nâng lên được, còn ở 100 % âm lượng dòng amp vẫn dưới ngân sách rail 1 (§2.5). Đổi cao độ, độ dài hay độ to là sửa hằng số trong script, sinh lại file rồi dựng lại ảnh như trên.
 
-**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `assets/sounds/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; mười một câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
+**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `assets/sounds/gen_voice.py` đọc năm câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; chín câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
 
 **Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên.
 
