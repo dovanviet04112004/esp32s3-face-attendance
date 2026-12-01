@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LANGUAGES = ("vi", "en")
-VOICE = ("thanks", "look_ahead", "turn_left", "turn_right", "turn_back", "saved")
+VOICE = ("thanks", "look_ahead", "turn_left", "turn_right", "saved")
 # device path <- source file, relative to this directory
 STAGE = {"snd/ok.wav": "sounds/beep.wav"} | {
     f"snd/{lang}/{name}.wav": f"sounds/{lang}/{name}.wav" for lang in LANGUAGES for name in VOICE

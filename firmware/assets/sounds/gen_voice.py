@@ -31,7 +31,6 @@ PHRASES = {
     "look_ahead": {"vi": "Nhìn thẳng vào camera.", "en": "Look at the camera."},
     "turn_left": {"vi": "Quay nhẹ sang trái.", "en": "Turn slightly to the left."},
     "turn_right": {"vi": "Quay nhẹ sang phải.", "en": "Turn slightly to the right."},
-    "turn_back": {"vi": "Quay ngược lại.", "en": "Turn the other way."},
     "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Your face has been saved."},
 }
 # Seconds and seed of each kept take: heard word for word, near the reference voice (KEHOACH 6.2.8).
@@ -44,8 +43,6 @@ TAKES = {
     ("turn_left", "en"): (1.46, 1),
     ("turn_right", "vi"): (1.14, 0),
     ("turn_right", "en"): (1.46, 0),
-    ("turn_back", "vi"): (0.99, 1),
-    ("turn_back", "en"): (1.40, 0),
     ("saved", "vi"): (1.14, 1),
     ("saved", "en"): (1.30, 2),
 }
