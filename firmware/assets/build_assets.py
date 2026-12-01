@@ -16,8 +16,12 @@ import wave
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+LANGUAGES = ("vi", "en")
+VOICE = ("thanks", "look_ahead", "turn_left", "turn_right", "turn_back", "saved")
 # device path <- source file, relative to this directory
-STAGE = {"snd/ok.wav": "sounds/beep.wav"}
+STAGE = {"snd/ok.wav": "sounds/beep.wav"} | {
+    f"snd/{lang}/{name}.wav": f"sounds/{lang}/{name}.wav" for lang in LANGUAGES for name in VOICE
+}
 STORAGE_FORMAT = HERE.parent / "components" / "sys_storage" / "include" / "storage_format.h"
 WAVE_FORMAT_PCM = 1
 WANT_RATE_HZ = 16000
@@ -25,13 +29,32 @@ WANT_CHANNELS = 1
 WANT_WIDTH_BITS = 16
 
 
-def sound_cap_bytes() -> int:
-    """The largest clip file audio_task buffers, read from the header it compiles against."""
+def format_bytes(name: str) -> int:
+    """A byte count audio_task compiles against, read from its header."""
     text = STORAGE_FORMAT.read_text(encoding="utf-8")
-    m = re.search(r"#define STORAGE_SOUND_CAP_BYTES\s+\(?\s*(\d+)(?:\s*\*\s*(\d+))?\s*\)?", text)
+    m = re.search(rf"#define {name}\s+\(?\s*(\d+)(?:\s*\*\s*(\d+))?\s*\)?", text)
     if m is None:
-        raise SystemExit(f"{STORAGE_FORMAT}: no STORAGE_SOUND_CAP_BYTES")
+        raise SystemExit(f"{STORAGE_FORMAT}: no {name}")
     return int(m.group(1)) * int(m.group(2) or 1)
+
+
+def sound_cap_bytes() -> int:
+    """The largest clip file audio_task buffers."""
+    return format_bytes("STORAGE_SOUND_CAP_BYTES")
+
+
+def pooled(root: Path) -> None:
+    """Refuse a language whose clips and the beep outgrow the pool audio_task loads them into."""
+    pool = format_bytes("STORAGE_SOUND_POOL_BYTES")
+    beep = root / "snd" / "ok.wav"
+    for lang in LANGUAGES:
+        clips = [beep, *sorted((root / "snd" / lang).glob("*.wav"))]
+        used = sum((p.stat().st_size + 3) & ~3 for p in clips)
+        if used > pool:
+            raise SystemExit(
+                f"snd/{lang}: {used} bytes with the beep, audio_task pools at most {pool}"
+            )
+        print(f"  pool {lang}  {used} of {pool} bytes")
 
 
 def format_code(path: Path) -> int:
@@ -63,7 +86,7 @@ def checked(path: Path) -> None:
             f"{path.name}: {rate} Hz {channels}ch {width}-bit, "
             f"want {WANT_RATE_HZ} Hz {WANT_CHANNELS}ch {WANT_WIDTH_BITS}-bit"
         )
-    print(f"  snd  {path.name}  {seconds:.2f} s")
+    print(f"  snd  {path.relative_to(HERE)}  {seconds:.2f} s")
 
 
 def staged(root: Path) -> None:
@@ -105,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     shutil.rmtree(root, ignore_errors=True)
     root.mkdir(parents=True, exist_ok=True)
     staged(root)
+    pooled(root)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [sys.executable, str(generator), str(size), str(root), str(args.out)], check=True
