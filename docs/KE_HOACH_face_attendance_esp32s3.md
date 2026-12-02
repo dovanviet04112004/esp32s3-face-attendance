@@ -1012,7 +1012,7 @@ hàn cả ba xuống GND **trên module**, board đế không có đường đ�
 | **P3** | MAX98357_SD |
 | P4–P7 | dự phòng |
 
-Trạng thái nhận diện hiện trên LCD nên không có LED rời. Mọi chân P đều lên HIGH lúc cấp nguồn (§2.3.C) — chỉ giao cho P những việc mà mức HIGH lúc khởi động là vô hại: RST và XSHUT thả cao là chip được chạy, SD của amp ở cao là amp thức nhưng chưa có dữ liệu I²S, và `drv_audio_init` kéo P3 xuống trước khi bật clock. Cơ cấu mở cửa **không** đi qua PCF8574 vì lý do đó: mức HIGH lúc cấp nguồn trên một chân mở cửa là cửa mở.
+Trạng thái nhận diện hiện trên LCD nên không có LED rời. Mọi chân P đều lên HIGH lúc cấp nguồn (§2.3.C) — chỉ giao cho P những việc mà mức HIGH lúc khởi động là vô hại: RST và XSHUT thả cao là chip được chạy, SD của amp ở cao là amp thức nhưng chưa có dữ liệu I²S. **Lần ghi đầu tiên của `drv_ioexp_init()` là `APP_IOEXP_BOOT_STATE`**: P0 và P1 cao, P3 thấp. Amp vì thế chỉ thức từ lúc cấp nguồn tới lần ghi ấy (~1,5 s: ROM, bootloader, `drv_lcd_init`); sau một lần reset ESP32 thì P3 còn thấp từ lượt trước và amp ngủ suốt lượt khởi động. Từ đó amp chỉ thức trong lúc `drv_audio` phát một câu. Để P3 cao ở lần ghi đầu thì amp thức thêm ~2,3 s nữa, qua lúc khởi tạo cảm ứng, ToF và camera, với ba chân I²S chưa được cấu hình (đo trên kiosk bench: `drv_ioexp_init` ở 1,5 s, `drv_audio_init` ở ~3,8 s). Cơ cấu mở cửa **không** đi qua PCF8574 vì lý do đó: mức HIGH lúc cấp nguồn trên một chân mở cửa là cửa mở.
 
 #### H. RTC DS3231
 
