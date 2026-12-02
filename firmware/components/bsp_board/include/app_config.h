@@ -54,6 +54,7 @@
 #define APP_IOEXP_P_TOUCH_RST 0
 #define APP_IOEXP_P_TOF_XSHUT 1
 #define APP_IOEXP_P_AUDIO_SD 3
+#define APP_IOEXP_BOOT_STATE (0xFFu & ~(1u << APP_IOEXP_P_AUDIO_SD))  // amp asleep, resets released
 
 #define APP_TOUCH_INT_GPIO 14
 #define APP_TOUCH_I2C_ADDR_LOW 0x5D         // INT held low during reset

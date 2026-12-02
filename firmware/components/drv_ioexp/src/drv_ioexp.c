@@ -39,7 +39,7 @@ esp_err_t drv_ioexp_init(void)
     };
     APP_RETURN_ON_ERR(i2c_master_bus_add_device(bsp_i2c_bus(), &cfg, &s_dev), TAG, "add device");
     APP_RETURN_ON_ERR(bsp_i2c_lock(IOEXP_LOCK_MS), TAG, "lock");
-    const esp_err_t first = write_held(s_shadow);
+    const esp_err_t first = write_held((uint8_t)APP_IOEXP_BOOT_STATE);
     bsp_i2c_unlock();
     APP_RETURN_ON_ERR(first, TAG, "first write");
     ESP_LOGI(TAG, "pcf8574 at 0x%02X, shadow 0x%02X", APP_IOEXP_I2C_ADDR, s_shadow);

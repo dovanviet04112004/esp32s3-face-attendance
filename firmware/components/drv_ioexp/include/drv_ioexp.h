@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-/** Latch the power-up state into the shadow and confirm the chip answers.
+/** Drive the eight lines to APP_IOEXP_BOOT_STATE and confirm the chip answers.
  *  @ctx task | blocking | call after bsp_board_init
  *  @ret ESP_OK | ESP_ERR_INVALID_RESPONSE when nothing acks at the address
  *       | ESP_ERR_INVALID_STATE on a second call | an i2c or bus lock error
