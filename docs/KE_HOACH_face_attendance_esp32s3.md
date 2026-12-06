@@ -1770,6 +1770,13 @@ rất tối một tấm ảnh in có thể đọc cao hơn số ở đây. 🔬 
 đo: phiên sáng nhất đang có (gain 35–45) đứng ở 0,071–0,083, thấp nhất trong sáu phiên. 🔬 Ảnh in to bằng mặt thật giơ ở cự ly đứng chấm nằm trong tiêu cự nên qua được sàn này; với
 đòn ấy chỉ còn model. 🔬 Thời gian tính trên board chưa đo.
 
+**Sàn này chặn ảnh nhạt và mờ, không chặn mọi tờ giấy.** Chân dung khắc trên một tờ tiền polymer giơ
+trước kiosk qua được cả hai sàn ở 49 trong 74 phán quyết: model chấm nó 0,93–1,00 và độ nét của nó
+đứng ở 0,039–0,052 trên kiosk, tới 0,058 trên khung thô, sát mặt thật thấp nhất 0,059
+(`measurements/antispoof` §46.10). Không sàn nào tách được hai nhóm ấy, nên một đòn giấy nét và
+tương phản cao là lỗ còn mở của nhánh (E9-T54). VL53L1X không đóng được lỗ này: nó đọc trường trống
+khi tờ tiền hay tấm ảnh nằm trước ống kính, nên không suy ra được kích thước thật của khuôn mặt.
+
 #### Hộp mặt phải đến từ detector, không từ chú thích của dataset
 
 Dùng chung một hàm cắt là chưa đủ nếu hai bên đưa vào **hai hộp khác nhau**. CelebA-Spoof
