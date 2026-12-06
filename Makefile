@@ -788,6 +788,12 @@ board-restore: idf ## Write back and verify what board-save kept in DIR; NVS nev
 	$(esptool_board) write-flash $$(awk '{print $$1, "$(BOARD_DIR)/" $$3 ".bin"}' $(BOARD_DIR)/regions)
 	$(esptool_board) verify-flash $$(awk '{print $$1, "$(BOARD_DIR)/" $$3 ".bin"}' $(BOARD_DIR)/regions)
 
+board-frames: ## Pull fresh RGB565 frames off the board's sensor test app as png and json (SESSION=, PORT=, PERSON=, LIGHTING=, DISTANCE_CM=; SPOOF=<attack kind> marks them fake)
+	$(call need,SESSION,the prefix the saved frames carry)
+	cd ml && $(ML_PY) -u bench/device_client.py raw $(SESSION) $(if $(PORT),--port $(PORT)) \
+	  $(if $(PERSON),--person $(PERSON)) $(if $(LIGHTING),--lighting $(LIGHTING)) \
+	  $(if $(DISTANCE_CM),--distance-cm $(DISTANCE_CM)) $(if $(SPOOF),--spoof $(SPOOF))
+
 ##@ Thesis
 thesis-figs: $(THESIS_FIGS) ## Export each thesis diagram whose .drawio changed to the PDF beside it
 
