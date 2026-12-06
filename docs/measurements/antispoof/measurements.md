@@ -3456,7 +3456,7 @@ Ghép với `live ≥ 0,5`, mọi sàn từ 0,035 tới 0,070 cho cùng một k�
 | **0,050** | 59/62 | 46/48 | **0/41** | **0/26** | 0/25 | 16/25 |
 | 0,070 | 59/62 | 46/48 | 0/41 | 0/26 | 0/25 | 0/25 |
 
-### 46.8 Quyết định và phần còn mở
+### 46.8 Sàn thứ hai: 50‰ trên mẫu số trung bình
 
 Độ nét bề mặt là trung bình trị tuyệt đối Laplace chia **trung bình độ chói**, sàn `surface_min`
 **50‰** (KẾ HOẠCH §3 "Cổng độ nét bề mặt", §4.5.5d; ADR-0007). Sàn đứng giữa ảnh in cao nhất (0,0342)
@@ -3468,3 +3468,33 @@ Còn mở, đều thuộc E8-T12: 🔬 chưa thử lại trên kiosk bằng chí
 cảm biến cộng vào tử số; 🔬 mặt thật dưới ánh sáng mạnh hơn phiên `live1309`; 🔬 một tấm ảnh in khác và
 ảnh in to bằng mặt thật giơ ở cự ly đứng chấm; 🔬 sàn chọn trên chính 128 khung này, chưa có tập giữ
 riêng; 🔬 hộp mặt ở đây do checkpoint float của detector cho, trên chip là file INT8.
+
+### 46.9 Thử lại trên kiosk, và sàn 45‰
+
+Bản `bench` với mẫu số trung bình và sàn 50‰ chạy trên kiosk; chủ repo thử lại trong cùng phòng, cùng
+buổi tối, rồi báo mặt thật được chấm và ảnh giả bị loại, không gán nhãn từng lượt. Log của lần thử có
+34 khung được chấm trong 26 giây:
+
+| Nhóm khung | Khung | Điểm sống | Độ nét trên chip | Hộp mặt |
+|---|---:|---|---|---|
+| Khớp nhân viên 6 | 3 | 0,990–1,000 | 0,087 · 0,062 · 0,059 | 108×152 · 146×200 · 165×223 px |
+| Bị từ chối, điểm sống ≥ 0,5 | 24 | 0,651–1,000 | 0,023–0,038, trung vị 0,030 | 74×101 tới 129×168 px |
+| Bị từ chối, điểm sống dưới 0,5 | 7 | — | 0,021–0,033 | — |
+
+Không khung nào đạt cả hai sàn mà không khớp một mẫu của nhân viên 6 ở điểm 0,489–0,749; `SPOOF` phát
+19 lần. Nhóm bị từ chối đứng đúng dải của ảnh in ở 46.7 (trung vị 0,026, cao nhất 0,034), nhỉnh hơn ở
+đỉnh: 0,038.
+
+Ba khung khớp thấp hơn mọi khung mặt thật của 46.7 (thấp nhất 0,071): hai lượt đứng sát, hộp mặt cao
+200 và 223 px, đo 0,062 và 0,059. Trong 62 khung mặt thật của 46.7, hộp cao nhất là 197 px và tương
+quan giữa cạnh mặt với độ nét là −0,19.
+
+Gộp cả host lẫn kiosk, ảnh in cao nhất là 0,038 và mặt thật thấp nhất là 0,059. Sàn `surface_min` hạ
+xuống **45‰**: cách phía ảnh in 1,18 lần và phía mặt thật 1,31 lần (KẾ HOẠCH §3 "Cổng độ nét bề mặt",
+§4.5.5d; ADR-0007). Phần rộng hơn dành cho mặt thật, vì độ nét giảm theo gain (46.7) nên dưới ánh sáng
+mạnh cả hai phía cùng đọc thấp xuống. Với sàn 45‰, 34 khung của lần thử này và 128 khung của 46.7 cho
+đúng kết quả đã ghi ở sàn 50‰.
+
+Còn mở, đều thuộc E8-T12: 🔬 mặt thật đứng sát dưới ánh sáng mạnh; 🔬 phòng rất tối, nơi nhiễu cảm biến
+cộng vào tử số của ảnh in; 🔬 một tấm ảnh in khác và ảnh in to bằng mặt thật giơ ở cự ly đứng chấm; 🔬
+sàn chọn trên chính các khung này, chưa có tập giữ riêng; 🔬 lần thử trên kiosk không có nhãn từng lượt.
