@@ -1717,34 +1717,39 @@ trung bình vùng về lưới 81×81, đổi mỗi ô sang độ chói `Y = 77�
 ```
 độ nét = trung bình |Y trên + Y dưới + Y trái + Y phải − 4·Y| trên 79×79 ô trong
          ─────────────────────────────────────────────────────────────────────
-                      độ lệch chuẩn của Y trên cả 81×81 ô
+                        trung bình của Y trên cả 81×81 ô
 ```
 
-Chia cho độ lệch chuẩn làm con số không đổi theo độ sáng và độ tương phản của khung, chỉ đổi theo
-việc bề mặt có kết cấu mịn hay không. Mọi phép cộng là số nguyên cho tới phép chia cuối, nên
-`postproc/preproc.py` và `preproc.cpp` ra cùng một số; ca vàng `antispoof/preproc` mang số ấy và
-`test_apps/parity` so trên board. Lưới 81×81 là lưới của file nghiên cứu
-(`docs/thesis/nghien-cuu-chong-gia-mao-ov5640.md` §3), nơi đại lượng này được đo lần đầu trên đòn
-màn hình.
+Tử số là lượng chi tiết mịn của bề mặt; mẫu số đưa nó về cùng thang độ sáng. Phơi sáng hay gain nhân
+cả hai lên như nhau nên con số không đổi. Một tấm ảnh chụp lại sát ống kính thì vừa mất chi tiết vì
+ngoài tiêu cự, vừa bị một lớp sáng phủ đều làm nhạt đi, và lớp sáng ấy tăng mẫu số mà không thêm gì
+vào tử số: cả hai đều kéo con số xuống. **Mẫu số là trung bình chứ không phải độ lệch chuẩn**: chia
+cho độ lệch chuẩn thì ảnh càng nhạt con số càng bị kéo lên, và trên cùng 128 khung dưới đây nó để
+mặt thật thấp nhất qua cổng kiosk (0,128) sát ngay ảnh in cao nhất (0,126), còn trên kiosk thì cho
+qua 5 trong 73 khung ảnh in đạt `live_min` (`measurements/antispoof` §46.6).
+
+Mọi phép cộng là số nguyên cho tới phép chia cuối, nên `postproc/preproc.py` và `preproc.cpp` ra
+cùng một số; ca vàng `antispoof/preproc` mang số ấy và `test_apps/parity` so trên board. Lưới 81×81
+là lưới của file nghiên cứu (`docs/thesis/nghien-cuu-chong-gia-mao-ov5640.md` §3), nơi lượng chi tiết
+này được đo lần đầu trên đòn màn hình.
 
 | 128 khung OV5640 có mặt | Số khung | Độ nét: thấp nhất · trung vị · cao nhất | Đạt `live_min` |
 |---|---:|---|---:|
-| Mặt thật (`test_device`) | 62 | 0,111 · 0,177 · 0,251 | 59 |
-| Màn hình điện thoại (`test_device`) | 25 | 0,088 · 0,107 · 0,144 | 0 |
-| Ảnh thẻ in (`anhthe0612`, `anhthe0612b`) | 41 | 0,071 · 0,101 · 0,126 | 18 |
+| Mặt thật (`test_device`) | 62 | 0,071 · 0,111 · 0,208 | 59 |
+| Màn hình điện thoại (`test_device`) | 25 | 0,042 · 0,051 · 0,066 | 0 |
+| Ảnh thẻ in (`anhthe0612`, `anhthe0612b`) | 41 | 0,015 · 0,026 · 0,034 | 18 |
 
 **Một khung qua bước chống giả khi đạt cả hai sàn: `live ≥ live_min` và `độ nét ≥ surface_min`.**
-Hai dấu hiệu bù đúng chỗ hở của nhau. Model chặn cả 25 khung màn hình nhưng cho qua 18 khung ảnh
-in; độ nét đứng dưới sàn ở cả 18 khung ấy (cao nhất 0,115) nhưng một mình nó để lọt 4 khung màn
-hình. Sàn `surface_min` là **125‰**:
+Sàn `surface_min` là **50‰**, đứng giữa ảnh in cao nhất và mặt thật thấp nhất theo tỉ lệ: cách mỗi
+phía khoảng 1,4 lần. Model chặn cả 25 khung màn hình; sàn độ nét chặn cả 41 khung ảnh in, trong đó
+có 18 khung model cho qua:
 
 | Luật | Mặt thật giữ | Qua cổng kiosk | Ảnh in lọt | Màn hình lọt |
 |---|---:|---:|---:|---:|
 | Chỉ `live_min` 500‰ | 59/62 | 46/48 | 18/41 | 0/25 |
-| `live_min` 500‰ và `surface_min` 125‰ | 58/62 | 46/48 | **0/41** | 0/25 |
+| `live_min` 500‰ và `surface_min` 50‰ | 59/62 | 46/48 | **0/41** | 0/25 |
 
-Khung mặt thật duy nhất đứng dưới sàn độ nét là một khung quay đầu bị nhoè, mặt cắt ở mép khung,
-không qua cổng ô vuông. Trong 48 khung mặt thật qua cổng kiosk, khung thấp nhất là 0,128. Lần trượt
+Sàn độ nét không làm mất thêm khung mặt thật nào: ba khung mất là ba khung model đã loại. Lần trượt
 sàn độ nét đếm chung với lần trượt `live_min` vào `kSpoofTries` (§4.5.5d), nên một khung nhoè của
 người thật chỉ tốn một nhịp thử lại.
 
@@ -1753,10 +1758,12 @@ người thật chỉ tốn một nhịp thử lại.
 `VISION_SEED_SURFACE_MIN_PERMILLE` (§4.9, §6.2.1). Sàn 0 tắt cổng.
 
 **Giới hạn của số đo, chốt lại ở E8-T12.** Bộ ảnh in là một tấm, một người, một phòng, một buổi
-tối, và sàn chọn trên chính 128 khung này. 🔬 Mặt thật dưới ánh sáng mạnh chưa đo: gain thấp thì
-ảnh ít nhiễu và độ nét đo được thấp hơn (bảy khung gain 35–45 có trung vị 0,154, thấp nhất 0,151). 🔬 Ảnh in to
-bằng mặt thật giơ ở cự ly đứng chấm chưa thử; độ nét của tấm ảnh thẻ không đổi theo xa gần trong
-dải cạnh mặt 78–152 px đã chụp. 🔬 Thời gian tính trên board chưa đo.
+tối, và sàn chọn trên chính 128 khung này. 🔬 Chưa thử lại trên kiosk bằng chính tấm ảnh ấy với mẫu
+số là trung bình. 🔬 Nhiễu cảm biến cộng thẳng vào tử số (trên mặt thật, tương quan giữa gain và độ
+nét là +0,50), nên trong phòng rất tối một tấm ảnh in có thể đọc cao hơn số ở đây. 🔬 Mặt thật dưới
+ánh sáng mạnh chưa đo: phiên sáng nhất đang có (gain 35–45) đứng ở 0,071–0,083, thấp nhất trong sáu
+phiên. 🔬 Ảnh in to bằng mặt thật giơ ở cự ly đứng chấm nằm trong tiêu cự nên qua được sàn này; với
+đòn ấy chỉ còn model. 🔬 Thời gian tính trên board chưa đo.
 
 #### Hộp mặt phải đến từ detector, không từ chú thích của dataset
 
@@ -3745,7 +3752,7 @@ hộp mặt với khung. Tỉ lệ một nửa là ngưỡng nghiệp vụ: NVS 
 
 **Kết quả là sự kiện, không phải trạng thái.** `step()` trả `SVC_VISION_NONE` ở phần lớn khung; `NO_FACE`/`FACE_SMALL`/`FACE_OFF_GUIDE`/`FACE_OUT_OF_FRAME` chỉ báo khi trạng thái quan sát đổi; `SPOOF`/`UNKNOWN`/`MATCH` báo đúng một lần mỗi lượt xác thực. Mỗi kết quả mang **số hiệu track** của khuôn mặt nó nói về, đúng con số bộ quan sát nhận trong cùng bước: phán quyết đi đường chậm qua `svc_attendance`, và tới màn khi người khác có thể đã bước vào (§4.5.5h.1). Nhánh spoof vắng trong ảnh `models_0` (§6.2.2) thì pipeline bỏ qua spoof và trả `live_score = −1`; cho cửa hay không với điểm âm đó là quyết định của `svc_attendance`, không phải của tầng này.
 
-Năm ngưỡng (`detect_min_score`, `live_min_score`, `match_min_score`, `face_min_px`, `surface_min_score`) đi vào `svc_vision_init()` từ `main`, theo hai loại của §4.9. Ba ngưỡng đầu là của model: `main` đọc chúng từ header ngăn model đang chạy (§6.2.2), nên chúng đổi cùng model và lùi cùng ngăn. `face_min_px` và `surface_min_score` là ngưỡng vận hành: `main` đọc từ NVS namespace `vision` (§6.2.1), gieo từ `Kconfig` của `svc_vision` ở lần boot đầu; `SET_CONFIG` đổi được `face_min_px`. `surface_min` là **125‰**, đo 06/12 trên 62 khung thật, 25 khung màn hình và 41 khung ảnh thẻ in của chính OV5640 (§3 "Cổng độ nét bề mặt", `docs/measurements/antispoof` §46): mọi khung ảnh in đạt `live_min` đứng ở 0,115 trở xuống, mặt thật qua cổng kiosk thấp nhất ở 0,128. Kết quả mỗi bước mang `surface_score` cạnh `live_score`, −1 khi bước ấy không đo. `live_min` là **500‰**, đo 16/09 trên 62 khung thật và 25 khung giả **đều chụp bằng chính OV5640**, chấm bằng file INT8 trên `models.lock.json` qua đúng crop và lấy mẫu của firmware (`docs/measurements/antispoof` §42.2): mọi khung giả đứng dưới 0,316, mặt thật thấp nhất ở 0,636, nên 500‰ nằm giữa với biên hai phía 0,184 và 0,136. Con số tròn ấy có được nhờ bước căn bias của §3: không có nó thì cửa sổ chỉ rộng 19‰ và một sai số gieo vài phần nghìn là lật phán quyết. Bộ giả ấy là hai phiên màn hình điện thoại; ảnh in có sàn riêng là `surface_min`, và E8-T12 vẫn phải chốt lại khi có thêm đòn tấn công. `detect_min` là **350‰**, đo 13/09 trên board với thứ tự byte RGB565 đúng (§4.5.6): một khuôn mặt thật ở cự ly kiosk chấm **0,45–0,59**, tức một sàn 500‰ sẽ nằm **ngay giữa dải điểm của chính khuôn mặt ấy** — detector bắt được một bước rồi trượt bước sau, lặp lại suốt, và `kStableDetects` = 2 của §4.5.5d không bao giờ đủ điều kiện nên người dùng phải căn đi căn lại. Trong cùng phép đo, ứng viên nhiễu của nền chấm 0,14–0,37, nên 350‰ nằm giữa hai đám và giữ được biên cả hai phía. Một ứng viên giả lọt qua sàn này vẫn phải qua `face_min_px`, hình học §3 "Chốt 1", liveness và cosine, nên hạ sàn detect **không** hạ độ an toàn của cả chuỗi. `face_min_px` là **100**, đo 13/09 trên board: người đứng ở cự ly tự nhiên trước kiosk cho hộp mặt **107–110 px**, tức một cổng 113 hụt đúng 3–6 px **liên tục** — khung ngắm không bao giờ chuyển sang trạng thái đủ gần và người dùng căn mãi không xong. Cổng đo **hộp mặt** của detector chứ không đo cái đầu, mà khung ngắm thì người ta lấp bằng **cả đầu**: đo được đầu lấp kín khung 240 px panel thì hộp mặt chỉ 162 px panel, tức **108 px khung** — hệ số đầu/mặt ≈ **1,48**. Vậy 113 và khung 240 px là hai con số mâu thuẫn nhau; 100 px cho lại biên 7–10 px ở đúng cự ly người ta đứng. Giá phải trả: recognition kéo mặt 100 px lên 113×113, phóng 13%. 🔬 **Chưa đo** ảnh hưởng lên accuracy — E8-T12 phải chốt lại, và nếu nó tốn quá thì đường đúng là **thu khung ngắm về đúng cỡ hộp mặt** chứ không phải nâng cổng lên 113.
+Năm ngưỡng (`detect_min_score`, `live_min_score`, `match_min_score`, `face_min_px`, `surface_min_score`) đi vào `svc_vision_init()` từ `main`, theo hai loại của §4.9. Ba ngưỡng đầu là của model: `main` đọc chúng từ header ngăn model đang chạy (§6.2.2), nên chúng đổi cùng model và lùi cùng ngăn. `face_min_px` và `surface_min_score` là ngưỡng vận hành: `main` đọc từ NVS namespace `vision` (§6.2.1), gieo từ `Kconfig` của `svc_vision` ở lần boot đầu; `SET_CONFIG` đổi được `face_min_px`. `surface_min` là **50‰**, đo 06/12 trên 62 khung thật, 25 khung màn hình và 41 khung ảnh thẻ in của chính OV5640 (§3 "Cổng độ nét bề mặt", `docs/measurements/antispoof` §46): mọi khung ảnh in đứng ở 0,034 trở xuống, mặt thật thấp nhất ở 0,071. Kết quả mỗi bước mang `surface_score` cạnh `live_score`, −1 khi bước ấy không đo. `live_min` là **500‰**, đo 16/09 trên 62 khung thật và 25 khung giả **đều chụp bằng chính OV5640**, chấm bằng file INT8 trên `models.lock.json` qua đúng crop và lấy mẫu của firmware (`docs/measurements/antispoof` §42.2): mọi khung giả đứng dưới 0,316, mặt thật thấp nhất ở 0,636, nên 500‰ nằm giữa với biên hai phía 0,184 và 0,136. Con số tròn ấy có được nhờ bước căn bias của §3: không có nó thì cửa sổ chỉ rộng 19‰ và một sai số gieo vài phần nghìn là lật phán quyết. Bộ giả ấy là hai phiên màn hình điện thoại; ảnh in có sàn riêng là `surface_min`, và E8-T12 vẫn phải chốt lại khi có thêm đòn tấn công. `detect_min` là **350‰**, đo 13/09 trên board với thứ tự byte RGB565 đúng (§4.5.6): một khuôn mặt thật ở cự ly kiosk chấm **0,45–0,59**, tức một sàn 500‰ sẽ nằm **ngay giữa dải điểm của chính khuôn mặt ấy** — detector bắt được một bước rồi trượt bước sau, lặp lại suốt, và `kStableDetects` = 2 của §4.5.5d không bao giờ đủ điều kiện nên người dùng phải căn đi căn lại. Trong cùng phép đo, ứng viên nhiễu của nền chấm 0,14–0,37, nên 350‰ nằm giữa hai đám và giữ được biên cả hai phía. Một ứng viên giả lọt qua sàn này vẫn phải qua `face_min_px`, hình học §3 "Chốt 1", liveness và cosine, nên hạ sàn detect **không** hạ độ an toàn của cả chuỗi. `face_min_px` là **100**, đo 13/09 trên board: người đứng ở cự ly tự nhiên trước kiosk cho hộp mặt **107–110 px**, tức một cổng 113 hụt đúng 3–6 px **liên tục** — khung ngắm không bao giờ chuyển sang trạng thái đủ gần và người dùng căn mãi không xong. Cổng đo **hộp mặt** của detector chứ không đo cái đầu, mà khung ngắm thì người ta lấp bằng **cả đầu**: đo được đầu lấp kín khung 240 px panel thì hộp mặt chỉ 162 px panel, tức **108 px khung** — hệ số đầu/mặt ≈ **1,48**. Vậy 113 và khung 240 px là hai con số mâu thuẫn nhau; 100 px cho lại biên 7–10 px ở đúng cự ly người ta đứng. Giá phải trả: recognition kéo mặt 100 px lên 113×113, phóng 13%. 🔬 **Chưa đo** ảnh hưởng lên accuracy — E8-T12 phải chốt lại, và nếu nó tốn quá thì đường đúng là **thu khung ngắm về đúng cỡ hộp mặt** chứ không phải nâng cổng lên 113.
 
 `match_min` là **450‰**, đo 24/09 bằng đúng file recog `.espdl` trên `models.lock.json` (mô phỏng ESP-PPQ) trên 18.998 cặp khác người có mặt thật của sáu benchmark độc lập (`docs/measurements/recognition` §8): người lạ dồn quanh 0,02 với độ lệch chuẩn 0,07–0,08, cặp khác người cao nhất là hai người thật trông giống nhau ở CALFW, **0,387**. 450‰ đứng trên cặp ấy 0,063, không cặp khác người nào lọt, và giữ 92–94% cặp cùng người ở hai tập chính diện. Ngưỡng nghiêng về phía loại oan vì hai kiểu sai không cùng giá: loại oan tốn thêm một nhịp (`kUnknownTries`), nhận nhầm mở cửa và ghi công cho người khác. Ngưỡng đi theo model recog, nằm trong chính ảnh của nó: đổi model thì đo lại ngưỡng, vì 600‰ của `1750` loại oan một phần ba người thật trên LFW với model này. Trên 29,6 triệu cặp khác người của LFW (§1.2, `docs/measurements/recognition` §8.2), 450‰ để lọt 20 cặp mang hai tên khác hẳn nhau, tức 6,75·10⁻⁷ mỗi phép so (≤ 9,8·10⁻⁷ ở 95%). Kiosk so một khuôn mặt với 3 mẫu mỗi người qua tối đa 2 khung, nên khi bảng đầy 333 người, một người lạ bị nhận nhầm nhiều nhất cỡ 0,2% mỗi lượt. Tỉ lệ nhận trên OV5640 là E8-T12 🔬.
 
