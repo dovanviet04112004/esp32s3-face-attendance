@@ -3294,3 +3294,99 @@ phần thật của chính bộ ấy (bonafide 2.000, selfie 24):
   Trên ảnh điện thoại thì đảo chiều.
 - **Kết luận:** dữ liệu riêng 30 triệu ảnh không cứu được khi đổi camera, nên model này không thay được
   V1SE và không đáng nhập thành run.
+
+## 46. Ảnh thẻ in trên OV5640: model cho qua 18/41 khung, độ nét bề mặt tách được — 06/12
+
+### 46.1 Cách thu
+
+Chủ repo báo một tấm ảnh thẻ in giơ trước kiosk không bị gọi là giả. Board chạy
+`drv_camera/test_apps/sensor`, ca `metered frames reach the host as raw rgb565`; host kéo về bằng
+`make board-frames SESSION=<phiên> SPOOF=anh_the`, sau `make board-save` và trước `make board-restore`.
+
+| Phiên | Khung | Thấy mặt | Cạnh dài hộp mặt | gain16 | Vật trước ống kính |
+|---|---:|---:|---|---|---|
+| `anhthe0612` | 24 | 24 | 81–152 px | 29–41 | một tấm ảnh thẻ in giấy bóng, cầm tay, giữ gần một chỗ |
+| `anhthe0612b` | 18 | 17 | 78–152 px | 25–48 | cùng tấm ảnh, đổi vị trí và khoảng cách giữa các khung |
+
+Nhãn kiểm bằng mắt trên cả 42 khung: khung nào cũng là tấm ảnh in với ngón tay giữ ở mép, và một đốm
+LED xanh phản chiếu trên mặt giấy. Một người, một phòng, một buổi tối, phơi sáng 868 dòng. Hai phiên
+chưa nằm trong split nào; `test_device` v1 giữ nguyên 62 khung thật và 25 khung màn hình.
+
+### 46.2 File INT8 trên lock
+
+Chấm như §44.2: `minifasnet_s8.espdl` sha `ed94406b…`, hàng `int16_top1` của run
+`20260918-0118_c1d09c8_5d7b35`, executor của ESP-PPQ, crop 2,7× qua `fitted_square` + `resample_square`,
+hộp mặt từ `antispoof.detector`, sàn 0,5. "Qua cổng kiosk" là cạnh dài hộp mặt từ 100 px và ô vuông
+1,0× nằm trọn khung (KẾ HOẠCH §4.5.5d). Phép thăm dò một lần ở scratchpad, không có target.
+
+| Tập | Thấy mặt | Điểm sống | Đạt 0,5 | Qua cổng kiosk | Qua cổng và đạt 0,5 |
+|---|---:|---|---:|---:|---:|
+| `anhthe0612` | 24 | 0,031–0,994 | 12 | 21 | 11 |
+| `anhthe0612b` | 17 | 0,000–0,957 | 6 | 5 | 0 |
+| Ảnh in, cả hai | 41 | 0,000–0,994 | **18** | 26 | **11** |
+| Mặt thật `test_device` | 62 | — | 59 | 48 | 46 |
+| Màn hình `test_device` | 25 | ≤ 0,010 | 0 | 3 | 0 |
+
+Điểm của cùng một tấm ảnh đi theo tư thế giơ chứ không theo khung: năm khung đầu của `anhthe0612` giữ
+gần một chỗ chấm 0,814–0,994, tám khung cuối dịch ảnh lên mép trên chấm 0,031–0,152. Kiosk cấp quyền
+khi một khung đạt sàn và khớp mặt, nên người giơ ảnh chỉ cần gặp một tư thế như năm khung đầu.
+
+### 46.3 Độ nét bề mặt
+
+Đại lượng ở §3 của `nghien-cuu-chong-gia-mao-ov5640.md`, tính lại theo đúng phép `preproc.cpp` chạy: ô vuông 1,0× của hộp
+mặt, lưới 81×81 trung bình vùng, độ chói `77·R + 150·G + 29·B`, trung bình trị tuyệt đối Laplace bốn
+lân cận trên 79×79 ô trong, chia độ lệch chuẩn của độ chói trên cả lưới
+(`postproc/preproc.py` `face_surface`). Bản trọng số nguyên lệch bản 0,299/0,587/0,114 của file nghiên
+cứu trong ±0,11% trên 128 khung. Số của file nghiên cứu thấp hơn 1,054 lần vì hồi đó ô mặt đi qua một
+bộ lấy mẫu khác; ngưỡng phần dư −0,062 của nó vì thế không đem sang được.
+
+| Nhóm | Khung | thấp nhất | p5 | trung vị | p95 | cao nhất |
+|---|---:|---:|---:|---:|---:|---:|
+| Mặt thật | 62 | 0,111 | 0,133 | 0,177 | 0,220 | 0,251 |
+| Màn hình | 25 | 0,088 | 0,091 | 0,107 | 0,136 | 0,144 |
+| Ảnh thẻ in | 41 | 0,071 | 0,091 | 0,101 | 0,115 | 0,126 |
+
+AUC của riêng độ nét: thật–in **0,9972**, thật–màn hình 0,9852. AUC của điểm sống: thật–in 0,8761,
+thật–màn hình 1,0000.
+
+Ba phép kiểm nhiễu:
+- **Cỡ mặt.** Độ nét của ảnh in không đổi theo bề rộng mặt (hệ số tương quan +0,12; trung bình
+  0,098–0,105 ở bốn dải bề rộng 60–120 px). 57 khung mặt thật có bề rộng không quá 116 px đứng ở
+  trung vị 0,176.
+- **Gain.** Ảnh in chụp ở gain16 25–48, mặt thật ở 35–64 (trung vị 64). Trên mặt thật, tương quan
+  gain–độ nét là +0,10; bảy khung mặt thật có gain trong dải của ảnh in (`live1309`, 35–45) đứng ở
+  0,151–0,219, trung vị 0,154, vẫn trên mọi khung ảnh in. Trong ảnh in, tương quan gain–độ nét là −0,43.
+- **Phần dư trừ xu hướng cỡ mặt** ở §3.4 của `nghien-cuu-chong-gia-mao-ov5640.md` không dùng được cho ảnh in: mặt in nhỏ nên
+  đường xu hướng kéo ngưỡng xuống theo, và nó chỉ đặt 13/41 khung dưới −0,062.
+
+Khung mặt thật thấp nhất, `s20260911d_045` (0,111), là một khung quay đầu bị nhoè, mặt cắt ở mép trên;
+nó không qua cổng ô vuông. Kế đó là 0,128.
+
+### 46.4 Ghép hai sàn
+
+Một khung qua khi `live ≥ 0,5` và `độ nét ≥ sàn`:
+
+| Sàn độ nét | Thật giữ | Thật qua cổng kiosk | In lọt | In qua cổng lọt | Màn hình lọt |
+|---|---:|---:|---:|---:|---:|
+| không có | 59/62 | 46/48 | 18/41 | 11/26 | 0/25 |
+| 0,110 | 59/62 | 46/48 | 3/41 | 2/26 | 0/25 |
+| 0,115 | 58/62 | 46/48 | 1/41 | 1/26 | 0/25 |
+| 0,120 | 58/62 | 46/48 | 0/41 | 0/26 | 0/25 |
+| **0,125** | 58/62 | 46/48 | **0/41** | **0/26** | 0/25 |
+| 0,130 | 57/62 | 45/48 | 0/41 | 0/26 | 0/25 |
+| 0,140 | 53/62 | 42/48 | 0/41 | 0/26 | 0/25 |
+
+Hai dấu hiệu không trùng chỗ hở: riêng độ nét ở 0,125 để lọt 4/25 khung màn hình (0,130–0,144) và 1/41
+khung ảnh in (0,126), cả năm đều bị model chặn; 18 khung ảnh in model cho qua có độ nét 0,091–0,115.
+
+### 46.5 Quyết định và phần còn mở
+
+Sàn `surface_min` **125‰**, đứng cách khung ảnh in cao nhất mà model cho qua 0,010 và cách khung mặt
+thật thấp nhất qua cổng kiosk 0,003 (KẾ HOẠCH §3 "Cổng độ nét bề mặt", §4.5.5d; ADR-0007). Biên phía
+mặt thật hẹp hơn vì hai phía không cùng giá: mặt thật hụt một khung thì `kSpoofTries` cho thử lại, ảnh
+in thì được thử không giới hạn.
+
+Còn mở, đều thuộc E8-T12: 🔬 mặt thật dưới ánh sáng mạnh, nơi gain thấp hơn mọi khung thật đang có;
+🔬 một tấm ảnh in khác và ảnh in to bằng mặt thật giơ ở cự ly đứng chấm; 🔬 sàn chọn trên chính 128
+khung này, chưa có tập giữ riêng; 🔬 hộp mặt ở đây do checkpoint float của detector cho, trên chip là
+file INT8.
