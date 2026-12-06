@@ -71,6 +71,9 @@ nhất qua cổng và ảnh in cao nhất đi từ 1,01 lên 2,12 trên cùng c�
   có (0,071–0,083) và phòng rất tối, nơi nhiễu cảm biến cộng vào tử số, đều chưa đo.
 - **Ảnh in to bằng mặt thật giơ ở cự ly đứng chấm** nằm trong tiêu cự nên qua được sàn này; với đòn ấy
   chỉ còn model.
+- **Giấy nét và tương phản cao vẫn qua.** Chân dung khắc trên tờ tiền qua cả hai sàn ở 49 trong 74
+  phán quyết trên kiosk; độ nét của nó tới 0,052, tới 0,058 trên khung thô, trong khi mặt thật thấp
+  nhất là 0,059 (antispoof §46.10). Sàn này đóng lỗ của ảnh nhạt và mờ, không đóng lỗ của mọi tờ giấy.
 - **Thêm một ngưỡng vận hành** trong NVS và một phép tính mỗi lượt xác thực. 🔬 Thời gian trên board
   chưa đo; phép tính đọc tối đa một ô vuông cạnh 320 px của khung.
 - **Không chống mặt nạ 3D.** Phạm vi của nhánh ở KẾ HOẠCH §3 không đổi.
@@ -83,7 +86,8 @@ nhất qua cổng và ảnh in cao nhất đi từ 1,01 lên 2,12 trên cùng c�
   42 trong 48 khung mặt thật qua cổng đạt cả hai sàn (antispoof §46.4).
 - **Phần dư độ nét trừ xu hướng cỡ mặt** ở §3.4 của `nghien-cuu-chong-gia-mao-ov5640.md`. Mặt trên ảnh
   thẻ nhỏ, đường xu hướng kéo ngưỡng xuống theo, và nó chỉ bắt 13/41 khung ảnh in.
-- **So cỡ mặt với khoảng cách ToF.** Chưa có số đo cảm biến có thấy tấm ảnh hay không.
+- **So cỡ mặt với khoảng cách ToF.** VL53L1X đọc trường trống khi tờ tiền hay tấm ảnh nằm trước ống kính,
+  và cả khi người đứng ở cự ly thường (antispoof §46.10).
 
 ## Hệ quả kéo theo
 
