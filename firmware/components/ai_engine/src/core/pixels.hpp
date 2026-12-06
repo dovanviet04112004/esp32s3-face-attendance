@@ -42,6 +42,15 @@ inline uint16_t frame_word(const ai_engine_frame_t &frame, size_t index) noexcep
 /** Bilinear sample at a fractional position, clamped to the frame border. */
 void sample_bilinear(const ai_engine_frame_t &frame, float x, float y, float rgb[kChannels]) noexcept;
 
+/** Inclusive source range [first[i], last[i]] of each of count cells laid over
+ *  [origin, origin + span), clamped to limit pixels.
+ */
+void cell_bounds(float origin, float span, int count, int limit, int *first, int *last) noexcept;
+
+/** Mean 0..255 channels of one inclusive source rectangle, each rounded half up. */
+void cell_mean(const ai_engine_frame_t &frame, int col_first, int col_last, int row_first, int row_last,
+               unsigned mean[kChannels]) noexcept;
+
 /** Resample one frame rectangle onto a size x size x planes int8 block by area
  *  averaging; planes 4 appends per-pixel saturation, which a convolution cannot
  *  derive from the three beside it (KEHOACH 3, measurements 38).

@@ -121,6 +121,13 @@ esp_err_t ai_engine_recognize_face(const ai_engine_frame_t *frame, const float l
  */
 esp_err_t ai_engine_spoof_face(const ai_engine_frame_t *frame, const float box[4], float *live);
 
+/** Measure how much fine texture the face's own square carries, reading no model (KEHOACH 3).
+ *  @ctx ai_task | blocking for the resample | works without a models partition
+ *  @param surface receives the measure, 0 for a flat square
+ *  @ret ESP_OK | ESP_ERR_INVALID_ARG
+ */
+esp_err_t ai_engine_face_surface(const ai_engine_frame_t *frame, const float box[4], float *surface);
+
 /** Score one face as live or presented, from a crop already in the graph's
  *  own quantisation.
  *  @ctx ai_task | blocking for the whole graph

@@ -15,23 +15,6 @@ int clamp_index(int value, int limit) noexcept
     return value < 0 ? 0 : (value >= limit ? limit - 1 : value);
 }
 
-// Source pixel range [first, last] covering destination cell i of `count` cells over [origin, origin + span).
-void cell_bounds(float origin, float span, int count, int limit, int *first, int *last) noexcept
-{
-    const float step = span / static_cast<float>(count);
-    for (int i = 0; i < count; ++i) {
-        const float lo = origin + i * step;
-        const float hi = lo + step;
-        int a = clamp_index(static_cast<int>(floorf(lo)), limit);
-        int b = clamp_index(static_cast<int>(ceilf(hi)) - 1, limit);
-        if (b < a) {
-            b = a;
-        }
-        first[i] = a;
-        last[i] = b;
-    }
-}
-
 void area_rows(const ai_engine_frame_t &frame, const int *col_first, const int *col_last, int cols, int row_first,
                int row_last, int8_t *out, const Quantizer &quant, int planes) noexcept
 {
@@ -65,6 +48,42 @@ void area_rows(const ai_engine_frame_t &frame, const int *col_first, const int *
 }
 
 }  // namespace
+
+void cell_bounds(float origin, float span, int count, int limit, int *first, int *last) noexcept
+{
+    const float step = span / static_cast<float>(count);
+    for (int i = 0; i < count; ++i) {
+        const float lo = origin + i * step;
+        const float hi = lo + step;
+        int a = clamp_index(static_cast<int>(floorf(lo)), limit);
+        int b = clamp_index(static_cast<int>(ceilf(hi)) - 1, limit);
+        if (b < a) {
+            b = a;
+        }
+        first[i] = a;
+        last[i] = b;
+    }
+}
+
+void cell_mean(const ai_engine_frame_t &frame, int col_first, int col_last, int row_first, int row_last,
+               unsigned mean[kChannels]) noexcept
+{
+    unsigned sum[kChannels] = { 0, 0, 0 };
+    for (int y = row_first; y <= row_last; ++y) {
+        const size_t row = static_cast<size_t>(y) * frame.width;
+        for (int x = col_first; x <= col_last; ++x) {
+            unsigned px[kChannels];
+            unpack_rgb565(frame_word(frame, row + x), px);
+            sum[0] += px[0];
+            sum[1] += px[1];
+            sum[2] += px[2];
+        }
+    }
+    const unsigned count = static_cast<unsigned>((col_last - col_first + 1) * (row_last - row_first + 1));
+    for (int k = 0; k < kChannels; ++k) {
+        mean[k] = (sum[k] + count / 2) / count;
+    }
+}
 
 Quantizer::Quantizer(const TensorView &tensor, float mean, float span) noexcept
     : mean_(mean), span_(span), inverse_scale_(1.0f / tensor.scale), zero_point_(tensor.zero_point)

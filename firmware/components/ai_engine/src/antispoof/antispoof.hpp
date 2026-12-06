@@ -26,4 +26,11 @@ float live_score(const TensorView &logits) noexcept;
 esp_err_t crop_face(const ai_engine_frame_t &frame, const float box[4], const TensorView &input,
                     int8_t *out, size_t cap_bytes) noexcept;
 
+/** Surface measure of the face's own 1.0x square: the mean absolute Laplacian of
+ *  its luma over that luma's mean, on an area-averaged grid (KEHOACH 3).
+ *  @ctx ai_task | blocking for the resample | reads no model
+ *  @ret the measure, 0 for a flat square, negative for a frame or box it cannot read
+ */
+float face_surface(const ai_engine_frame_t &frame, const float box[4]) noexcept;
+
 }  // namespace ai
