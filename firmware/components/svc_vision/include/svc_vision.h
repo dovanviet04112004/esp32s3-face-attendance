@@ -18,10 +18,11 @@ extern "C" {
 #define SVC_VISION_REPORTED_FACES 4
 
 /** The gates of one step: the model's three scores from the models image header
- *  (KEHOACH 6.2.2), the face size and the guide drawn on the glass from NVS (KEHOACH 4.9). */
+ *  (KEHOACH 6.2.2); the face size, the surface floor and the guide's share from NVS (KEHOACH 4.9). */
 typedef struct {
     float detect_min_score;               // a detection below this is not a face
     float live_min_score;                 // liveness below this is a presentation attack
+    float surface_min_score;              // a face square smoother than this is one too
     float match_min_score;                // cosine below this is a stranger
     int face_min_px;                      // a face narrower than this is not verified
     float guide[4];                       // x1, y1, x2, y2 of the guide, frame pixels
@@ -34,7 +35,7 @@ typedef enum {
     SVC_VISION_FACE_SMALL,                // a face is there, too far for recognition
     SVC_VISION_FACE_OUT_OF_FRAME,         // the face's 1.0x square runs off the frame
     SVC_VISION_FACE_OK,                   // through the gates, a model runs this step
-    SVC_VISION_SPOOF,                     // liveness below the floor
+    SVC_VISION_SPOOF,                     // liveness or surface below its floor
     SVC_VISION_UNKNOWN,                   // live, no template close enough
     SVC_VISION_MATCH,                     // live and matched
     SVC_VISION_FACE_SETTLED,              // in frame, and the kiosk is done with it
@@ -54,6 +55,8 @@ typedef struct {
     char name[STORAGE_NAME_CAP];          // valid for MATCH, empty when unnamed
     float match_score;
     float live_score;
+    float surface_score;
+    bool smooth;                          // SPOOF: the surface floor refused it, not liveness
     svc_vision_box_t primary;             // the face being tracked
     svc_vision_box_t boxes[SVC_VISION_REPORTED_FACES];
     uint8_t faces;                        // faces this detect saw, may exceed the boxes kept

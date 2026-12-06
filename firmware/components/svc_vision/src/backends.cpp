@@ -28,6 +28,11 @@ esp_err_t AiLiveness::score(const ai_engine_frame_t &frame, const float box[4], 
     return ai_engine_spoof_face(&frame, box, live);
 }
 
+esp_err_t AiLiveness::surface(const ai_engine_frame_t &frame, const float box[4], float *surface) noexcept
+{
+    return ai_engine_face_surface(&frame, box, surface);
+}
+
 esp_err_t AiEmbedder::embed(const ai_engine_frame_t &frame, const float landmarks[10], int8_t *out,
                             size_t cap_bytes, float *scale) noexcept
 {

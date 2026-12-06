@@ -22,6 +22,17 @@ menu "Vision pipeline"
             off centre check in, and a face that is not on the glass is never
             judged, since the guide lies inside the preview slice (KEHOACH 4.5.5d).
 
+    config VISION_SEED_SURFACE_MIN_PERMILLE
+        int "Seed for the surface floor of the anti-spoof step (permille)"
+        default 45
+        range 0 1000
+        help
+            Written to NVS key vision/surface_min as the face_min_px seed is. A
+            face whose own square measures below this is refused like one under
+            live_min: on the OV5640 no frame of a printed photo reads over 38
+            and no real face under 59 (KEHOACH 3, measurements 46). Zero
+            switches the floor off.
+
     config VISION_SEED_PRESENT_MM
         int "Seed for the distance that counts as someone standing there (mm)"
         default 700

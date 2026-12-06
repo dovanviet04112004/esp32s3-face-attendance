@@ -18,7 +18,7 @@ constexpr float kSameFaceIou = 0.5f;
 // track: 320 ms each, and six of them is a person standing still for 2.8 s.
 constexpr int kRetryDetects = 3;
 constexpr int kUnknownTries = 2;
-// A genuine face dips under live_min on a frame now and then (KEHOACH 4.5.5d).
+// A genuine face dips under either floor on a frame now and then (KEHOACH 4.5.5d).
 constexpr int kSpoofTries = 3;
 // Enrolling asks liveness on every frame, so the number of tries is bounded.
 constexpr int kEnrolSpoofTries = APP_ENROL_SPOOF_TRIES;
@@ -94,6 +94,7 @@ svc_vision_result_t blank() noexcept
     out.kind = SVC_VISION_NONE;
     out.match_score = -1.0f;
     out.live_score = -1.0f;
+    out.surface_score = -1.0f;
     return out;
 }
 
@@ -195,12 +196,21 @@ void VisionPipeline::verify(const ai_engine_frame_t &frame, const ai_engine_face
             return;
         }
         out.live_score = live;
-        if (live < thresholds_.live_min_score) {
+        float surface = -1.0f;
+        const esp_err_t measured = liveness_.surface(frame, primary.box, &surface);
+        if (measured != ESP_OK) {
+            ESP_LOGW(TAG, "no verdict: surface %s", esp_err_to_name(measured));
+            return;
+        }
+        out.surface_score = surface;
+        const bool lifeless = live < thresholds_.live_min_score;
+        if (lifeless || surface < thresholds_.surface_min_score) {
             matched_ = false;
             since_verdict_ = 0;
+            out.smooth = !lifeless;
             if (enrol_id_ == 0 && ++spoof_tries_ < kSpoofTries) {
-                ESP_LOGI(TAG, "liveness %.3f under the floor, face %dx%d px at %d,%d, try %d of %d",
-                         live, static_cast<int>(primary.box[2] - primary.box[0]),
+                ESP_LOGI(TAG, "liveness %.3f, surface %.3f under a floor, face %dx%d px at %d,%d, try %d of %d",
+                         live, surface, static_cast<int>(primary.box[2] - primary.box[0]),
                          static_cast<int>(primary.box[3] - primary.box[1]),
                          static_cast<int>(primary.box[0]), static_cast<int>(primary.box[1]),
                          spoof_tries_, kSpoofTries);

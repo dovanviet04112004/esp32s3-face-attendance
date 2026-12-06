@@ -13,6 +13,9 @@ constexpr float kBigFace = 150.0f;
 constexpr float kSmallFace = 60.0f;
 constexpr float kLiveScore = 0.9f;
 constexpr float kSpoofScore = 0.1f;
+constexpr float kSurfaceFloor = 0.05f;
+constexpr float kSkinSurface = 0.11f;
+constexpr float kPrintSurface = 0.03f;
 constexpr float kMatchScore = 0.83f;
 constexpr float kStrangerScore = 0.31f;
 constexpr uint32_t kEmployee = 42;
@@ -76,7 +79,10 @@ class FakeLiveness final : public vision::ILiveness {
 public:
     bool present = true;
     float live = kLiveScore;
+    float texture = kSkinSurface;
+    esp_err_t measured = ESP_OK;
     int scores = 0;
+    int surfaces = 0;
 
     bool available() const noexcept override { return present; }
     esp_err_t score(const ai_engine_frame_t &, const float *, float *out) noexcept override
@@ -84,6 +90,12 @@ public:
         ++scores;
         *out = live;
         return ESP_OK;
+    }
+    esp_err_t surface(const ai_engine_frame_t &, const float *, float *out) noexcept override
+    {
+        ++surfaces;
+        *out = texture;
+        return measured;
     }
 };
 
@@ -155,8 +167,8 @@ struct Rig {
 
     explicit Rig(const float *guide = kWholeFrame)
     {
-        const svc_vision_thresholds_t thresholds = { 0.5f, 0.5f, 0.6f, 113, { guide[0], guide[1], guide[2], guide[3] },
-                                                     kHalfInside };
+        const svc_vision_thresholds_t thresholds = { 0.5f, 0.5f, kSurfaceFloor, 0.6f, 113,
+                                                     { guide[0], guide[1], guide[2], guide[3] }, kHalfInside };
         pipeline.configure(thresholds);
         pipeline.observe(hear, &heard);
     }
@@ -178,6 +190,8 @@ TEST_CASE("a face stable over two detects is verified in that step and reported 
     TEST_ASSERT_EQUAL(kEmployee, result.employee_id);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, kMatchScore, result.match_score);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, kLiveScore, result.live_score);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, kSkinSurface, result.surface_score);
+    TEST_ASSERT_FALSE(result.smooth);
     TEST_ASSERT_EQUAL(2, rig.detector.calls);
     TEST_ASSERT_EQUAL(1, rig.liveness.scores);
     TEST_ASSERT_EQUAL(1, rig.embedder.embeds);
@@ -232,6 +246,71 @@ TEST_CASE("a genuine face under the floor once is tried again, never called a sp
     TEST_ASSERT_EQUAL(SVC_VISION_MATCH, rig.step());
     TEST_ASSERT_EQUAL(2, rig.liveness.scores);
     TEST_ASSERT_EQUAL(1, rig.embedder.embeds);
+}
+
+TEST_CASE("a live score over a smooth face is a spoof on its third try, named by its floor", "[svc_vision]")
+{
+    Rig rig;
+    rig.liveness.texture = kPrintSurface;
+    rig.detector.one(100.0f, 80.0f, kBigFace);
+    rig.step();
+    const svc_vision_result_t first = rig.pipeline.step(kFrame);
+    TEST_ASSERT_EQUAL(SVC_VISION_NONE, first.kind);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, kLiveScore, first.live_score);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, kPrintSurface, first.surface_score);
+    for (int i = 0; i < kRetryDetects; ++i) {
+        TEST_ASSERT_EQUAL(SVC_VISION_NONE, rig.step());
+    }
+    for (int i = 0; i < kRetryDetects - 1; ++i) {
+        TEST_ASSERT_EQUAL(SVC_VISION_NONE, rig.step());
+    }
+    const svc_vision_result_t third = rig.pipeline.step(kFrame);
+    TEST_ASSERT_EQUAL(SVC_VISION_SPOOF, third.kind);
+    TEST_ASSERT_TRUE(third.smooth);
+    TEST_ASSERT_EQUAL(3, rig.liveness.surfaces);
+    TEST_ASSERT_EQUAL(0, rig.embedder.embeds);
+}
+
+TEST_CASE("a face under both floors is named by liveness", "[svc_vision]")
+{
+    Rig rig;
+    rig.liveness.live = kSpoofScore;
+    rig.liveness.texture = kPrintSurface;
+    rig.detector.one(100.0f, 80.0f, kBigFace);
+    rig.step();
+    for (int i = 0; i < 2 * kRetryDetects; ++i) {
+        TEST_ASSERT_EQUAL(SVC_VISION_NONE, rig.step());
+    }
+    const svc_vision_result_t third = rig.pipeline.step(kFrame);
+    TEST_ASSERT_EQUAL(SVC_VISION_SPOOF, third.kind);
+    TEST_ASSERT_FALSE(third.smooth);
+}
+
+TEST_CASE("a genuine face that reads smooth once is tried again and matched", "[svc_vision]")
+{
+    Rig rig;
+    rig.liveness.texture = kPrintSurface;
+    rig.detector.one(100.0f, 80.0f, kBigFace);
+    rig.step();
+    TEST_ASSERT_EQUAL(SVC_VISION_NONE, rig.step());
+    rig.liveness.texture = kSkinSurface;
+    for (int i = 0; i < kRetryDetects - 1; ++i) {
+        TEST_ASSERT_EQUAL(SVC_VISION_NONE, rig.step());
+    }
+    TEST_ASSERT_EQUAL(SVC_VISION_MATCH, rig.step());
+    TEST_ASSERT_EQUAL(1, rig.embedder.embeds);
+}
+
+TEST_CASE("a surface that cannot be measured is no verdict and no recognition", "[svc_vision]")
+{
+    Rig rig;
+    rig.liveness.measured = ESP_ERR_INVALID_ARG;
+    rig.detector.one(100.0f, 80.0f, kBigFace);
+    rig.step();
+    const svc_vision_result_t result = rig.pipeline.step(kFrame);
+    TEST_ASSERT_EQUAL(SVC_VISION_NONE, result.kind);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, -1.0f, result.surface_score);
+    TEST_ASSERT_EQUAL(0, rig.embedder.embeds);
 }
 
 TEST_CASE("a new track starts the spoof tries over", "[svc_vision]")
