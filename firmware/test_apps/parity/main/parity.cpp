@@ -38,6 +38,7 @@
 #define LEVELS 3
 #define HEADS 9
 #define TOLERANCE 1e-3f
+#define SURFACE_TOLERANCE 1e-6f
 #define ALIGN_LSB 2
 
 namespace {
@@ -327,6 +328,29 @@ TEST_CASE("the anti-spoof crop matches the golden block", "[parity]")
     }
     free(block);
     TEST_ASSERT_EQUAL_INT(0, worst);
+}
+
+TEST_CASE("the face surface matches the measure the host took", "[parity]")
+{
+    mount_once();
+    const size_t cases = case_count("antispoof/preproc");
+    TEST_ASSERT_GREATER_THAN_UINT32(0, cases);
+    for (size_t c = 0; c < cases; ++c) {
+        char path[PATH_MAX_LEN];
+        case_path(path, sizeof(path), "antispoof/preproc", c);
+        GoldCase gold;
+        TEST_ASSERT_TRUE_MESSAGE(load_case(path, gold), path);
+
+        const GoldTensor *words = find(gold, "frame");
+        TEST_ASSERT_NOT_NULL(words);
+        ai_engine_frame_t frame = { reinterpret_cast<const uint16_t *>(words->data),
+                                    static_cast<int>(words->dims[1]), static_cast<int>(words->dims[0]),
+                                    false };
+        float surface = -1.0f;
+        TEST_ASSERT_EQUAL_MESSAGE(ESP_OK, ai_engine_face_surface(&frame, floats(gold, "box"), &surface), path);
+        TEST_ASSERT_FLOAT_WITHIN_MESSAGE(SURFACE_TOLERANCE, floats(gold, "surface")[0], surface, path);
+        free_case(gold);
+    }
 }
 
 TEST_CASE("align matches the golden block", "[parity]")
