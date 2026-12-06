@@ -20,6 +20,7 @@ RESOLUTION = 0.001
 XDOMAIN_SHARDS = "antispoof.xdomain_shards"
 PREPROC_CPP = "firmware/components/ai_engine/src/antispoof/preproc.cpp"
 FACE_SCALE = re.compile(r"kFaceScale\s*=\s*([0-9.]+)f?;")
+SURFACE_SIDE = re.compile(r"kSurfaceSide\s*=\s*([0-9]+);")
 CROPS: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
 
 

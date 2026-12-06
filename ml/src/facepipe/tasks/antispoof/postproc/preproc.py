@@ -10,6 +10,8 @@ from __future__ import annotations
 import numpy as np
 
 CHANNELS = 3
+# BT.601 luma weights times 256, the integers preproc.cpp gives the three channels.
+LUMA_WEIGHTS = np.array([77, 150, 29], dtype=np.int64)
 
 
 def unpack_rgb565(words: np.ndarray) -> np.ndarray:
@@ -96,3 +98,28 @@ def crop_face(
     left, top, side = fitted_square(box, face_scale, width, height)
     block = resample_square(unpack_rgb565(words), left, top, side, size)
     return quantize(block, scale, zero_point, mean, span)
+
+
+def surface_of(block: np.ndarray) -> float:
+    """Mean absolute Laplacian of the block's luma over that luma's mean, 0 for a black block.
+
+    Integers until the last division, as preproc.cpp sums them, so the two agree to a float.
+    """
+    luma = block.astype(np.int64) @ LUMA_WEIGHTS
+    bend = np.abs(
+        luma[:-2, 1:-1] + luma[2:, 1:-1] + luma[1:-1, :-2] + luma[1:-1, 2:] - 4 * luma[1:-1, 1:-1]
+    )
+    total = int(luma.sum())
+    if total == 0:
+        return 0.0
+    return float(np.float32(float(bend.sum()) / bend.size / (float(total) / luma.size)))
+
+
+def face_surface(rgb: np.ndarray, box: np.ndarray, size: int) -> float:
+    """The surface measure face_surface takes of the face's own 1.0x square, from one RGB frame.
+
+    size is preproc.cpp's kSurfaceSide, read from there by the caller.
+    """
+    height, width = rgb.shape[:2]
+    left, top, side = fitted_square(box, 1.0, width, height)
+    return surface_of(resample_square(rgb, left, top, side, size))

@@ -458,3 +458,54 @@ def test_scale_target_refuses_a_bias_of_zero():
 
     with pytest.raises(ValueError):
         SpoofShardDataset(root=Path("."), size=81, crop_scale_bias=0.0)
+
+
+def textured_square(side: int = 81, seed: int = 7) -> np.ndarray:
+    return np.random.default_rng(seed).integers(20, 100, (side, side, 3), dtype=np.uint8)
+
+
+def test_a_flat_square_has_no_surface():
+    from facepipe.tasks.antispoof.postproc.preproc import surface_of
+
+    assert surface_of(np.full((81, 81, 3), 120, dtype=np.uint8)) == 0.0
+
+
+def test_surface_ignores_exposure_gain():
+    """The mean it divides by scales with the Laplacian, so a brighter exposure cancels."""
+    from facepipe.tasks.antispoof.postproc.preproc import surface_of
+
+    block = textured_square()
+    assert surface_of(block * 2) == pytest.approx(surface_of(block), rel=1e-6)
+
+
+def test_a_flat_veil_over_the_square_lowers_its_surface():
+    """Glare adds light and no detail, which is what a print held to the lens looks like."""
+    from facepipe.tasks.antispoof.postproc.preproc import surface_of
+
+    block = textured_square()
+    assert surface_of(block + 100) < 0.5 * surface_of(block)
+
+
+def test_a_smoothed_square_reads_a_lower_surface():
+    from facepipe.tasks.antispoof.postproc.preproc import surface_of
+
+    block = textured_square().astype(np.float64)
+    smooth = block.copy()
+    smooth[1:-1, 1:-1] = (
+        sum(block[1 + dy : 80 + dy, 1 + dx : 80 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        / 9.0
+    )
+    assert surface_of(smooth.astype(np.uint8)) < 0.5 * surface_of(block.astype(np.uint8))
+
+
+def test_face_surface_reads_the_faces_own_square_and_nothing_around_it():
+    from facepipe.tasks.antispoof.postproc.preproc import face_surface
+
+    frame = np.random.default_rng(3).integers(0, 256, (320, 480, 3), dtype=np.uint8)
+    box = np.array([200.0, 100.0, 280.0, 210.0], dtype=np.float32)
+    inside = face_surface(frame, box, 81)
+    around = frame.copy()
+    around[:, :180] = 0
+    around[:, 300:] = 255
+    assert face_surface(around, box, 81) == inside
+    assert inside > 0.0

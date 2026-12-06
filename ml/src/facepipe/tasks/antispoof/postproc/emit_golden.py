@@ -1,4 +1,4 @@
-"""Golden cases for the anti-spoof face crop (KEHOACH 4.3).
+"""Golden cases for the anti-spoof face crop and its surface measure (KEHOACH 4.3).
 
 Boxes are picked for the branches that decide the square: one that fits, one
 wider than the frame so the cap bites, and two pressed against a corner so the
@@ -19,8 +19,8 @@ from facepipe.compress.quant.ladder import firmware_constant
 from facepipe.export import espdl_op_check
 from facepipe.export.emit_golden import write_case
 
-from ..quant import FACE_SCALE, PREPROC_CPP
-from .preproc import crop_face, fitted_square
+from ..quant import FACE_SCALE, PREPROC_CPP, SURFACE_SIDE
+from .preproc import crop_face, face_surface, fitted_square, unpack_rgb565
 
 LOCK = REPO_ROOT / "contracts" / "models.lock.json"
 MODELS = REPO_ROOT / "firmware" / "models" / "antispoof"
@@ -61,6 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     rng = np.random.default_rng(args.seed)
     words = rng.integers(0, 1 << 16, FRAME_HW, dtype=np.uint16)
     face_scale = firmware_constant(PREPROC_CPP, FACE_SCALE)
+    surface_side = int(firmware_constant(PREPROC_CPP, SURFACE_SIDE))
+    rgb = unpack_rgb565(words)
     inputs = [(CROP_SIZE, INPUT_SCALE, INPUT_ZERO), deployed_input()]
     cases = [(box, *given) for given in inputs for box in boxes()]
     for index, (box, crop_size, scale, zero) in enumerate(cases):
@@ -76,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                 "cropped": crop_face(
                     words, box, face_scale, crop_size, scale, zero, PIXEL_MEAN, PIXEL_SPAN
                 ),
+                "surface": np.array([face_surface(rgb, box, surface_side)], dtype=np.float32),
             },
         )
     print(f"{args.out / 'preproc'}: {len(cases)} case(s)")
