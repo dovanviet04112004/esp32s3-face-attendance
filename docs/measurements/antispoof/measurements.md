@@ -3498,3 +3498,48 @@ mạnh cả hai phía cùng đọc thấp xuống. Với sàn 45‰, 34 khung c�
 Còn mở, đều thuộc E8-T12: 🔬 mặt thật đứng sát dưới ánh sáng mạnh; 🔬 phòng rất tối, nơi nhiễu cảm biến
 cộng vào tử số của ảnh in; 🔬 một tấm ảnh in khác và ảnh in to bằng mặt thật giơ ở cự ly đứng chấm; 🔬
 sàn chọn trên chính các khung này, chưa có tập giữ riêng; 🔬 lần thử trên kiosk không có nhãn từng lượt.
+
+### 46.10 Tờ tiền qua cả hai sàn, và cảm biến khoảng cách không thấy vật giơ sát
+
+Sau khi sàn 45‰ lên kiosk, chủ repo giơ một tờ tiền polymer gập lại còn phần chân dung và báo nó vượt
+bước chống giả. Chân dung ấy không khớp nhân viên nào (điểm khớp cao nhất 0,124), nên máy báo không
+nhận ra chứ không mở cửa; thứ đo ở đây là bước chống giả.
+
+**Trên kiosk**, 45 giây log của bản `bench`: 74 phán quyết, điểm sống 0,932–0,998.
+
+| Phán quyết | Số lần | Độ nét trên chip |
+|---|---:|---|
+| `UNKNOWN`, tức đã qua cả hai sàn | 49 | 0,045–0,052 |
+| `SPOOF`, dưới sàn độ nét | 25 | 0,039–0,045 |
+
+**Khung thô**, phiên `anh2_0612` thu như 46.1 (`SPOOF=anh_in_2`): 15 khung, 13 khung thấy mặt, hộp mặt
+75×102 tới 109×151 px, gain16 23–33. Nhãn kiểm bằng mắt: khung nào cũng là tờ tiền cầm tay. File INT8
+trên lock chấm 12/13 khung từ 0,5 trở lên (0,261–0,999). Độ nét 0,0347–0,0575, trung vị 0,0449; 6 khung
+từ 0,045, 5 khung từ 0,050, 3 khung từ 0,055. Chân dung trên tờ tiền là nét khắc, đậm và nhiều đường
+nét hơn tấm ảnh thẻ của 46.1, nên ô mặt của nó giữ được lượng chi tiết mà ảnh thẻ mất.
+
+**Không sàn nào tách được tờ tiền khỏi mặt thật.** Mặt thật trên kiosk đo 0,059–0,110 qua 12 lượt khớp
+của 46.9 và của lần thử dưới đây; tờ tiền tới 0,052 trên kiosk và 0,0575 trên khung thô. Sàn 55‰ chặn
+mọi khung tờ tiền đã thấy trên kiosk nhưng để mặt thật thấp nhất chỉ cách sàn 1,07 lần; sàn 60‰ loại
+luôn hai lượt mặt thật.
+
+**Cảm biến khoảng cách.** Một bản `bench` tạm in số đọc gần nhất của VL53L1X vào dòng phán quyết (không
+commit). Chủ repo giơ lần lượt tờ tiền, ảnh thẻ, rồi đứng chấm bằng mặt thật:
+
+| Vật trước máy | Phán quyết | Độ nét trên chip | Số đọc VL53L1X |
+|---|---|---|---|
+| Tờ tiền | 2 `UNKNOWN` | 0,049 · 0,051 | 65535 mm cả hai lần |
+| Ảnh thẻ | 6 `SPOOF` | 0,029–0,036 | 65535 mm cả sáu lần |
+| Mặt thật, hộp rộng 81–98 px | 5 `MATCH` | 0,080–0,107 | 65535 mm bốn lần, 9 mm một lần |
+| Mặt thật, hộp rộng 111–212 px | 4 `MATCH` | 0,073–0,110 | 247–393 mm |
+
+65535 mm là số của trường trống. Cảm biến không thấy tờ tiền hay tấm ảnh ở chỗ chúng qua được cổng cỡ
+mặt, và cũng không thấy người đứng ở cự ly thường; nó chỉ đọc được khi người đứng sát. So cỡ mặt trên
+khung với khoảng cách để suy ra kích thước thật của khuôn mặt vì thế không làm được bằng cảm biến này
+ở vị trí hiện tại.
+
+Còn mở (E9-T54): một đòn giấy nét và tương phản cao qua được cả model lẫn sàn độ nét. Hai hướng chưa
+đo: 🔬 đổi độ sáng màn hình giữa hai khung rồi so độ chói của ô mặt, vì vật giơ cách ống kính vài cm
+nhận ánh sáng màn hình mạnh hơn mặt người đứng xa nhiều lần; 🔬 yêu cầu quay đầu, vì góc nghiêng tính
+từ năm điểm mốc không đổi khi xoay một tấm phẳng.
+
