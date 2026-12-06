@@ -3379,14 +3379,92 @@ Một khung qua khi `live ≥ 0,5` và `độ nét ≥ sàn`:
 Hai dấu hiệu không trùng chỗ hở: riêng độ nét ở 0,125 để lọt 4/25 khung màn hình (0,130–0,144) và 1/41
 khung ảnh in (0,126), cả năm đều bị model chặn; 18 khung ảnh in model cho qua có độ nét 0,091–0,115.
 
-### 46.5 Quyết định và phần còn mở
+### 46.5 Sàn thử đầu: 125‰ trên mẫu số độ lệch chuẩn
 
-Sàn `surface_min` **125‰**, đứng cách khung ảnh in cao nhất mà model cho qua 0,010 và cách khung mặt
-thật thấp nhất qua cổng kiosk 0,003 (KẾ HOẠCH §3 "Cổng độ nét bề mặt", §4.5.5d; ADR-0007). Biên phía
-mặt thật hẹp hơn vì hai phía không cùng giá: mặt thật hụt một khung thì `kSpoofTries` cho thử lại, ảnh
-in thì được thử không giới hạn.
+Sàn thử đầu là 125‰, đứng cách khung ảnh in cao nhất mà model cho qua 0,010 và cách khung mặt thật
+thấp nhất qua cổng kiosk 0,003. 46.6 là phép thử nó trên kiosk; 46.7 và 46.8 thay nó.
 
-Còn mở, đều thuộc E8-T12: 🔬 mặt thật dưới ánh sáng mạnh, nơi gain thấp hơn mọi khung thật đang có;
-🔬 một tấm ảnh in khác và ảnh in to bằng mặt thật giơ ở cự ly đứng chấm; 🔬 sàn chọn trên chính 128
-khung này, chưa có tập giữ riêng; 🔬 hộp mặt ở đây do checkpoint float của detector cho, trên chip là
-file INT8.
+### 46.6 Thử trên kiosk: 5 trong 73 khung vẫn lọt
+
+Bản `bench` có cổng độ nét (mẫu số độ lệch chuẩn, sàn 125‰) chạy trên kiosk, chủ repo thử mặt thật
+và tấm ảnh thẻ trong một lần boot, log console 10 phút. Mỗi lần `verify()` ghi điểm sống và độ nét
+đo trên chip. Trong 112 khung được chấm, 76 khung có điểm sống từ 0,5:
+
+| Nhóm khung, điểm sống ≥ 0,5 | Khung | Độ nét trên chip | Cạnh mặt | Điểm khớp |
+|---|---:|---|---|---|
+| Bị sàn độ nét chặn | 68 | 0,077–0,122 | — | — |
+| Qua, khớp nhân viên 6 | 3 | 0,170–0,177 | 79×101 tới 135×182 px | 0,515–0,722 |
+| Qua, khớp nhân viên 6 | 5 | 0,130–0,134 | 76×101 tới 81×108 px | 0,476–0,543 |
+
+Chủ repo không gán nhãn từng lượt, chỉ báo tấm ảnh in **vẫn được nhận ở vài góc**. Năm khung của hàng
+cuối mang đúng dấu của tấm ảnh ở 46.2 (mặt nhỏ sát cổng 100 px, điểm khớp thấp), một trong số đó đến
+ngay sau hai lần trượt 0,101 và 0,096 ở cùng vị trí, nhưng log không tự chứng minh đó là tấm ảnh. 36
+khung còn lại có điểm sống dưới 0,5, độ nét 0,072–0,172.
+
+Độ nét đo trên chip khớp bản host về mức: nhóm bị chặn quanh 0,09–0,10 như trung vị 0,101 của ảnh in
+ở 46.3, nhóm khớp điểm cao quanh 0,17 như trung vị 0,177 của mặt thật. Thứ không khớp là đuôi: ở nhịp
+vài khung mỗi giây, tấm ảnh chạm 0,13 ở những tư thế mà 41 khung của 46.1 không có.
+
+### 46.7 Đổi mẫu số: độ chói trung bình thay độ lệch chuẩn
+
+Mở ô mặt 81×81 của các khung sát biên ra nhìn: ô của ảnh in nhạt và mờ đều, ô của mặt thật tương phản
+mạnh. Chia cho độ lệch chuẩn là chia đi đúng chỗ khác nhau ấy. Năm đại lượng trên cùng lưới 81×81,
+cùng 128 khung, độ chói thang 0–255:
+
+| Đại lượng | Thật: thấp nhất · p5 · trung vị | In: trung vị · p95 · cao nhất | Thật qua cổng thấp nhất ÷ in cao nhất |
+|---|---|---|---:|
+| trung bình \|Laplace\| ÷ độ lệch chuẩn (46.3) | 0,111 · 0,133 · 0,177 | 0,101 · 0,115 · 0,126 | 1,01 |
+| trung bình \|Laplace\| | 6,43 · 6,56 · 9,53 | 2,85 · 3,27 · 3,65 | 2,09 |
+| trung bình \|Laplace\| ÷ trung bình độ chói | 0,071 · 0,076 · 0,111 | 0,026 · 0,032 · 0,034 | **2,12** |
+| độ lệch chuẩn độ chói | 34,8 · 41,6 · 53,8 | 28,1 · 33,2 · 33,5 | 1,04 |
+| độ lệch chuẩn ÷ trung bình | 0,381 · 0,496 · 0,624 | 0,266 · 0,303 · 0,309 | 1,23 |
+
+Lượng chi tiết tuyệt đối của ảnh in chỉ bằng ba phần mười của mặt thật; độ lệch chuẩn của nó cũng thấp
+hơn, nên thương của hai thứ ấy kéo hai nhóm lại gần nhau. Chia cho trung bình độ chói giữ được tính
+không đổi theo phơi sáng và gain mà không chia mất độ tương phản. Cùng đại lượng ấy trên lưới thô hơn
+cho tỉ số 2,32 (54×54), 2,23 (41×41) và 2,04 (27×27); lưới 81×81 giữ nguyên.
+
+Số của đại lượng mới, tính bằng `face_surface` của `postproc/preproc.py` (số nguyên tới phép chia
+cuối, như `preproc.cpp`):
+
+| Nhóm | Khung | thấp nhất | p5 | trung vị | p95 | cao nhất |
+|---|---:|---:|---:|---:|---:|---:|
+| Mặt thật | 62 | 0,0710 | 0,0761 | 0,1112 | 0,1683 | 0,2077 |
+| Màn hình | 25 | 0,0421 | 0,0429 | 0,0514 | 0,0584 | 0,0664 |
+| Ảnh thẻ in | 41 | 0,0148 | 0,0219 | 0,0264 | 0,0323 | 0,0342 |
+
+AUC của riêng độ nét: thật–in 1,0000, thật–màn hình 1,0000. Theo phiên của mặt thật:
+
+| Phiên | Khung | gain16 | thấp nhất · trung vị · cao nhất |
+|---|---:|---|---|
+| `live1309` | 7 | 35–45 | 0,0710 · 0,0770 · 0,0834 |
+| `p2that` | 4 | 56–60 | 0,1075 · 0,1084 · 0,1120 |
+| `s20260911a` | 11 | 54–64 | 0,0863 · 0,1144 · 0,1426 |
+| `s20260911b` | 2 | 64 | 0,1343 · 0,1442 · 0,1541 |
+| `s20260911c` | 2 | 64 | 0,1487 · 0,1782 · 0,2077 |
+| `s20260911d` | 36 | 60–64 | 0,0726 · 0,1214 · 0,1900 |
+
+Trên mặt thật, tương quan gain–độ nét là +0,50: phiên sáng nhất đứng thấp nhất. Trên ảnh in, tương quan
+với gain là −0,47 và với bề rộng mặt là +0,42.
+
+Ghép với `live ≥ 0,5`, mọi sàn từ 0,035 tới 0,070 cho cùng một kết quả:
+
+| Sàn độ nét | Thật giữ | Thật qua cổng kiosk | In lọt | In qua cổng lọt | Màn hình lọt | Riêng độ nét: màn hình lọt |
+|---|---:|---:|---:|---:|---:|---:|
+| không có | 59/62 | 46/48 | 18/41 | 11/26 | 0/25 | — |
+| 0,035 | 59/62 | 46/48 | 0/41 | 0/26 | 0/25 | 25/25 |
+| **0,050** | 59/62 | 46/48 | **0/41** | **0/26** | 0/25 | 16/25 |
+| 0,070 | 59/62 | 46/48 | 0/41 | 0/26 | 0/25 | 0/25 |
+
+### 46.8 Quyết định và phần còn mở
+
+Độ nét bề mặt là trung bình trị tuyệt đối Laplace chia **trung bình độ chói**, sàn `surface_min`
+**50‰** (KẾ HOẠCH §3 "Cổng độ nét bề mặt", §4.5.5d; ADR-0007). Sàn đứng giữa ảnh in cao nhất (0,0342)
+và mặt thật thấp nhất (0,0710) theo tỉ lệ, cách mỗi phía khoảng 1,4 lần. Năm khung lọt ở 46.6 không có
+ảnh thô để tính lại; nếu độ lệch chuẩn trên trung bình của chúng nằm trong dải của ảnh in (tới 0,309)
+thì 0,134 của đại lượng cũ ứng với không quá 0,041 của đại lượng mới.
+
+Còn mở, đều thuộc E8-T12: 🔬 chưa thử lại trên kiosk bằng chính tấm ảnh ấy; 🔬 phòng rất tối, nơi nhiễu
+cảm biến cộng vào tử số; 🔬 mặt thật dưới ánh sáng mạnh hơn phiên `live1309`; 🔬 một tấm ảnh in khác và
+ảnh in to bằng mặt thật giơ ở cự ly đứng chấm; 🔬 sàn chọn trên chính 128 khung này, chưa có tập giữ
+riêng; 🔬 hộp mặt ở đây do checkpoint float của detector cho, trên chip là file INT8.
