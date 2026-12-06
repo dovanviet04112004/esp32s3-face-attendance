@@ -31,7 +31,7 @@ thật khỏi màn hình trên 85 khung, nhưng chưa từng thử với giấy 
 Bước chống giả của `svc_vision` có **hai sàn**, và một khung phải đạt cả hai mới sang nhận diện:
 
 1. `live ≥ live_min` — điểm sống của V1SE, 500‰, đi theo ảnh model như cũ.
-2. `surface ≥ surface_min` — độ nét bề mặt của ô vuông 1,0× quanh hộp mặt, **50‰**.
+2. `surface ≥ surface_min` — độ nét bề mặt của ô vuông 1,0× quanh hộp mặt, **45‰**.
 
 Độ nét do `face_surface()` của nhánh chống giả trong `ai_engine` tính: lưới 81×81 trung bình vùng, độ
 chói `77·R + 150·G + 29·B`, trung bình trị tuyệt đối Laplace bốn lân cận chia **trung bình độ chói**.
@@ -40,17 +40,17 @@ chung vào `kSpoofTries` với lần trượt `live_min`.
 
 ## Vì sao ghép hai sàn
 
-| 128 khung OV5640 | Chỉ `live_min` | Chỉ độ nét 0,050 | Cả hai |
+| 128 khung OV5640 | Chỉ `live_min` | Chỉ độ nét 0,045 | Cả hai |
 |---|---:|---:|---:|
 | Mặt thật giữ (62) | 59 | 62 | 59 |
 | Mặt thật qua cổng kiosk giữ (48) | 46 | 48 | 46 |
 | Ảnh thẻ in lọt (41) | 18 | 0 | **0** |
-| Màn hình lọt (25) | 0 | 16 | **0** |
+| Màn hình lọt (25) | 0 | 22 | **0** |
 
 Hai dấu hiệu hở ở hai chỗ khác nhau. Model đọc vành ngữ cảnh nên chặn mọi màn hình và mù với tấm ảnh
 in cầm tay. Độ nét đọc chính bề mặt: ảnh in chụp lại sát ống kính vừa mất chi tiết vừa nhạt đi, nên cả
-41 khung đứng ở 0,034 trở xuống trong khi mặt thật thấp nhất là 0,071; màn hình thì đủ nét để 16 khung
-vượt sàn, và cả 16 bị model chặn. Ghép thêm sàn độ nét không làm mất khung mặt thật nào so với model
+41 khung đứng ở 0,034 trở xuống trong khi mặt thật thấp nhất là 0,071; màn hình thì đủ nét để 22 khung
+vượt sàn, và cả 22 bị model chặn. Ghép thêm sàn độ nét không làm mất khung mặt thật nào so với model
 một mình.
 
 ## Vì sao chia cho trung bình độ chói
@@ -64,8 +64,9 @@ nhất qua cổng và ảnh in cao nhất đi từ 1,01 lên 2,12 trên cùng c�
 
 ## Đánh đổi
 
-- **Chưa thử lại bằng tấm ảnh.** 🔬 Sàn 50‰ và mẫu số mới chọn trên 128 khung thô; năm khung lọt ở
-  antispoof §46.6 không có ảnh thô để tính lại.
+- **Biên hẹp, lệch về phía mặt thật.** Trên kiosk tấm ảnh đo cao nhất 0,038 qua 31 khung và mặt thật
+  thấp nhất 0,059 ở hai lượt đứng sát (antispoof §46.9); 45‰ cách hai phía 1,18 và 1,31 lần. Lần thử ấy
+  không có nhãn từng lượt, và năm khung lọt ở antispoof §46.6 không có ảnh thô để tính lại.
 - **Một tấm ảnh, một buổi.** 🔬 Một tấm ảnh in khác, mặt thật dưới ánh sáng mạnh hơn phiên sáng nhất đang
   có (0,071–0,083) và phòng rất tối, nơi nhiễu cảm biến cộng vào tử số, đều chưa đo.
 - **Ảnh in to bằng mặt thật giơ ở cự ly đứng chấm** nằm trong tiêu cự nên qua được sàn này; với đòn ấy
