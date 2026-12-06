@@ -95,6 +95,7 @@ static const char *s_last_step;
 // overwrites whatever SET_CONFIG had put there.
 #define APP_SEED_VER 7
 #define NVS_GUIDE_MIN "guide_min"
+#define NVS_SURFACE_MIN "surface_min"
 #define NVS_ALLOW_NO_SPOOF "allow_no_spoof"
 #define PERMILLE 1000.0f
 #define PERCENT 100.0f
@@ -117,6 +118,7 @@ typedef struct {
 static const app_seed_t kSeeds[] = {
     { STORAGE_NS_VISION, STORAGE_KEY_FACE_MIN_PX, CONFIG_VISION_SEED_FACE_MIN_PX },
     { STORAGE_NS_VISION, NVS_GUIDE_MIN, CONFIG_VISION_SEED_GUIDE_MIN_PERCENT },
+    { STORAGE_NS_VISION, NVS_SURFACE_MIN, CONFIG_VISION_SEED_SURFACE_MIN_PERMILLE },
     { STORAGE_NS_VISION, STORAGE_KEY_PRESENT_MM, CONFIG_VISION_SEED_PRESENT_MM },
     { STORAGE_NS_ATTEND, STORAGE_KEY_DEDUP_MIN, CONFIG_ATTEND_SEED_DEDUP_MIN },
     { STORAGE_NS_ATTEND, NVS_ALLOW_NO_SPOOF, ATTEND_SEED_ALLOW_NO_SPOOF },
@@ -270,6 +272,9 @@ static svc_vision_thresholds_t vision_thresholds(void)
     svc_vision_thresholds_t thresholds = {
         .detect_min_score = model_threshold(MODEL_ENTRY_DETECT),
         .live_min_score = model_threshold(MODEL_ENTRY_SPOOF),
+        .surface_min_score = setting(STORAGE_NS_VISION, NVS_SURFACE_MIN,
+                                     CONFIG_VISION_SEED_SURFACE_MIN_PERMILLE) /
+                             PERMILLE,
         .match_min_score = model_threshold(MODEL_ENTRY_RECOG),
         .face_min_px = (int)setting(STORAGE_NS_VISION, STORAGE_KEY_FACE_MIN_PX,
                                     CONFIG_VISION_SEED_FACE_MIN_PX),
@@ -378,9 +383,9 @@ static void start_vision(EventGroupHandle_t flags)
         return;
     }
     xEventGroupSetBits(flags, APP_EG_AI_READY);
-    ESP_LOGI(TAG, "vision up: detect %.3f, live %.3f, match %.3f from the models image, face %d px",
+    ESP_LOGI(TAG, "vision up: detect %.3f, live %.3f, match %.3f from the models image, surface %.3f, face %d px",
              thresholds.detect_min_score, thresholds.live_min_score, thresholds.match_min_score,
-             thresholds.face_min_px);
+             thresholds.surface_min_score, thresholds.face_min_px);
 }
 
 esp_err_t app_boot_models_error(void)
