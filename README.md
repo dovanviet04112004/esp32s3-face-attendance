@@ -43,8 +43,9 @@ lương trên điện thoại.
 
 - **AI trên chip.** YuNet, MiniFASNetV1SE và MobileFaceNet-ECA chạy bằng ESP-DL ngay trên
   ESP32-S3. Một lượt ba model mất 353,6 ms; máy không gửi ảnh khuôn mặt đi đâu.
-- **Chống giả mạo.** Mặt phát lại trên màn điện thoại bị chặn trước bước so khớp. Máy chỉ kết luận
-  giả ở lần thử thứ ba của một lượt, nên người thật ít bị từ chối oan.
+- **Chống giả mạo.** Một khung phải qua hai sàn trước bước so khớp: model chặn mặt phát lại trên màn
+  hình, và phép đo độ nét bề mặt của ô mặt chặn ảnh in giơ sát ống kính. Máy chỉ kết luận giả ở lần
+  thử thứ ba của một lượt, nên người thật ít bị từ chối oan.
 - **Không mất công khi mất mạng.** Lượt chấm ghi vào flash trước rồi mới gửi. Máy chủ chống trùng
   bằng `unique(deviceId, localId)`, nên gửi lại bao nhiêu lần cũng chỉ thành một bản ghi.
 - **Ghi danh tại máy.** HR tạo nhân viên trên dashboard; khuôn mặt chụp ba mẫu tại máy, có câu nhắc
@@ -101,7 +102,7 @@ này khớp `model->test()` trên chip:
 | Nhánh | Kết quả | Nguồn |
 |---|---|---|
 | Phát hiện | AP 0,9544 với mặt từ 38 px, WIDER FACE val | [`detection/quant_ladder.md`](docs/measurements/detection/quant_ladder.md) |
-| Chống giả | 87 khung do chính OV5640 chụp: giữ 59/62 mặt thật, chặn 25/25 khung giả, ngưỡng 500‰ | [`antispoof/measurements.md`](docs/measurements/antispoof/measurements.md) |
+| Chống giả | 128 khung do chính OV5640 chụp: giữ 59/62 mặt thật, chặn 25/25 khung màn hình ở ngưỡng 500‰ và 41/41 khung ảnh thẻ in ở sàn độ nét 45‰ | [`antispoof/measurements.md`](docs/measurements/antispoof/measurements.md) |
 | Nhận diện | LFW 0,9962 · CFP-FP 0,9459 · AgeDB-30 0,9623 | [`recognition/quant_ladder.md`](docs/measurements/recognition/quant_ladder.md) |
 
 ## Phần cứng
@@ -280,7 +281,7 @@ EMQX và tài khoản quản trị đầu tiên đều tạo tay (KẾ HOẠCH �
 - Secure Boot, mã hoá flash và mã hoá NVS chưa bật (E13-T3): người có máy trong tay đọc được vé của
   máy.
 - FAR và FRR trên ảnh OV5640 của nhiều người chưa đo (E8-T12); ngưỡng nhận diện đặt theo benchmark
-  công khai.
+  công khai. Sàn độ nét của bước chống giả mới đo trên một tấm ảnh in trong một buổi.
 - Trên VPS 1 vCPU, kỳ lương 5.000 người chưa chạy xong và tải 20 phiên đồng thời làm API sập
   (E14-T16).
 - Bộ model chỉ dùng cho nghiên cứu, do giấy phép của một phần dataset (xem [Giấy phép](#giấy-phép)).
