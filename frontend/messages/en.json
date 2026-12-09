@@ -655,6 +655,7 @@
     "command_CLEAR_LOGS": "Clear logs",
     "command_SET_ACTIVE_SLOT": "Switch models slot",
     "command_DIAGNOSTICS": "Diagnostics",
+    "command_SYNC_VOICES": "Sync name voices",
     "commandState_QUEUED": "Sending",
     "commandState_SENT": "Waiting for the kiosk",
     "commandState_DONE": "Done",

@@ -655,6 +655,7 @@
     "command_CLEAR_LOGS": "Xoá nhật ký",
     "command_SET_ACTIVE_SLOT": "Đổi ngăn model",
     "command_DIAGNOSTICS": "Chẩn đoán",
+    "command_SYNC_VOICES": "Đồng bộ giọng đọc tên",
     "commandState_QUEUED": "Đang gửi",
     "commandState_SENT": "Chờ máy trả lời",
     "commandState_DONE": "Đã chạy",
