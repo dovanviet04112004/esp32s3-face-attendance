@@ -4,6 +4,8 @@ import type { Readable } from "node:stream";
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
+import { ScopeService } from "../../common/scope/scope.service.js";
+import type { Viewer } from "../../common/scope/viewer.js";
 import { BUCKET, ObjectStore } from "../../common/storage/object-store.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { CommandsService } from "../devices/commands.service.js";
@@ -22,6 +24,8 @@ export interface VoiceJob {
   text: string;
   claimId: string;
 }
+
+export type VoiceStanding = { state: "NONE" | "PENDING" | "READY" | "FAILED" };
 
 export interface VoiceEntry {
   employeeId: number;
@@ -49,7 +53,24 @@ export class VoicesService {
     private readonly db: PrismaService,
     private readonly commands: CommandsService,
     private readonly store: ObjectStore,
+    private readonly scope: ScopeService,
   ) {}
+
+  /** Where a person's spoken name stands, for the desk that would rename them (KEHOACH 7.8). */
+  async standing(viewer: Viewer, employeeId: number): Promise<VoiceStanding> {
+    if (!this.scope.reaches(viewer, await this.scope.visibleEmployeeIds(viewer), employeeId)) {
+      throw new NotFoundException("EMPLOYEE_NOT_FOUND");
+    }
+    const [row] = await this.db.$queryRaw<{ onKiosk: boolean; state: VoiceStanding["state"] | null; current: boolean | null }[]>`
+      SELECT ${onAKiosk(Prisma.sql`e."id"`)} AS "onKiosk", v."state", v."text" = normalize(e."fullName", NFC) AS "current"
+      FROM "Employee" e LEFT JOIN "EmployeeVoice" v ON v."employeeId" = e."id"
+      WHERE e."id" = ${employeeId}`;
+    if (!row?.onKiosk) {
+      return { state: "NONE" };
+    }
+    // A name with no row, or with a row of its old spelling, is in the worker's line.
+    return { state: row.state !== null && row.current ? row.state : "PENDING" };
+  }
 
   /** The next person on a kiosk with no clip of their current name, or null when there is none. */
   async claim(): Promise<VoiceJob | null> {

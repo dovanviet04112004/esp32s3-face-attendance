@@ -39,3 +39,15 @@ export class VoiceEntryView {
   @ApiProperty({ example: 26924, description: "Size of the WAV file in bytes" })
   bytes!: number;
 }
+
+export const VOICE_STANDINGS = ["NONE", "PENDING", "READY", "FAILED"] as const;
+
+export class VoiceStandingView {
+  @ApiProperty({
+    enum: VOICE_STANDINGS,
+    example: "READY",
+    description:
+      "NONE: the person is on no kiosk; PENDING: waiting for the worker; READY: kiosks play it; FAILED: three takes were not heard as the name, which waits for a new spelling",
+  })
+  state!: (typeof VOICE_STANDINGS)[number];
+}

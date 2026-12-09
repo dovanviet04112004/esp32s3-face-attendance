@@ -67,6 +67,13 @@ describe("spoken names (e2e)", () => {
     return request(http).get(path).set("Authorization", `Bearer ${token}`);
   }
 
+  function asAdmin(): Promise<string> {
+    return app
+      .get(AuthService)
+      .signIn("admin@kiosk.local", process.env.SEED_ADMIN_PASSWORD ?? "", {})
+      .then((signed) => tokensOf(signed).accessToken);
+  }
+
   async function issued(id: string): Promise<string> {
     const token = app.get(AuthService).signDevice({ deviceId: id });
     await db.device.create({ data: { id, status: "APPROVED", tokenHash: deviceFingerprint(token), approvedAt: new Date() } });
@@ -197,6 +204,11 @@ describe("spoken names (e2e)", () => {
     }
     assert.equal((await db.employeeVoice.findUniqueOrThrow({ where: { employeeId: held } })).state, "FAILED");
     assert.equal((await claim()).status, 204);
+    const admin = await asAdmin();
+    const shown = await request(http).get(`/voices/employees/${held}`).set("Authorization", `Bearer ${admin}`);
+    assert.deepEqual(shown.body, { state: "FAILED" }, "the desk does not see the name it should respell");
+    const nowhere = await request(http).get(`/voices/employees/${loose}`).set("Authorization", `Bearer ${admin}`);
+    assert.deepEqual(nowhere.body, { state: "NONE" });
     await db.employee.update({ where: { id: held }, data: { fullName: "Đỗ Văn Việt" } });
     assert.equal((await claim()).body.employeeId, held);
   });
@@ -208,9 +220,7 @@ describe("spoken names (e2e)", () => {
 
   it("asks the online kiosks holding a person to sync as soon as the dashboard renames them", async () => {
     await db.device.update({ where: { id: DOOR }, data: { online: true } });
-    const admin = tokensOf(
-      await app.get(AuthService).signIn("admin@kiosk.local", process.env.SEED_ADMIN_PASSWORD ?? "", {}),
-    ).accessToken;
+    const admin = await asAdmin();
     const renamed = await request(http)
       .patch(`/employees/${held}`)
       .set("Authorization", `Bearer ${admin}`)
