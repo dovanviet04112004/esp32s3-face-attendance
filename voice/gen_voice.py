@@ -32,7 +32,7 @@ PHRASES = {
     "turn_left": {"vi": "Quay nhẹ sang trái.", "en": "Turn slightly to the left."},
     "turn_right": {"vi": "Quay nhẹ sang phải.", "en": "Turn slightly to the right."},
     "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Your face has been saved."},
-    "hello": {"vi": "Xin chào.", "en": "Hello."},
+    "hello": {"vi": "Xin chào,", "en": "Hello,"},
 }
 # Seconds and seed of each kept take: heard word for word, near the reference voice (KEHOACH 6.2.8).
 TAKES = {
@@ -46,7 +46,7 @@ TAKES = {
     ("turn_right", "en"): (1.46, 0),
     ("saved", "vi"): (1.14, 1),
     ("saved", "en"): (1.30, 2),
-    ("hello", "vi"): (0.55, 3),
+    ("hello", "vi"): (0.55, 0),
     ("hello", "en"): (0.55, 0),
 }
 
