@@ -8060,7 +8060,10 @@ kiosk hỏi; người khác trả 404, như mọi đường đọc theo phạm v
 **Một lượt nhường lõi 0.** Mỗi GET là một lần bắt tay TLS, ECC tính bằng phần mềm trên lõi 0 cùng
 camera và LCD; bốn lần liền nhau lúc máy vừa lên đã bỏ đói IDLE0 quá 5 s, và bản fleet, nơi watchdog
 làm máy reset, quay về bản cũ (`docs/measurements/voice.md` §5). Nên lượt đầu chỉ chạy khi bản đang
-chạy đã ký nhận slot (§7.7) và máy đã lên 60 s, và `svc_voice` nghỉ 1 s sau mỗi GET.
+chạy đã ký nhận slot (§7.7) và máy đã lên 60 s, và `svc_voice` nghỉ 1 s sau mỗi GET. Chừng ấy chưa đủ: một
+lần bắt tay khi lõi 0 bận vẫn dài quá 5 s, và 0.9.16 reset theo watchdog sau mỗi lượt đầu (§5 của sổ đo). Nên
+`ota_task` hạ xuống ưu tiên của IDLE suốt lượt đồng bộ rồi trả lại: FreeRTOS chia lượt cho các task cùng
+ưu tiên, IDLE0 luôn được chạy, lượt đồng bộ chỉ chậm hơn.
 
 Một lượt đồng bộ chỉ so hai danh sách, nên chạy thừa không hại gì. Firmware cũ không biết
 `SYNC_VOICES`: bộ giải mã sinh từ hợp đồng từ chối giá trị lạ, lệnh không được trả lời và hết hạn
