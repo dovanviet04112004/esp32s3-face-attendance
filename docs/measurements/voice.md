@@ -14,6 +14,9 @@ bao lâu, và bộ nghe lại có nghe ra đúng tên không.
 - [3. Take `hello` của hai thứ tiếng, 09/12](#3-take-hello-của-hai-thứ-tiếng-0912)
   - [3.1 Cách đo](#31-cách-đo)
   - [3.2 Kết quả](#32-kết-quả)
+- [4. Image `voice/` và hai clip `hello` đã commit, 09/12](#4-image-voice-và-hai-clip-hello-đã-commit-0912)
+  - [4.1 Cách đo](#41-cách-đo)
+  - [4.2 Kết quả](#42-kết-quả)
 
 ## 1. Clip tên đầu tiên, 09/12
 
@@ -92,3 +95,28 @@ ngắn nhất:
 |---|---|---|---|---|
 | vi | 0,65 s seed 2: 0,508 | 0,65 s seed 2 (0,61 s), 0,55 s seed 3 (0,49 s), 0,75 s seed 1 (0,69 s) | 0,55 s seed 3: 0,49 s, 0,487 | 15.724 B |
 | en | 0,55 s seed 0: 0,519 | chỉ bản ấy | 0,55 s seed 0: 0,53 s, 0,519 | 17.004 B |
+
+## 4. Image `voice/` và hai clip `hello` đã commit, 09/12
+
+### 4.1 Cách đo
+
+`make fw-voices` dựng image của khối `voice/` từ `voice/uv.lock` (đúng phiên bản môi trường OmniVoice
+của esp-sr, thêm sherpa-onnx), chạy trên RTX 3050 Laptop qua runtime `nvidia` của Docker Desktop và
+ghi 12 câu vào `firmware/assets/sounds/`. Hai clip `hello` sinh ra được Zipformer của §2 nghe lại và
+chấm giống giọng bằng thước của §3. `make fw-assets` cho cỡ bộ câu của mỗi thứ tiếng.
+
+### 4.2 Kết quả
+
+Mười câu đã có ra **đúng từng byte** như bản đã commit: image và môi trường của esp-sr cho cùng một
+giọng. Image nặng 10,3 GB; lần chạy đầu phải cài `gcc` vào image, vì triton dựng launcher của kernel
+Qwen3 bằng trình biên dịch C.
+
+| Clip | Dài | Cỡ WAV | Zipformer nghe ra | Giống giọng |
+|---|---|---|---|---|
+| `vi/hello.wav` (0,55 s, seed 3) | 0,48 s | 15.404 B | "xin chào" | 0,497 |
+| `en/hello.wav` (0,55 s, seed 0) | 0,55 s | 17.644 B | "hello" | 0,408 |
+
+Cùng độ dài và seed, hai clip khác byte với bản thử ở §3 (0,49 s và 0,53 s): một take phụ thuộc
+những take chạy trước nó trong cùng tiến trình, nên file đã commit mới là nguồn. Bản tiếng Anh giống
+giọng thấp hơn cả mười câu đang có (0,433–0,564) nhưng nghe đúng chữ. Kể cả tiếng bíp, bộ tiếng Việt
+chiếm 188.788 B và bộ tiếng Anh 210.228 B của vùng 327.680 B.
