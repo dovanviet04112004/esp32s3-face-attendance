@@ -127,6 +127,7 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define RENEW_LOOK_MS 60000
 #define VOICE_ROSTER_SETTLE_MS 30000      // KEHOACH 7.8: a burst of roster ops is one pass
 #define VOICE_SYNC_EVERY_MS 3600000
+#define VOICE_FIRST_PASS_MS 60000
 #define CLOCK_PROBE_GRACE_MS 60000        // sntp answers well inside it where it can
 #define CLOCK_PROBE_EVERY_MS 86400000     // the api's clock, read again daily
 #define NET_TASK_PRIORITY 3
@@ -2100,17 +2101,23 @@ typedef struct {
 } renewal_t;
 
 typedef struct {
-    bool done_once;                       // a pass ran since boot
+    bool linked;                          // the broker link at the last look
+    bool owed;                            // the link came up since the last pass
     int64_t last_ms;
 } voice_pass_t;
 
 // Four wake-ups of KEHOACH 7.8; a pass only compares two lists, so a spare one costs a GET.
-static bool voice_sync_due(EventBits_t flags, const voice_pass_t *pass, int64_t now_ms)
+static bool voice_sync_due(EventBits_t flags, voice_pass_t *pass, int64_t now_ms)
 {
-    if ((flags & APP_EG_MQTT_OK) == 0 || net_mqtt_login() != NET_MQTT_LOGIN_TICKET) {
+    const bool linked = (flags & APP_EG_MQTT_OK) != 0;
+    pass->owed = pass->owed || (linked && !pass->linked);
+    pass->linked = linked;
+    // A build on trial signs for its slot first: a reset mid-pass would send it back (KEHOACH 7.8).
+    if (!linked || net_mqtt_login() != NET_MQTT_LOGIN_TICKET || now_ms < VOICE_FIRST_PASS_MS ||
+        net_ota_on_trial()) {
         return false;
     }
-    if ((flags & APP_EG_SYNC_VOICES) != 0 || !pass->done_once) {
+    if ((flags & APP_EG_SYNC_VOICES) != 0 || pass->owed) {
         return true;
     }
     const int64_t roster_ms = atomic_load(&s_roster_at_ms);
@@ -2123,7 +2130,7 @@ static bool voice_sync_due(EventBits_t flags, const voice_pass_t *pass, int64_t 
 static void sync_voices(const app_wiring_t *wiring, voice_pass_t *pass, int64_t now_ms)
 {
     xEventGroupClearBits(wiring->flags, APP_EG_SYNC_VOICES);
-    pass->done_once = true;
+    pass->owed = false;
     pass->last_ms = now_ms;
     const esp_err_t synced = svc_voice_sync();
     if (synced != ESP_OK) {
