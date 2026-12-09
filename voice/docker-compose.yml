@@ -1,0 +1,40 @@
+# The voice image on this machine's GPU (KEHOACH 7.8): make voice-worker-up starts the worker,
+# make fw-voices runs the prompts service once and writes into firmware/assets/sounds.
+name: kiosk-voice
+
+x-voice: &voice
+  build: .
+  image: kiosk-voice:local
+  init: true
+  shm_size: 2gb
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+  worker:
+    <<: *voice
+    entrypoint: ["python", "-I", "name_worker.py", "--asr-cache", "/cache/sherpa-onnx"]
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+    volumes:
+      - hf:/root/.cache/huggingface
+      - asr:/cache/sherpa-onnx
+
+  prompts:
+    <<: *voice
+    profiles: [prompts]
+    entrypoint: ["python", "-I", "gen_voice.py", "--out", "/out"]
+    volumes:
+      - hf:/root/.cache/huggingface
+      - ../firmware/assets/sounds:/out
+
+volumes:
+  hf:
+  asr:

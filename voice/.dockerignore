@@ -1,0 +1,5 @@
+*
+!pyproject.toml
+!uv.lock
+!gen_voice.py
+!name_worker.py

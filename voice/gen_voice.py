@@ -1,8 +1,8 @@
 """Speak the kiosk's voice prompts with KhanhTTS-OmniVoice and write them as clips audio_task plays.
 
-Runs in an environment that has `omnivoice`, `soxr` and `soundfile` (KEHOACH 6.2.8). The vi thanks
-take is designed from VOICE and every other clip clones it, so the kiosk speaks in one voice; every
-clip comes out 16 kHz 16-bit mono, trimmed, faded and peaking at half scale like the beep.
+Runs in the image of voice/ (KEHOACH 6.2.8). The vi thanks take is designed from VOICE and every
+other clip clones it, so the kiosk speaks in one voice; every clip comes out 16 kHz 16-bit mono,
+trimmed, faded and peaking at half scale like the beep.
 """
 
 from __future__ import annotations
@@ -65,37 +65,55 @@ def shaped(audio: np.ndarray) -> np.ndarray:
     return x * (PEAK / np.max(np.abs(x)))
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent)
-    parser.add_argument(
-        "--seed", type=int, default=None, help="one seed for every cloned clip, to audition"
-    )
-    args = parser.parse_args(argv)
-
+def load_model():
+    """OmniVoice at the pinned revision, half precision on the first GPU."""
     from omnivoice import OmniVoice
 
     repo, revision = MODEL.split("@")
-    model = OmniVoice.from_pretrained(
+    return OmniVoice.from_pretrained(
         snapshot_download(repo, revision=revision, ignore_patterns=["*.pkl"]),
         device_map="cuda:0",
         dtype=torch.float16,
     )
 
+
+def spoken(model, text: str, language: str, seconds: float, seed: int, **voice) -> np.ndarray:
+    """One take of text at TTS_HZ, as long as seconds asks."""
+    torch.manual_seed(seed)
+    # Left to itself the model pads a short line out and fills it by reading VOICE aloud.
+    audio = model.generate(text=[text], language=language, duration=[seconds], **voice)[0]
+    return np.asarray(audio, dtype=np.float32)
+
+
+def reference_voice(model):
+    """The designed take every other clip clones, and the prompt that clones it."""
+    name, language = REFERENCE
+    seconds, seed = TAKES[REFERENCE]
+    text = PHRASES[name][language]
+    reference = spoken(model, text, language, seconds, seed, instruct=[VOICE])
+    clone = model.create_voice_clone_prompt(
+        ref_audio=(torch.from_numpy(reference)[None], TTS_HZ), ref_text=text
+    )
+    return reference, clone
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--out", type=Path, required=True, help="firmware/assets/sounds, where {vi,en}/ go"
+    )
+    parser.add_argument(
+        "--seed", type=int, default=None, help="one seed for every cloned clip, to audition"
+    )
+    args = parser.parse_args(argv)
+
+    model = load_model()
+
     def take(name: str, language: str, seed: int, **voice) -> np.ndarray:
         seconds, _ = TAKES[(name, language)]
-        torch.manual_seed(seed)
-        # Left to itself the model pads a short line out and fills it by reading VOICE aloud.
-        audio = model.generate(
-            text=[PHRASES[name][language]], language=language, duration=[seconds], **voice
-        )[0]
-        return np.asarray(audio, dtype=np.float32)
+        return spoken(model, PHRASES[name][language], language, seconds, seed, **voice)
 
-    reference = take(*REFERENCE, TAKES[REFERENCE][1], instruct=[VOICE])
-    clone = model.create_voice_clone_prompt(
-        ref_audio=(torch.from_numpy(reference)[None], TTS_HZ),
-        ref_text=PHRASES[REFERENCE[0]][REFERENCE[1]],
-    )
+    reference, clone = reference_voice(model)
     for name, said in PHRASES.items():
         for language in said:
             seed = TAKES[(name, language)][1]

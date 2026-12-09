@@ -11,7 +11,7 @@ SHELL := /bin/bash
         ai-probe ai-unit ai-profile speed board-save board-restore \
         usb-list usb-attach usb-detach hw-gen hw-check hw-export hw-fab thesis thesis-figs \
         be-dev be-build be-prisma be-migrate be-seed be-demo be-plans be-backfill fe-dev fe-build fe-remove \
-        up down ml-docker ml-clean
+        up down ml-docker voice-worker-up voice-worker-logs voice-worker-down ml-clean
 
 # uv lives in ~/.local/bin, which the login shell here leaves off PATH.
 UV ?= $(or $(shell command -v uv 2>/dev/null),$(HOME)/.local/bin/uv)
@@ -431,12 +431,10 @@ fw-fonts: ## Rasterise the kiosk UI fonts from MiSans into firmware/assets/fonts
 fw-sounds: ## Synthesise the sample beep into firmware/assets/sounds (KEHOACH 6.2.8)
 	python3 firmware/assets/sounds/gen_beep.py $(ARGS)
 
-# OmniVoice runs from a uv project that holds omnivoice, soxr and soundfile; this repo keeps none.
-OMNIVOICE_PROJECT ?= $(HOME)/esp/projects/esp-sr/ml/tts/omnivoice
+VOICE_COMPOSE = "$(DOCKER)" compose -f voice/docker-compose.yml
 
-fw-voices: ## Speak the voice prompts into firmware/assets/sounds/{vi,en} with OmniVoice on the GPU (KEHOACH 6.2.8)
-	@test -f "$(OMNIVOICE_PROJECT)/pyproject.toml" || { echo "OMNIVOICE_PROJECT=$(OMNIVOICE_PROJECT) is no uv project"; exit 1; }
-	env -u VIRTUAL_ENV $(UV) run --project "$(OMNIVOICE_PROJECT)" python -I firmware/assets/sounds/gen_voice.py $(ARGS)
+fw-voices: ## Speak the voice prompts into firmware/assets/sounds/{vi,en} in the voice/ image on the GPU (KEHOACH 6.2.8)
+	$(VOICE_COMPOSE) run --rm --build prompts $(ARGS)
 
 ##@ Release (KEHOACH 7.7: CI publishes the firmware, the models go up from here, kiosks update from the dashboard)
 
@@ -938,6 +936,16 @@ down: ## Tear the deploy/ stack down
 
 ml-docker: ## Build the training image facepipe:dev
 	cd ml && docker build -t facepipe:dev .
+
+voice-worker-up: ## Build voice/ and run the name worker in the background on the GPU (KEHOACH 7.8; reads voice/.env)
+	@test -f voice/.env || { echo "no voice/.env: copy voice/.env.example and set the token"; exit 1; }
+	$(VOICE_COMPOSE) up -d --build worker
+
+voice-worker-logs: ## Follow the name worker's log
+	$(VOICE_COMPOSE) logs -f worker
+
+voice-worker-down: ## Stop the name worker; the model caches stay in their volumes
+	$(VOICE_COMPOSE) down
 
 ##@ Housekeeping
 ml-clean: ## Drop ml/ caches; artifacts and data stay
