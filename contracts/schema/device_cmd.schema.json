@@ -33,8 +33,10 @@
         "ROTATE_TOKEN",
         "CLEAR_LOGS",
         "SET_ACTIVE_SLOT",
-        "DIAGNOSTICS"
-      ]
+        "DIAGNOSTICS",
+        "SYNC_VOICES"
+      ],
+      "description": "SYNC_VOICES asks the kiosk to compare its name clips with the list the server holds for it now (KEHOACH 7.8)."
     },
     "issuedBy": {
       "type": "string",
