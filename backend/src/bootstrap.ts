@@ -126,6 +126,7 @@ const CALLERS: Record<string, string> = {
   [API_AUTH.user]: "Roles: any signed-in account.",
   [API_AUTH.device]: "Caller: a kiosk, with its device token.",
   [API_AUTH.publisher]: "Caller: CI or the training machine, with the publish token.",
+  [API_AUTH.voiceWorker]: "Caller: the voice worker on the GPU machine, with the voice worker token.",
   [API_AUTH.refresh]: "Caller: a browser holding the refresh cookie.",
 };
 
@@ -206,6 +207,10 @@ function apiDocument(app: INestApplication): OpenAPIObject {
     .addBearerAuth(
       { type: "http", bearerFormat: "opaque", description: "RELEASE_PUBLISH_TOKEN, held by CI and the training machine" },
       API_AUTH.publisher,
+    )
+    .addBearerAuth(
+      { type: "http", bearerFormat: "opaque", description: "VOICE_WORKER_TOKEN, held by the voice worker (KEHOACH 7.8)" },
+      API_AUTH.voiceWorker,
     )
     .addCookieAuth(
       REFRESH_COOKIE,

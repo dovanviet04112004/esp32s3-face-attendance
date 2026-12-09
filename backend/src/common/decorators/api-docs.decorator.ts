@@ -8,6 +8,7 @@ export const API_AUTH = {
   user: "bearer",
   device: "device",
   publisher: "publisher",
+  voiceWorker: "voiceWorker",
   refresh: "refresh",
 } as const;
 

@@ -98,6 +98,11 @@ export const envSchema = z
       .optional()
       .transform((held) => (held ? held : undefined))
       .refine((held) => held === undefined || held.length >= 32, "RELEASE_PUBLISH_TOKEN needs 32 characters"),
+    VOICE_WORKER_TOKEN: z
+      .string()
+      .optional()
+      .transform((held) => (held ? held : undefined))
+      .refine((held) => held === undefined || held.length >= 32, "VOICE_WORKER_TOKEN needs 32 characters"),
 
     // The server clock is UTC, so this decides every day boundary (KEHOACH 9.8).
     APP_TIMEZONE: z

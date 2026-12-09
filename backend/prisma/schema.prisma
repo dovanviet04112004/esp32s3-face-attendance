@@ -61,6 +61,13 @@ enum CommandState {
   EXPIRED
 }
 
+// PENDING waits for a worker, READY holds a clip of `text`, FAILED gave up on `text` (KEHOACH 7.8).
+enum VoiceState {
+  PENDING
+  READY
+  FAILED
+}
+
 enum RolloutState {
   DRAFT
   ROLLING
@@ -335,6 +342,7 @@ model Employee {
   ownedTasks        ChecklistTask[]     @relation("OwnsTasks")
   noticeItems       NoticeItem[]
   noticesAbout      Notification[]      @relation("NoticesAbout")
+  voice             EmployeeVoice?
 
   @@index([departmentId, active])
   @@index([fullName, id])
@@ -1821,4 +1829,23 @@ model ChecklistTask {
   @@unique([runId, ordinal])
   @@index([ownerId, doneAt])
   @@index([dueOn, doneAt])
+}
+
+// The spoken name a kiosk plays after "Xin chào"; a clip of another name than the person's own is stale (KEHOACH 7.8).
+model EmployeeVoice {
+  employeeId Int        @id
+  text       String
+  state      VoiceState @default(PENDING)
+  clip       Bytes?
+  sha256     String?    @db.Char(64)
+  bytes      Int?
+  claimId    String?    @db.Uuid
+  claimedAt  DateTime?
+  attempts   Int        @default(0)
+  error      String?    @db.VarChar(200)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([state, claimedAt])
 }

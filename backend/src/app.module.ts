@@ -26,6 +26,7 @@ import { EmployeesModule } from "./modules/employees/employees.module.js";
 import { EnrollmentModule } from "./modules/enrollment/enrollment.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 import { ModelsModule } from "./modules/models/models.module.js";
+import { VoicesModule } from "./modules/voices/voices.module.js";
 import { MqttModule } from "./modules/mqtt/mqtt.module.js";
 import { RealtimeModule } from "./modules/realtime/realtime.module.js";
 import { ReportsModule } from "./modules/reports/reports.module.js";
@@ -59,6 +60,7 @@ import { QueueModule } from "./queue/queue.module.js";
     ShiftsModule,
     EnrollmentModule,
     ModelsModule,
+    VoicesModule,
     CacheModule,
     QueueModule,
     RealtimeModule,
