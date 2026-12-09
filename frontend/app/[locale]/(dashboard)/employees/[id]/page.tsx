@@ -112,6 +112,11 @@ interface Standing extends Device {
   state: "ASSIGNED" | "ENROLLED" | "RETAKE";
 }
 
+/** Where this person's spoken name stands (KEHOACH 7.8). */
+interface VoiceStanding {
+  state: "NONE" | "PENDING" | "READY" | "FAILED";
+}
+
 interface Punch {
   id: string;
   ts: string;
@@ -140,6 +145,7 @@ interface Consent {
 }
 
 const STANDING_TONE: Record<Standing["state"], Tone> = { ASSIGNED: "waiting", ENROLLED: "good", RETAKE: "waiting" };
+const VOICE_TONE: Record<VoiceStanding["state"], Tone> = { NONE: "idle", PENDING: "waiting", READY: "good", FAILED: "bad" };
 const LOGIN_TONE: Record<LoginState["state"], Tone> = { none: "idle", pending: "waiting", active: "good", locked: "bad" };
 
 function day(value: string | null): string {
@@ -272,6 +278,12 @@ export default function EmployeePage() {
     queryFn: async () => (await api.get<Standing[]>(`/enrollments/employees/${id}`)).data,
   });
 
+  const voice = useQuery({
+    queryKey: ["voices", "employee", id],
+    enabled: writesPeople,
+    queryFn: async () => (await api.get<VoiceStanding>(`/voices/employees/${id}`)).data,
+  });
+
   const consents = useQuery({
     queryKey: ["biometric-consents", id],
     enabled: writesPeople,
@@ -333,6 +345,7 @@ export default function EmployeePage() {
       notify.done(common("saved"));
       void cache.invalidateQueries({ queryKey: ["employees"] });
       void cache.invalidateQueries({ queryKey: ["users"] });
+      void cache.invalidateQueries({ queryKey: ["voices", "employee", id] });
     },
     onError: (fell: unknown) => setFault(faultOf(fell)),
   });
@@ -708,6 +721,15 @@ export default function EmployeePage() {
             ))}
           </ul>
         )}
+        {voice.data && voice.data.state !== "NONE" ? (
+          <div className="flex flex-col gap-1">
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-kumo-subtle">{t("voiceLabel")}</span>
+              <StatePill tone={VOICE_TONE[voice.data.state]}>{t(`voice${voice.data.state}`)}</StatePill>
+            </span>
+            {voice.data.state === "FAILED" ? <p className="text-sm text-kumo-subtle">{t("voiceFailedHint")}</p> : null}
+          </div>
+        ) : null}
         <Button
           variant="secondary"
           size="sm"
