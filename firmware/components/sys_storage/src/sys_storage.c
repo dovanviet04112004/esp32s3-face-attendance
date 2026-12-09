@@ -1,6 +1,7 @@
 #include "sys_storage.h"
 
 #include <dirent.h>
+#include <inttypes.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -141,6 +142,7 @@ static esp_err_t mount_filesystem(void)
     mkdir(MOUNT_POINT "/db", 0777);
     mkdir(MOUNT_POINT "/log", 0777);
     mkdir(MOUNT_POINT "/cfg", 0777);
+    mkdir(STORAGE_VOICE_DIR, 0777);
     return ESP_OK;
 }
 
@@ -739,16 +741,207 @@ static esp_err_t active_log(char *path, size_t cap)
     return ESP_ERR_NO_MEM;
 }
 
+static esp_err_t attend_append_locked(const storage_attend_record_t *record)
+{
+    char path[PATH_MAX_LEN];
+    const esp_err_t err = active_log(path, sizeof(path));
+    return err == ESP_OK ? append_locked(path, record, sizeof(*record)) : err;
+}
+
+// Clips and leftovers alike; returns how many went.
+static size_t purge_voices_locked(void)
+{
+    size_t gone = 0;
+    char path[PATH_MAX_LEN];
+    for (;;) {
+        DIR *dir = opendir(STORAGE_VOICE_DIR);
+        if (dir == NULL) {
+            return gone;
+        }
+        struct dirent *entry = readdir(dir);
+        while (entry != NULL && entry->d_name[0] == '.') {
+            entry = readdir(dir);
+        }
+        const bool found = entry != NULL &&
+                           snprintf(path, sizeof(path), STORAGE_VOICE_DIR "/%s", entry->d_name) <
+                               (int)sizeof(path);
+        closedir(dir);
+        if (!found || unlink(path) != 0) {
+            return gone;
+        }
+        ++gone;
+    }
+}
+
 esp_err_t sys_storage_attend_append(const storage_attend_record_t *record)
 {
     if (!s_ready || record == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
     APP_RETURN_ON_ERR(take(), TAG, "lock");
+    esp_err_t err = attend_append_locked(record);
+    // Name clips are a cache the next sync refills; a punch has no second copy (KEHOACH 7.8).
+    if (err != ESP_OK && purge_voices_locked() > 0) {
+        ESP_LOGW(TAG, "attendance append failed (%s), name clips dropped for room",
+                 esp_err_to_name(err));
+        err = attend_append_locked(record);
+    }
+    give();
+    return err;
+}
+
+static bool voice_name(const char *name, storage_voice_t *out)
+{
+    char *end = NULL;
+    const unsigned long long id = strtoull(name, &end, 10);
+    if (end == name || *end != '_' || id == 0 || id > UINT32_MAX) {
+        return false;
+    }
+    const char *hash = end + 1;
+    for (size_t i = 0; i < STORAGE_VOICE_HASH_CHARS; ++i) {
+        const char c = hash[i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+            return false;
+        }
+    }
+    if (strcmp(hash + STORAGE_VOICE_HASH_CHARS, ".wav") != 0) {
+        return false;
+    }
+    out->employee_id = (uint32_t)id;
+    memcpy(out->hash, hash, STORAGE_VOICE_HASH_CHARS);
+    out->hash[STORAGE_VOICE_HASH_CHARS] = '\0';
+    return true;
+}
+
+static void voice_path(char *path, size_t cap, uint32_t employee_id, const char *hash)
+{
+    snprintf(path, cap, STORAGE_VOICE_DIR "/%" PRIu32 "_%s.wav", employee_id, hash);
+}
+
+typedef struct {
+    storage_voice_t *out;
+    size_t cap;
+    size_t count;
+    uint32_t skip_id;                     // its clips count toward neither total nor list
+    size_t bytes;
+} voice_scan_t;
+
+static void scan_voices_locked(voice_scan_t *scan)
+{
+    DIR *dir = opendir(STORAGE_VOICE_DIR);
+    if (dir == NULL) {
+        return;
+    }
     char path[PATH_MAX_LEN];
-    esp_err_t err = active_log(path, sizeof(path));
+    for (struct dirent *entry = readdir(dir); entry != NULL; entry = readdir(dir)) {
+        storage_voice_t clip;
+        if (!voice_name(entry->d_name, &clip) || clip.employee_id == scan->skip_id) {
+            continue;
+        }
+        voice_path(path, sizeof(path), clip.employee_id, clip.hash);
+        const long size = file_size(path);
+        if (size < 0) {
+            continue;
+        }
+        clip.bytes = (uint32_t)size;
+        scan->bytes += (size_t)size;
+        if (scan->out != NULL && scan->count < scan->cap) {
+            scan->out[scan->count] = clip;
+        }
+        ++scan->count;
+    }
+    closedir(dir);
+}
+
+// One clip per walk: unlinking in the middle of a readdir walk skips entries.
+static bool voice_of_locked(uint32_t employee_id, const char *keep_hash, storage_voice_t *found)
+{
+    DIR *dir = opendir(STORAGE_VOICE_DIR);
+    if (dir == NULL) {
+        return false;
+    }
+    bool hit = false;
+    for (struct dirent *entry = readdir(dir); entry != NULL && !hit; entry = readdir(dir)) {
+        hit = voice_name(entry->d_name, found) && found->employee_id == employee_id &&
+              (keep_hash == NULL || strcmp(found->hash, keep_hash) != 0);
+    }
+    closedir(dir);
+    return hit;
+}
+
+static void drop_voices_locked(uint32_t employee_id, const char *keep_hash)
+{
+    storage_voice_t clip;
+    char path[PATH_MAX_LEN];
+    while (voice_of_locked(employee_id, keep_hash, &clip)) {
+        voice_path(path, sizeof(path), clip.employee_id, clip.hash);
+        if (unlink(path) != 0) {
+            return;
+        }
+    }
+}
+
+esp_err_t sys_storage_voice_list(storage_voice_t *out, size_t cap, size_t *count)
+{
+    if (!s_ready || count == NULL || (out == NULL && cap > 0)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    APP_RETURN_ON_ERR(take(), TAG, "lock");
+    voice_scan_t scan = { .out = out, .cap = cap };
+    scan_voices_locked(&scan);
+    give();
+    *count = scan.count;
+    return ESP_OK;
+}
+
+esp_err_t sys_storage_voice_put(uint32_t employee_id, const char *hash, const void *wav, size_t len)
+{
+    storage_voice_t named;
+    char name[PATH_MAX_LEN];
+    if (!s_ready || employee_id == 0 || hash == NULL || wav == NULL || len == 0 ||
+        snprintf(name, sizeof(name), "%" PRIu32 "_%s.wav", employee_id, hash) >= (int)sizeof(name) ||
+        !voice_name(name, &named)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    APP_RETURN_ON_ERR(take(), TAG, "lock");
+    voice_scan_t others = { .skip_id = employee_id };
+    scan_voices_locked(&others);
+    esp_err_t err = ESP_ERR_NO_MEM;
+    if (others.bytes + len <= STORAGE_VOICE_CAP_BYTES) {
+        char path[PATH_MAX_LEN];
+        voice_path(path, sizeof(path), employee_id, named.hash);
+        err = replace_locked(path, wav, len);
+    }
     if (err == ESP_OK) {
-        err = append_locked(path, record, sizeof(*record));
+        drop_voices_locked(employee_id, named.hash);
+    }
+    give();
+    return err;
+}
+
+esp_err_t sys_storage_voice_drop(uint32_t employee_id)
+{
+    if (!s_ready || employee_id == 0) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    APP_RETURN_ON_ERR(take(), TAG, "lock");
+    drop_voices_locked(employee_id, NULL);
+    give();
+    return ESP_OK;
+}
+
+esp_err_t sys_storage_voice_read(uint32_t employee_id, void *buf, size_t cap, size_t *out_len)
+{
+    if (!s_ready || employee_id == 0 || buf == NULL || out_len == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    APP_RETURN_ON_ERR(take(), TAG, "lock");
+    storage_voice_t clip;
+    esp_err_t err = ESP_ERR_NOT_FOUND;
+    if (voice_of_locked(employee_id, NULL, &clip)) {
+        char path[PATH_MAX_LEN];
+        voice_path(path, sizeof(path), clip.employee_id, clip.hash);
+        err = read_locked(path, buf, cap, out_len);
     }
     give();
     return err;

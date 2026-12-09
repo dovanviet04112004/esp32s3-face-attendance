@@ -33,6 +33,10 @@
 #define STORAGE_SOUND_VOICE_FMT STORAGE_ASSETS_MOUNT "/snd/%s/%s.wav"  // language, clip
 #define STORAGE_SOUND_CAP_BYTES (128 * 1024) // largest clip file audio_task buffers
 #define STORAGE_SOUND_POOL_BYTES (320 * 1024) // ok.wav plus one language's clips
+#define STORAGE_VOICE_DIR "/lfs/voice"     // KEHOACH 7.8: <employeeId>_<hash>.wav
+#define STORAGE_VOICE_HASH_CHARS 16        // leading hex of the clip's sha256
+#define STORAGE_VOICE_CAP_BYTES (1024 * 1024) // every name clip together
+#define STORAGE_VOICE_SENTENCE_BYTES (192 * 1024) // "hello", a pause and a name
 #define STORAGE_FACES_MAGIC 0x31424446u   // 'FDB1'
 #define STORAGE_FACES_VER 3u
 #define STORAGE_FACES_VER_UNTAGGED 2u     // same records, no model tag in the header

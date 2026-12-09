@@ -179,6 +179,36 @@ esp_err_t sys_storage_attend_pending(uint32_t *out);
 esp_err_t sys_storage_attend_read(const storage_cursor_t *at, storage_attend_record_t *out,
                                   storage_cursor_t *next);
 
+/** One spoken name under STORAGE_VOICE_DIR (KEHOACH 7.8). */
+typedef struct {
+    uint32_t employee_id;
+    char hash[STORAGE_VOICE_HASH_CHARS + 1];  // leading hex of its sha256
+    uint32_t bytes;
+} storage_voice_t;
+
+/** List the name clips on flash.
+ *  @ctx task | blocking | takes m_littlefs
+ *  @param count receives how many there are, which may be more than cap holds
+ */
+esp_err_t sys_storage_voice_list(storage_voice_t *out, size_t cap, size_t *count);
+
+/** Keep a person's name clip in place of any older one of theirs.
+ *  @ctx task | blocking | takes m_littlefs | hash is STORAGE_VOICE_HASH_CHARS lower-case hex
+ *  @ret ESP_OK | ESP_ERR_NO_MEM past STORAGE_VOICE_CAP_BYTES | ESP_ERR_INVALID_ARG | ESP_FAIL
+ */
+esp_err_t sys_storage_voice_put(uint32_t employee_id, const char *hash, const void *wav, size_t len);
+
+/** Drop a person's name clip; a person with none is not an error.
+ *  @ctx task | blocking | takes m_littlefs
+ */
+esp_err_t sys_storage_voice_drop(uint32_t employee_id);
+
+/** Read a person's name clip into a caller's buffer.
+ *  @ctx task | blocking | takes m_littlefs
+ *  @ret ESP_OK | ESP_ERR_NOT_FOUND | ESP_ERR_INVALID_SIZE when cap is too small
+ */
+esp_err_t sys_storage_voice_read(uint32_t employee_id, void *buf, size_t cap, size_t *out_len);
+
 /** Map the models partition and hand back its header.
  *  @ctx task | blocking | the mapping lives until reboot
  *  @ret ESP_OK | ESP_ERR_NOT_FOUND when the partition holds no image
