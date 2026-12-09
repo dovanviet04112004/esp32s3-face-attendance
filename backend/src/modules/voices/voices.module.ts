@@ -11,5 +11,6 @@ import { VoiceWorkerGuard } from "./voice-worker.guard.js";
   imports: [AuthModule, DevicesModule],
   controllers: [VoicesController, DeviceVoicesController],
   providers: [VoicesService, VoiceWorkerGuard],
+  exports: [VoicesService],
 })
 export class VoicesModule {}

@@ -6,7 +6,7 @@ import { API_AUTH, ApiErrors } from "../../common/decorators/api-docs.decorator.
 import { DeviceAuthGuard } from "../../common/guards/device-auth.guard.js";
 import type { DeviceClaims } from "../auth/auth.types.js";
 import { VoiceEntryView } from "./dto/voices.dto.js";
-import { WAV } from "./voices.controller.js";
+import { WAV } from "./wav.js";
 import { VoicesService, type VoiceEntry } from "./voices.service.js";
 
 /** A kiosk reading the clips of its own people (KEHOACH 7.8). */
@@ -35,7 +35,7 @@ export class DeviceVoicesController {
     @Req() req: Request & { user: DeviceClaims },
     @Param("employeeId", ParseIntPipe) employeeId: number,
   ): Promise<StreamableFile> {
-    const file = await this.voices.clip(req.user.deviceId, employeeId);
-    return new StreamableFile(file, { type: WAV, length: file.length });
+    const held = await this.voices.clip(req.user.deviceId, employeeId);
+    return new StreamableFile(held.body, { type: WAV, length: held.bytes });
   }
 }

@@ -13,7 +13,8 @@ const { AppModule } = await import("../src/app.module.js");
 const { configure } = await import("../src/bootstrap.js");
 const { PrismaService } = await import("../src/database/prisma.service.js");
 const { AuthService, deviceFingerprint } = await import("../src/modules/auth/auth.service.js");
-const { seedEntityId } = await import("./fixtures.js");
+const { seedEntityId, tokensOf } = await import("./fixtures.js");
+const { BUCKET, ObjectStore } = await import("../src/common/storage/object-store.js");
 
 const DOOR = "e2e-voice-door";
 const AWAY = "e2e-voice-away";
@@ -84,27 +85,10 @@ describe("spoken names (e2e)", () => {
       select: { id: true, fullName: true },
     });
     const file = wav(800);
-    const clip = new Uint8Array(file);
     const sha256 = createHash("sha256").update(file).digest("hex");
     for (const other of others) {
-      await db.employeeVoice.upsert({
-        where: { employeeId: other.id },
-        create: {
-          employeeId: other.id,
-          text: other.fullName.normalize("NFC"),
-          state: "READY",
-          clip,
-          sha256,
-          bytes: file.length,
-        },
-        update: {
-          text: other.fullName.normalize("NFC"),
-          state: "READY",
-          clip,
-          sha256,
-          bytes: file.length,
-        },
-      });
+      const ready = { text: other.fullName.normalize("NFC"), state: "READY" as const, sha256, bytes: file.length };
+      await db.employeeVoice.upsert({ where: { employeeId: other.id }, create: { employeeId: other.id, ...ready }, update: ready });
     }
   }
 
@@ -172,15 +156,30 @@ describe("spoken names (e2e)", () => {
     const theirs = (await asKiosk(away, "/devices/me/voices")).body as { employeeId: number }[];
     assert.ok(!theirs.some((entry) => entry.employeeId === held));
     assert.equal((await claim()).status, 204);
+    assert.ok(await app.get(ObjectStore).has(BUCKET.voices, `${held}/${mine.sha256}.wav`), "the clip is not in MinIO");
   });
 
-  it("puts a renamed person back in line and drops the old clip from every list", async () => {
+  it("sends a clip lost from MinIO back to the worker", async () => {
+    const kept = await db.employeeVoice.findUniqueOrThrow({ where: { employeeId: held } });
+    await app.get(ObjectStore).remove(BUCKET.voices, [`${held}/${kept.sha256}.wav`]);
+    assert.equal((await asKiosk(door, `/devices/me/voices/${held}`)).status, 404);
+    const back = await db.employeeVoice.findUniqueOrThrow({ where: { employeeId: held } });
+    assert.equal(back.state, "PENDING");
+    assert.equal(back.sha256, null);
+    const job = (await claim()).body;
+    assert.equal(job.employeeId, held);
+    assert.equal((await deliver(held, job.claimId, wav(12000))).status, 204);
+  });
+
+  it("puts a renamed person back in line and drops the old clip from every list and from MinIO", async () => {
+    const old = await db.employeeVoice.findUniqueOrThrow({ where: { employeeId: held } });
     await db.employee.update({ where: { id: held }, data: { fullName: "Đỗ Văn Việt Anh" } });
     const listed = (await asKiosk(door, "/devices/me/voices")).body as { employeeId: number }[];
     assert.ok(!listed.some((entry) => entry.employeeId === held));
     const job = (await claim()).body;
     assert.equal(job.employeeId, held);
     assert.equal(job.text, "Đỗ Văn Việt Anh");
+    assert.ok(!(await app.get(ObjectStore).has(BUCKET.voices, `${held}/${old.sha256}.wav`)), "the old clip stayed");
     await db.employee.update({ where: { id: held }, data: { fullName: "Đỗ Văn Việt Em" } });
     assert.equal((await deliver(held, job.claimId, wav(12000))).status, 409);
   });
@@ -205,5 +204,34 @@ describe("spoken names (e2e)", () => {
   it("never offers a person who is on no kiosk", async () => {
     const offered = await db.employeeVoice.findUnique({ where: { employeeId: loose } });
     assert.equal(offered, null);
+  });
+
+  it("asks the online kiosks holding a person to sync as soon as the dashboard renames them", async () => {
+    await db.device.update({ where: { id: DOOR }, data: { online: true } });
+    const admin = tokensOf(
+      await app.get(AuthService).signIn("admin@kiosk.local", process.env.SEED_ADMIN_PASSWORD ?? "", {}),
+    ).accessToken;
+    const renamed = await request(http)
+      .patch(`/employees/${held}`)
+      .set("Authorization", `Bearer ${admin}`)
+      .send({ fullName: "Đỗ Văn Việt Bình" });
+    assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
+    const asked = await db.deviceCommand.findMany({ where: { deviceId: DOOR, action: "SYNC_VOICES" } });
+    assert.ok(asked.length > 0, "no SYNC_VOICES went to the kiosk");
+    await db.device.update({ where: { id: DOOR }, data: { online: false } });
+    await db.employee.update({ where: { id: held }, data: { fullName: "Đỗ Văn Việt" } });
+  });
+
+  it("drops the row and the clip of a person who leaves every kiosk", async () => {
+    await db.employeeVoice.update({ where: { employeeId: held }, data: { claimedAt: null } });
+    const job = (await claim()).body;
+    const clip = wav(9000);
+    assert.equal((await deliver(held, job.claimId, clip)).status, 204);
+    const key = `${held}/${createHash("sha256").update(clip).digest("hex")}.wav`;
+    assert.ok(await app.get(ObjectStore).has(BUCKET.voices, key));
+    await db.deviceEnrollment.updateMany({ where: { employeeId: held }, data: { state: "REVOKED", revokedAt: new Date() } });
+    assert.equal((await claim()).status, 204);
+    assert.equal(await db.employeeVoice.findUnique({ where: { employeeId: held } }), null);
+    assert.ok(!(await app.get(ObjectStore).has(BUCKET.voices, key)), "the clip of a person on no kiosk stayed");
   });
 });

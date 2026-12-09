@@ -7,6 +7,8 @@ const BITS = 16;
 const FMT_MIN_BYTES = 16;
 const CHUNK_HEAD = 8;
 
+export const WAV = "audio/wav";
+
 /** Whether a file is the clip a kiosk plays: RIFF WAVE, PCM, 16 kHz, mono, 16-bit, with samples. */
 export function playableClip(file: Buffer): boolean {
   if (file.length < 12 || file.length > VOICE_CLIP_MAX_BYTES) {

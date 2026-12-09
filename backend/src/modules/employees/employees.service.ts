@@ -28,6 +28,7 @@ import { CompensationService, type FirstPay } from "../compensation/compensation
 import { departmentSubtree } from "../../common/scope/department-subtree.js";
 import { ConsentService } from "../enrollment/consent.service.js";
 import { EnrollmentService } from "../enrollment/enrollment.service.js";
+import { VoicesService } from "../voices/voices.service.js";
 import { NoticeItemsService } from "../notifications/notice-items.service.js";
 import { OnboardingService } from "../onboarding/onboarding.service.js";
 import { asDay, dayAsDate, localDay } from "../timesheet/local-day.js";
@@ -466,6 +467,7 @@ export class EmployeesService implements OnModuleInit {
     private readonly items: NoticeItemsService,
     private readonly config: ConfigService<Env, true>,
     @Inject(QUEUE_TOKEN) private readonly queues: Queues,
+    private readonly voices: VoicesService,
   ) {}
 
   // Upserting by scheduler id: a restart re-states it, never adds a second.
@@ -594,6 +596,9 @@ export class EmployeesService implements OnModuleInit {
     );
     await this.users.mailSetups(written.jobs);
     const seated = await this.seatOnKiosks(plans, written.ids);
+    await this.renamed(
+      plans.flatMap((one) => (one.held && one.fields.includes("fullName") ? (written.ids.get(one.row.code as string) ?? []) : [])),
+    );
     const landed = (id: number, field: ImportColumn) =>
       (field !== "kioskId" || seated.has(id)) &&
       (field !== "openLogin" || written.opened.has(id)) &&
@@ -1662,7 +1667,18 @@ export class EmployeesService implements OnModuleInit {
         ...(moved ? { managerId: { from: written.managedBy, to: written.saved.managerId } } : {}),
       },
     });
+    if (written.saved.fullName !== held.fullName) {
+      await this.renamed([id]);
+    }
     return written.saved;
+  }
+
+  // The kiosks show and say a name, so a new one reaches them without a resync (KEHOACH 7.5, 7.8).
+  private async renamed(ids: readonly number[]): Promise<void> {
+    for (const id of ids) {
+      await this.enrollment.renamed(id);
+    }
+    await this.voices.renamed(ids);
   }
 }
 

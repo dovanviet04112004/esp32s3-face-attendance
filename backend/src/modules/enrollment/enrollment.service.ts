@@ -14,6 +14,7 @@ import { AUDIT_ACTIONS, AUDIT_SUBJECTS, type AuditAction } from "../audit/audit-
 import { AuditService } from "../audit/audit.service.js";
 import { MqttService } from "../mqtt/mqtt.service.js";
 import { FEED, RealtimeGateway } from "../realtime/realtime.gateway.js";
+import { VoicesService } from "../voices/voices.service.js";
 import { ConsentService } from "./consent.service.js";
 import { recaptureDue } from "./recapture.js";
 import { openTemplate, sealTemplate } from "./template-crypto.js";
@@ -80,6 +81,7 @@ export class EnrollmentService implements OnModuleInit {
     private readonly feed: RealtimeGateway,
     private readonly scope: ScopeService,
     @Inject(QUEUE_TOKEN) private readonly queues: Queues,
+    private readonly voices: VoicesService,
   ) {}
 
   // Upserting by scheduler id: a restart re-states it, never adds a second.
@@ -273,6 +275,7 @@ export class EnrollmentService implements OnModuleInit {
       return { value: pair, builds: [(version, to) => this.dropAll(employeeId, version, to)] };
     });
     await this.notePair(viewer, AUDIT_ACTIONS.ENROLLMENT_REMOVE, pair);
+    await this.dropVoices();
     return pair;
   }
 
@@ -453,6 +456,34 @@ export class EnrollmentService implements OnModuleInit {
       meta: { devices: doors.length, why },
     });
     this.log.warn(`erased biometrics for ${employeeId} on ${doors.length} kiosk(s): ${why}`);
+    await this.dropVoices();
+  }
+
+  // A spoken name lives only while its person is on a kiosk (KEHOACH 7.8); the next claim sweeps again.
+  private async dropVoices(): Promise<void> {
+    await this.voices.sweep().catch((error: Error) => this.log.warn(`voices not swept: ${error.message}`));
+  }
+
+  /** Send a renamed person's kiosks the new name: the samples they hold again, or the ask (KEHOACH 7.5, 7.8).
+   *  @ctx task | sends after each kiosk's commit; a kiosk that misses it shows the old name until its resync
+   */
+  async renamed(employeeId: number): Promise<void> {
+    const rows = await this.db.deviceEnrollment.findMany({
+      where: { employeeId, state: { not: "REVOKED" }, device: { status: "APPROVED" } },
+      include: {
+        employee: { select: { fullName: true, code: true, embeddingVersion: true } },
+        device: { select: { embeddingVersion: true } },
+      },
+    });
+    for (const row of rows) {
+      await this.tell(row.deviceId, async (tx) => {
+        const builds: Build[] =
+          row.state === "ASSIGNED"
+            ? [(version, to) => this.expect(employeeId, row.employee, version, to)]
+            : await this.samplesFor(tx, row, row.device.embeddingVersion);
+        return { value: undefined, builds };
+      }).catch((error: Error) => this.log.warn(`${row.deviceId} did not hear the new name of ${employeeId}: ${error.message}`));
+    }
   }
 
   /** What a kiosk reported. A captured sample is weighed; a retake or a removal asked at the kiosk

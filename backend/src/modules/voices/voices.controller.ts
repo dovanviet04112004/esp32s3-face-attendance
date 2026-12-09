@@ -29,9 +29,8 @@ import { NotAudited } from "../../common/decorators/audited.decorator.js";
 import { VoiceClaimDto, VoiceFailedDto, VoiceJobView } from "./dto/voices.dto.js";
 import { VoiceWorkerGuard } from "./voice-worker.guard.js";
 import { VoicesService, type VoiceJob } from "./voices.service.js";
-import { VOICE_CLIP_MAX_BYTES } from "./wav.js";
+import { VOICE_CLIP_MAX_BYTES, WAV } from "./wav.js";
 
-export const WAV = "audio/wav";
 
 // Read here rather than by a parser, so a body past the cap is never held whole.
 async function readCapped(req: Request, cap: number): Promise<Buffer | null> {
