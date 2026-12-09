@@ -12,7 +12,8 @@ export interface DeviceCommand {
   ts: number;
   /** Epoch milliseconds after which the kiosk must drop the command instead of running it. Guards against a retained or long-queued OPEN_DOOR firing hours later. */
   expiresAt?: number;
-  action: "OPEN_DOOR" | "REBOOT" | "SET_CONFIG" | "SYNC_TIME" | "RELOAD_FACEDB" | "ROTATE_TOKEN" | "CLEAR_LOGS" | "SET_ACTIVE_SLOT" | "DIAGNOSTICS";
+  /** SYNC_VOICES asks the kiosk to compare its name clips with the list the server holds for it now (KEHOACH 7.8). */
+  action: "OPEN_DOOR" | "REBOOT" | "SET_CONFIG" | "SYNC_TIME" | "RELOAD_FACEDB" | "ROTATE_TOKEN" | "CLEAR_LOGS" | "SET_ACTIVE_SLOT" | "DIAGNOSTICS" | "SYNC_VOICES";
   /** User id or service name, recorded in the kiosk audit event. */
   issuedBy?: string;
   /** OPEN_DOOR only: how long the door stays released. */
@@ -39,7 +40,7 @@ export const deviceCmdSchema = z.strictObject({
   cmdId: z.string(),
   ts: z.number().int().min(0),
   expiresAt: z.number().int().min(0).optional(),
-  action: z.enum(["OPEN_DOOR", "REBOOT", "SET_CONFIG", "SYNC_TIME", "RELOAD_FACEDB", "ROTATE_TOKEN", "CLEAR_LOGS", "SET_ACTIVE_SLOT", "DIAGNOSTICS"]),
+  action: z.enum(["OPEN_DOOR", "REBOOT", "SET_CONFIG", "SYNC_TIME", "RELOAD_FACEDB", "ROTATE_TOKEN", "CLEAR_LOGS", "SET_ACTIVE_SLOT", "DIAGNOSTICS", "SYNC_VOICES"]),
   issuedBy: z.string().max(64).optional(),
   openMs: z.number().int().min(100).max(30000).optional(),
   activeSlot: z.union([z.literal(0), z.literal(1)]).optional(),

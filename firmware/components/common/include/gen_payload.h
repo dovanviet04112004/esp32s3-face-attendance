@@ -288,7 +288,8 @@ typedef enum {
     DEVICE_COMMAND_ACTION_CLEAR_LOGS = 6,
     DEVICE_COMMAND_ACTION_SET_ACTIVE_SLOT = 7,
     DEVICE_COMMAND_ACTION_DIAGNOSTICS = 8,
-    DEVICE_COMMAND_ACTION_COUNT = 9,
+    DEVICE_COMMAND_ACTION_SYNC_VOICES = 9,
+    DEVICE_COMMAND_ACTION_COUNT = 10,
 } device_command_action_t;
 
 static inline const char *device_command_action_str(device_command_action_t v)
@@ -303,6 +304,7 @@ static inline const char *device_command_action_str(device_command_action_t v)
     case DEVICE_COMMAND_ACTION_CLEAR_LOGS: return "CLEAR_LOGS";
     case DEVICE_COMMAND_ACTION_SET_ACTIVE_SLOT: return "SET_ACTIVE_SLOT";
     case DEVICE_COMMAND_ACTION_DIAGNOSTICS: return "DIAGNOSTICS";
+    case DEVICE_COMMAND_ACTION_SYNC_VOICES: return "SYNC_VOICES";
     default: return "";
     }
 }
@@ -319,6 +321,7 @@ static inline bool device_command_action_parse(const char *s, device_command_act
     if (strcmp(s, "CLEAR_LOGS") == 0) { *out = DEVICE_COMMAND_ACTION_CLEAR_LOGS; return true; }
     if (strcmp(s, "SET_ACTIVE_SLOT") == 0) { *out = DEVICE_COMMAND_ACTION_SET_ACTIVE_SLOT; return true; }
     if (strcmp(s, "DIAGNOSTICS") == 0) { *out = DEVICE_COMMAND_ACTION_DIAGNOSTICS; return true; }
+    if (strcmp(s, "SYNC_VOICES") == 0) { *out = DEVICE_COMMAND_ACTION_SYNC_VOICES; return true; }
     return false;
 }
 
