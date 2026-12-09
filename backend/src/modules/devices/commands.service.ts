@@ -64,6 +64,19 @@ export class CommandsService {
    *  @ctx request | ADMIN | audited
    */
   async send(viewer: Viewer, deviceId: string, ask: CommandAsk): Promise<CommandView> {
+    const cmdId = await this.dispatch(deviceId, ask, viewer.userId, viewer.userId);
+    const [view] = await this.read({ cmdId }, 1);
+    return view;
+  }
+
+  /** The same path for a command the server itself decides on, named by the service that sends it.
+   *  @ctx task | no person | audited with no actor
+   */
+  async issue(deviceId: string, ask: CommandAsk, service: string): Promise<void> {
+    await this.dispatch(deviceId, ask, service, null);
+  }
+
+  private async dispatch(deviceId: string, ask: CommandAsk, issuedBy: string, userId: string | null): Promise<string> {
     const device = await this.db.device.findUnique({ where: { id: deviceId }, select: { status: true, online: true } });
     if (!device) {
       throw new NotFoundException("DEVICE_NOT_FOUND");
@@ -84,7 +97,7 @@ export class CommandsService {
       cmdId: randomUUID(),
       ts,
       expiresAt: ts + this.config.get("DEVICE_COMMAND_TTL_SECONDS", { infer: true }) * 1000,
-      issuedBy: viewer.userId,
+      issuedBy,
     });
     if (!parsed.success) {
       throw new BadRequestException("COMMAND_INVALID");
@@ -102,7 +115,7 @@ export class CommandsService {
         deviceId,
         action,
         payload: fields,
-        issuedById: viewer.userId,
+        issuedById: userId,
         expiresAt: new Date(command.expiresAt as number),
       },
     });
@@ -117,15 +130,14 @@ export class CommandsService {
     }
     await this.db.deviceCommand.updateMany({ where: { cmdId, state: "QUEUED" }, data: { state: "SENT" } });
     await this.audit.record({
-      actorId: viewer.userId,
+      actorId: userId ?? undefined,
       action: AUDIT_ACTIONS.DEVICE_COMMAND,
       subject: AUDIT_SUBJECTS.DEVICE,
       subjectId: deviceId,
-      meta: { cmdId, action, ...fields },
+      meta: { cmdId, action, ...fields, ...(userId === null ? { issuedBy } : {}) },
     });
     this.log.log(`${deviceId} sent ${action} ${cmdId}`);
-    const [view] = await this.read({ cmdId }, 1);
-    return view;
+    return cmdId;
   }
 
   /** The kiosk's commands, newest first, a page at a time.

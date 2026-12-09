@@ -13,6 +13,6 @@ import { DevicesService } from "./devices.service.js";
   // Machine routes first: GET /devices/me must match ahead of GET /devices/:id.
   controllers: [DevicesRegisterController, BrokerAuthController, DevicesController],
   providers: [DevicesService, CommandsService],
-  exports: [DevicesService],
+  exports: [DevicesService, CommandsService],
 })
 export class DevicesModule {}
