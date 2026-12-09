@@ -2885,6 +2885,7 @@
     "device_tokenIssue": "Kiosk ticket issued",
     "device_reset": "Kiosk reset",
     "release_publish": "Release published",
+    "voice_keep": "Spoken name kept from the worker",
     "release_notes": "Release notes written",
     "release_offer": "Release offered",
     "route_write": "API write",

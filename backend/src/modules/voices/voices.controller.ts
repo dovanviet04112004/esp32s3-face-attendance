@@ -25,7 +25,7 @@ import {
 import type { Request, Response } from "express";
 
 import { API_AUTH, ApiErrors } from "../../common/decorators/api-docs.decorator.js";
-import { NotAudited } from "../../common/decorators/audited.decorator.js";
+import { AuditedInService, NotAudited } from "../../common/decorators/audited.decorator.js";
 import { VoiceClaimDto, VoiceFailedDto, VoiceJobView } from "./dto/voices.dto.js";
 import { VoiceWorkerGuard } from "./voice-worker.guard.js";
 import { VoicesService, type VoiceJob } from "./voices.service.js";
@@ -72,7 +72,7 @@ export class VoicesController {
 
   @Put(":employeeId")
   @HttpCode(HttpStatus.NO_CONTENT)
-  @NotAudited()
+  @AuditedInService()
   @ApiOperation({ summary: "Hand in the clip of a claimed name, an audio/wav body" })
   @ApiConsumes(WAV)
   @ApiBody({ schema: { type: "string", format: "binary" }, description: "16 kHz, 16-bit, mono PCM WAV, at most 128 KiB" })

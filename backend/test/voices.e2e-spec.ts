@@ -164,6 +164,10 @@ describe("spoken names (e2e)", () => {
     assert.ok(!theirs.some((entry) => entry.employeeId === held));
     assert.equal((await claim()).status, 204);
     assert.ok(await app.get(ObjectStore).has(BUCKET.voices, `${held}/${mine.sha256}.wav`), "the clip is not in MinIO");
+    const traced = await db.auditLog.findFirst({ where: { action: "voice.keep", subjectId: String(held) }, orderBy: { ts: "desc" } });
+    assert.ok(traced, "a clip the worker token wrote left no trail");
+    assert.equal(traced.actorId, null);
+    assert.equal((traced.meta as { sha256: string }).sha256, mine.sha256);
   });
 
   it("sends a clip lost from MinIO back to the worker", async () => {

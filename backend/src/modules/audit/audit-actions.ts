@@ -146,6 +146,7 @@ export const AUDIT_ACTIONS = {
   DEVICE_COMMAND: "device.command",
 
   RELEASE_PUBLISH: "release.publish",
+  VOICE_KEEP: "voice.keep",
   RELEASE_NOTES: "release.notes",
   RELEASE_OFFER: "release.offer",
 

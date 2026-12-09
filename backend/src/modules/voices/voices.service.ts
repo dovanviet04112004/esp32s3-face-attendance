@@ -8,6 +8,8 @@ import { ScopeService } from "../../common/scope/scope.service.js";
 import type { Viewer } from "../../common/scope/viewer.js";
 import { BUCKET, ObjectStore } from "../../common/storage/object-store.js";
 import { PrismaService } from "../../database/prisma.service.js";
+import { AUDIT_ACTIONS, AUDIT_SUBJECTS } from "../audit/audit-actions.js";
+import { AuditService } from "../audit/audit.service.js";
 import { CommandsService } from "../devices/commands.service.js";
 import { playableClip, WAV } from "./wav.js";
 
@@ -54,6 +56,7 @@ export class VoicesService {
     private readonly commands: CommandsService,
     private readonly store: ObjectStore,
     private readonly scope: ScopeService,
+    private readonly audit: AuditService,
   ) {}
 
   /** Where a person's spoken name stands, for the desk that would rename them (KEHOACH 7.8). */
@@ -135,6 +138,13 @@ export class VoicesService {
       throw new ConflictException("VOICE_CLAIM_STALE");
     }
     this.log.log(`voice of employee ${employeeId} kept, ${file.length} bytes`);
+    // The worker is a token, not a person: the entry has no actor, and it traces what the token wrote.
+    await this.audit.record({
+      action: AUDIT_ACTIONS.VOICE_KEEP,
+      subject: AUDIT_SUBJECTS.EMPLOYEE,
+      subjectId: String(employeeId),
+      meta: { sha256, bytes: file.length },
+    });
     await this.tellKiosks([employeeId]);
   }
 
