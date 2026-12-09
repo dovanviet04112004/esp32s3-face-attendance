@@ -2324,12 +2324,17 @@ static int64_t session_start_ms(void)
     return wall_ms > 0 ? wall_ms : esp_timer_get_time() / 1000 + 1;
 }
 
-static void speak(const app_wiring_t *wiring, app_sound_t sound)
+static void speak_of(const app_wiring_t *wiring, app_sound_t sound, uint32_t employee_id)
 {
-    const app_sound_request_t ask = { .sound = sound };
+    const app_sound_request_t ask = { .sound = sound, .employee_id = employee_id };
     if (xQueueSend(wiring->sounds, &ask, 0) != pdTRUE) {
         ESP_LOGW(TAG, "voice %d dropped, audio queue full", (int)sound);
     }
+}
+
+static void speak(const app_wiring_t *wiring, app_sound_t sound)
+{
+    speak_of(wiring, sound, 0);
 }
 
 // Each prompt is said once a sample; a fresh capture or a refusal clears the record (KEHOACH 6.2.8).
@@ -2420,7 +2425,7 @@ static void ui_task(void *arg)
                          (long long)((esp_timer_get_time() - started_us) / 1000),
                          esp_err_to_name(saved));
                 if (saved == ESP_OK) {
-                    speak(wiring, APP_SOUND_SAVED);
+                    speak_of(wiring, APP_SOUND_SAVED, new_employee);
                     hand_roster(wiring, APP_ROSTER_CAPTURED, ENROLL_PAYLOAD_OP_UPSERT, new_employee,
                                 new_name);
                 }
@@ -2535,6 +2540,7 @@ static const char *const kVoice[APP_SOUND_COUNT] = {
     [APP_SOUND_TURN_RIGHT] = "turn_right",
     [APP_SOUND_SAVED] = "saved",
     [APP_SOUND_HELLO] = "hello",
+    [APP_SOUND_ADDED] = "added",
 };
 
 // Each clip starts 4-aligned in the pool, as drv_audio reads its samples as int16_t.
@@ -2595,11 +2601,11 @@ static size_t voiced_start(const int16_t *pcm, size_t samples)
 
 // The name file lands at the tail, its samples slide down behind "hello" and the gap,
 // so one buffer holds the whole sentence and the amp wakes once (KEHOACH 7.8).
-static size_t sentence_of(const clip_t *hello, uint32_t employee_id, uint8_t *sentence,
+static size_t sentence_of(const clip_t *head, uint32_t employee_id, uint8_t *sentence,
                           const int16_t **pcm)
 {
-    const size_t said = voiced_end(hello->pcm, hello->samples);
-    const size_t kept = said + HELLO_TAIL_SAMPLES < hello->samples ? said + HELLO_TAIL_SAMPLES : hello->samples;
+    const size_t said = voiced_end(head->pcm, head->samples);
+    const size_t kept = said + HELLO_TAIL_SAMPLES < head->samples ? said + HELLO_TAIL_SAMPLES : head->samples;
     const size_t lead = kept + NAME_GAP_SAMPLES;
     uint8_t *file = sentence + STORAGE_VOICE_SENTENCE_BYTES - STORAGE_SOUND_CAP_BYTES;
     size_t len = 0;
@@ -2616,7 +2622,7 @@ static size_t sentence_of(const clip_t *hello, uint32_t employee_id, uint8_t *se
     }
     named -= from;
     int16_t *out = (int16_t *)sentence;
-    memcpy(out, hello->pcm, kept * sizeof(int16_t));
+    memcpy(out, head->pcm, kept * sizeof(int16_t));
     memset(out + kept, 0, NAME_GAP_SAMPLES * sizeof(int16_t));
     memmove(out + lead, name + from, named * sizeof(int16_t));
     *pcm = out;
@@ -2652,9 +2658,12 @@ static void audio_task(void *arg)
         }
         const int16_t *pcm = clips[ask.sound].pcm;
         size_t samples = clips[ask.sound].samples;
-        if (ask.sound == APP_SOUND_OK && ask.employee_id != 0 && sentence != NULL) {
+        const app_sound_t head = ask.sound == APP_SOUND_OK      ? APP_SOUND_HELLO
+                                 : ask.sound == APP_SOUND_SAVED ? APP_SOUND_ADDED
+                                                                : APP_SOUND_COUNT;
+        if (head != APP_SOUND_COUNT && ask.employee_id != 0 && sentence != NULL) {
             const int16_t *said = NULL;
-            const size_t named = sentence_of(&clips[APP_SOUND_HELLO], ask.employee_id, sentence, &said);
+            const size_t named = sentence_of(&clips[head], ask.employee_id, sentence, &said);
             if (named > 0) {
                 pcm = said;
                 samples = named;

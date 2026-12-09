@@ -26,10 +26,11 @@ typedef enum {
     APP_SOUND_TURN_RIGHT,
     APP_SOUND_SAVED,
     APP_SOUND_HELLO,                      // said ahead of a name, never alone
+    APP_SOUND_ADDED,                      // the same, after a capture
     APP_SOUND_COUNT,
 } app_sound_t;
 
-/** One q_audio item: an OK carrying an employee_id is said as "hello" and the name (KEHOACH 7.8). */
+/** One q_audio item: an OK or SAVED carrying an employee_id leads into the name (KEHOACH 7.8). */
 typedef struct {
     app_sound_t sound;
     uint32_t employee_id;                 // 0: nobody to name
