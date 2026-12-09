@@ -20,6 +20,9 @@ bao lâu, và bộ nghe lại có nghe ra đúng tên không.
 - [5. Lượt đồng bộ đầu tiên làm watchdog nổ, 09/12](#5-lượt-đồng-bộ-đầu-tiên-làm-watchdog-nổ-0912)
   - [5.1 Chuyện gì xảy ra](#51-chuyện-gì-xảy-ra)
   - [5.2 Sau khi sửa](#52-sau-khi-sửa)
+- [6. `hello` có dấu phẩy và chỗ nối ngắn lại, 09/12](#6-hello-có-dấu-phẩy-và-chỗ-nối-ngắn-lại-0912)
+  - [6.1 Cách đo](#61-cách-đo)
+  - [6.2 Kết quả](#62-kết-quả)
 
 ## 1. Clip tên đầu tiên, 09/12
 
@@ -141,3 +144,25 @@ reset một lần, 01/12.
 
 Lượt đầu chỉ chạy khi bản đang chạy đã ký nhận slot và máy đã lên 60 s, và `svc_voice` nghỉ 1 s sau
 mỗi GET. Nạp bản prod ấy qua cáp và theo dõi 110 s từ lúc khởi động: không còn dòng `task_wdt` nào.
+
+## 6. `hello` có dấu phẩy và chỗ nối ngắn lại, 09/12
+
+### 6.1 Cách đo
+
+Chủ repo nghe câu ghép "Xin chào" + tên trên kiosk thấy khựng ở chỗ nối. Clip `hello` của §4 đọc "Xin
+chào." nên giọng hạ như cuối câu, và chỗ nối lặng hơn 200 ms: 120 ms đuôi của `hello`, 80 ms chèn
+thêm, 30 ms đầu của clip tên. Thăm dò một lần ở scratchpad như §3, với "Xin chào," và "Hello,".
+
+### 6.2 Kết quả
+
+| Thứ tiếng | Nghe đúng ở cả 16 kHz và 24 kHz | Giống giọng | Giữ |
+|---|---|---|---|
+| vi | 15/16; 0,55 s seed 3 ra "xin chào các bạn" ở 24 kHz | 0,246–0,457 | 0,55 s seed 0: 0,51 s, 0,439 |
+| en | 15/16; 0,75 s seed 0 ra "alo" ở 16 kHz | 0,271–0,492 | 0,55 s seed 0: 0,56 s, 0,489 |
+
+`make fw-voices` trong image `voice/` ghi hai clip mới, mười câu còn lại giữ nguyên từng byte. Clip đã
+commit: `vi/hello.wav` 0,50 s, 16.044 B, Zipformer nghe ra "xin chào", giống giọng 0,484;
+`en/hello.wav` 0,57 s, 18.284 B, nghe ra "hello", giống giọng 0,340. Kể cả tiếng bíp, bộ tiếng Việt
+chiếm 189.428 B và bộ tiếng Anh 210.868 B. Firmware cắt `hello` ở 40 ms sau mẫu cuối còn trên −40 dB
+so với đỉnh, cắt tên ở 10 ms trước mẫu đầu như thế, và nối bằng 60 ms lặng. Chủ repo nghe lại trên
+kiosk 🔬.
