@@ -32,6 +32,7 @@ hợp lý duy nhất là sự đồng ý, và sự đồng ý phải **rút lạ
 | Số CCCD, mã số thuế, mã BHXH, số tài khoản | Không (nhưng là dữ liệu cá nhân cơ bản) | Postgres | Rõ |
 | Giờ vào, giờ ra, ngày công | Không | Postgres | Rõ |
 | Điểm khớp, điểm chống giả | Không | Postgres | Rõ |
+| Clip giọng đọc tên (KẾ HOẠCH §7.8) | Không: máy TTS đọc họ tên, không có bản ghi giọng người thật | Máy chủ: bucket `voices` của MinIO, Postgres chỉ giữ sha256 · Kiosk: `/lfs/voice/` của những người đang ở trên máy ấy | WAV 16 kHz, không mã hoá, như họ tên đã lưu rõ |
 
 **Ảnh gốc không bao giờ rời kiosk.** Quá trình ghi danh chạy trên board: ảnh
 chụp → embedding → ảnh bị bỏ. Máy chủ **không nhận ảnh ghi danh**, chỉ nhận vector.
@@ -96,6 +97,7 @@ xoá, kiosk nhận lệnh xoá trong cùng một lần gọi.
 |---|---|---|
 | Embedding khuôn mặt | Đến khi rút đồng ý hoặc nghỉ việc; mọi bản sao lưu, kể cả bản ngoài máy, xoá theo trong vòng `BIOMETRIC_KEEP_DAYS` ngày (mặc định 7, KẾ HOẠCH §9.22.7) | Không còn mục đích thì không còn căn cứ giữ |
 | Ảnh chấm công | Không thu (kiosk không gửi ảnh); nếu bật thì đề xuất 90 ngày 🔬 | Đủ để đối chất một tranh chấp chấm công |
+| Clip giọng đọc tên | Đến khi người ấy rời mọi kiosk (nghỉ việc, rút đồng ý, bị gỡ khỏi máy): máy chủ xoá dòng và object, kiosk xoá file ở lượt đồng bộ sau | Chỉ để kiosk chào đúng người; không còn ở trên máy nào thì không còn mục đích |
 | Bản ghi chấm công | Theo hạn lưu chứng từ lao động | Là căn cứ trả lương |
 | Phiếu lương và dòng phiếu | Theo hạn lưu chứng từ kế toán | Nghĩa vụ thuế và bảo hiểm |
 | Nhật ký truy cập sinh trắc | 🔬 Đề xuất 2 năm | Đủ để chứng minh khi bị hỏi |
