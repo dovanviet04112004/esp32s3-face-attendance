@@ -9,6 +9,8 @@
 #include "cJSON.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "mbedtls/md.h"
 #include "net_provision.h"
 #include "sdkconfig.h"
@@ -25,6 +27,7 @@ static const char *TAG = "svc_voice";
 #define SHA256_HEX_LEN (2 * STORAGE_SHA256_LEN)
 #define HTTP_OK 200
 #define HTTP_UNAUTHORIZED 401
+#define PAUSE_MS 1000                      // IDLE0 runs between two TLS handshakes (KEHOACH 7.8)
 
 typedef struct {
     uint32_t employee_id;
@@ -144,6 +147,7 @@ static esp_err_t take_clip(const wanted_t *want)
     size_t len = 0;
     int status = 0;
     const esp_err_t got = net_provision_fetch(path, s_body, BODY_CAP, &len, &status);
+    vTaskDelay(pdMS_TO_TICKS(PAUSE_MS));
     if (got != ESP_OK && got != ESP_ERR_INVALID_SIZE) {
         return ESP_FAIL;
     }
@@ -173,6 +177,7 @@ esp_err_t svc_voice_sync(void)
     size_t len = 0;
     int status = 0;
     const esp_err_t asked = net_provision_fetch(LIST_PATH, s_body, BODY_CAP, &len, &status);
+    vTaskDelay(pdMS_TO_TICKS(PAUSE_MS));
     if (asked == ESP_ERR_NOT_FOUND) {
         return asked;
     }
