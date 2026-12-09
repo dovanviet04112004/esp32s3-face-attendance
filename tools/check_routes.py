@@ -46,11 +46,15 @@ OPEN: dict[str, str] = {
         "the release box describing a release, held by the publisher token guard (KEHOACH 7.7)"
     ),
     "POST /voices/claim": "the voice worker, held by the voice worker token guard (KEHOACH 7.8)",
-    "PUT /voices/:employeeId": "the voice worker, held by the voice worker token guard (KEHOACH 7.8)",
+    "PUT /voices/:employeeId": (
+        "the voice worker, held by the voice worker token guard (KEHOACH 7.8)"
+    ),
     "POST /voices/:employeeId/failed": (
         "the voice worker, held by the voice worker token guard (KEHOACH 7.8)"
     ),
-    "GET /devices/me/voices": "a kiosk listing its own people's clips, held by the device guard (KEHOACH 7.8)",
+    "GET /devices/me/voices": (
+        "a kiosk listing its own people's clips, held by the device guard (KEHOACH 7.8)"
+    ),
     "GET /devices/me/voices/:employeeId": (
         "a kiosk fetching one of its own people's clips, held by the device guard (KEHOACH 7.8)"
     ),
