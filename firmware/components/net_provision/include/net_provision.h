@@ -33,6 +33,14 @@ net_provision_answer_t net_provision_register(uint32_t *poll_s);
  */
 net_provision_answer_t net_provision_check(void);
 
+/** GET a path of the api with the held ticket, the body into buf and a NUL after it.
+ *  @ctx task | blocking, one HTTPS round trip | runs on ota_task
+ *  @param status receives the HTTP status, 0 when nothing came back
+ *  @ret ESP_OK an answer came, any status | ESP_ERR_NOT_FOUND no ticket held
+ *       | ESP_ERR_INVALID_SIZE the body outgrew cap - 1 | a transport error
+ */
+esp_err_t net_provision_fetch(const char *path, void *buf, size_t cap, size_t *len, int *status);
+
 /** Trade the held ticket for a fresh one; the old one stays good until the new is used.
  *  @ctx task | blocking, one HTTPS round trip | internal-RAM stack: it writes NVS
  *  @ret GRANTED new ticket in NVS | REFUSED api says it is dead | UNREACHABLE old one kept

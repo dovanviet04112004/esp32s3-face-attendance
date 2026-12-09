@@ -44,6 +44,7 @@ typedef struct {
     char *body;
     size_t cap;
     size_t len;
+    bool cut;                             // more came than cap - 1 holds
 } answer_t;
 
 typedef struct {
@@ -119,6 +120,8 @@ static esp_err_t exchange(esp_http_client_method_t method, const char *path, con
                                            (int)(out->cap - out->len - 1))) > 0) {
             out->len += (size_t)got;
         }
+        char spare = 0;
+        out->cut = got > 0 && esp_http_client_read(http, &spare, 1) > 0;
         out->body[out->len] = '\0';
     }
     esp_http_client_close(http);
@@ -318,6 +321,29 @@ static net_provision_answer_t ask_with_ticket(esp_http_client_method_t method, c
     ESP_LOGI(TAG, "%s answered %d", path, answer.status);
     heap_caps_free(answer.body);
     return said;
+}
+
+esp_err_t net_provision_fetch(const char *path, void *buf, size_t cap, size_t *len, int *status)
+{
+    if (path == NULL || buf == NULL || cap < 2 || len == NULL || status == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    *len = 0;
+    *status = 0;
+    bool held = false;
+    char *auth = bearer_header(&held);
+    if (auth == NULL) {
+        return held ? ESP_ERR_NO_MEM : ESP_ERR_NOT_FOUND;
+    }
+    answer_t answer = { .body = buf, .cap = cap };
+    const esp_err_t sent = exchange(HTTP_METHOD_GET, path, auth, NULL, &answer);
+    heap_caps_free(auth);
+    *status = answer.status;
+    *len = answer.len;
+    if (sent != ESP_OK) {
+        return sent;
+    }
+    return answer.cut ? ESP_ERR_INVALID_SIZE : ESP_OK;
 }
 
 net_provision_answer_t net_provision_check(void)
