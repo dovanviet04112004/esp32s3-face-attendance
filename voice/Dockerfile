@@ -19,4 +19,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project
 
+# Triton builds its kernel launcher with the C compiler the first time OmniVoice's Qwen3 runs.
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY gen_voice.py name_worker.py ./
