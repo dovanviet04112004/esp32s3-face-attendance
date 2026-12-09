@@ -40,14 +40,20 @@ export class VoiceEntryView {
   bytes!: number;
 }
 
-export const VOICE_STANDINGS = ["NONE", "PENDING", "READY", "FAILED"] as const;
+export const VOICE_STANDINGS = ["NONE", "QUEUED", "MAKING", "READY", "FAILED"] as const;
 
 export class VoiceStandingView {
   @ApiProperty({
     enum: VOICE_STANDINGS,
     example: "READY",
     description:
-      "NONE: the person is on no kiosk; PENDING: waiting for the worker; READY: kiosks play it; FAILED: three takes were not heard as the name, which waits for a new spelling",
+      "NONE: on no kiosk; QUEUED: waiting for the worker; MAKING: the worker holds the name now; READY: kiosks play it; FAILED: three takes were not heard as the name, which waits for a new spelling",
   })
   state!: (typeof VOICE_STANDINGS)[number];
+
+  @ApiProperty({ type: Number, nullable: true, example: 0.82, description: "Length of the clip in seconds, READY only" })
+  seconds!: number | null;
+
+  @ApiProperty({ example: true, description: "Whether the worker asked for work in the last 30 seconds" })
+  workerOn!: boolean;
 }

@@ -132,7 +132,12 @@ describe("spoken names (e2e)", () => {
     assert.equal(first.body.employeeId, held);
     assert.equal(first.body.text, "Đỗ Văn Việt");
     assert.equal((await claim()).status, 204);
+    const admin = await asAdmin();
+    const making = await request(http).get(`/voices/employees/${held}`).set("Authorization", `Bearer ${admin}`);
+    assert.deepEqual(making.body, { state: "MAKING", seconds: null, workerOn: true }, "the desk does not see the worker at it");
     await db.employeeVoice.update({ where: { employeeId: held }, data: { claimedAt: null, claimId: null } });
+    const queued = await request(http).get(`/voices/employees/${held}`).set("Authorization", `Bearer ${admin}`);
+    assert.equal(queued.body.state, "QUEUED");
   });
 
   it("refuses a file that is not a clip the kiosk plays", async () => {
@@ -167,6 +172,8 @@ describe("spoken names (e2e)", () => {
     const traced = await db.auditLog.findFirst({ where: { action: "voice.keep", subjectId: String(held) }, orderBy: { ts: "desc" } });
     assert.ok(traced, "a clip the worker token wrote left no trail");
     assert.equal(traced.actorId, null);
+    const ready = await request(http).get(`/voices/employees/${held}`).set("Authorization", `Bearer ${await asAdmin()}`);
+    assert.deepEqual(ready.body, { state: "READY", seconds: 0.75, workerOn: true });
     assert.equal((traced.meta as { sha256: string }).sha256, mine.sha256);
   });
 
@@ -210,9 +217,9 @@ describe("spoken names (e2e)", () => {
     assert.equal((await claim()).status, 204);
     const admin = await asAdmin();
     const shown = await request(http).get(`/voices/employees/${held}`).set("Authorization", `Bearer ${admin}`);
-    assert.deepEqual(shown.body, { state: "FAILED" }, "the desk does not see the name it should respell");
+    assert.equal(shown.body.state, "FAILED", "the desk does not see the name it should respell");
     const nowhere = await request(http).get(`/voices/employees/${loose}`).set("Authorization", `Bearer ${admin}`);
-    assert.deepEqual(nowhere.body, { state: "NONE" });
+    assert.equal(nowhere.body.state, "NONE");
     await db.employee.update({ where: { id: held }, data: { fullName: "Đỗ Văn Việt" } });
     assert.equal((await claim()).body.employeeId, held);
   });

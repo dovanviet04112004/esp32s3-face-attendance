@@ -20,6 +20,10 @@ const VOICE_ATTEMPTS = 3;
 // First key of pg_advisory_xact_lock, so two claims never hand out one person.
 const VOICE_LOCK = 78;
 const ISSUER = "voices";
+// The worker asks every 10 s; three missed asks and the desk is told it is off.
+const WORKER_SEEN_MS = 30 * 1000;
+const CLIP_BYTES_PER_S = 32000;
+const WAV_HEADER_BYTES = 44;
 
 export interface VoiceJob {
   employeeId: number;
@@ -27,7 +31,11 @@ export interface VoiceJob {
   claimId: string;
 }
 
-export type VoiceStanding = { state: "NONE" | "PENDING" | "READY" | "FAILED" };
+export type VoiceStanding = {
+  state: "NONE" | "QUEUED" | "MAKING" | "READY" | "FAILED";
+  seconds: number | null;
+  workerOn: boolean;
+};
 
 export interface VoiceEntry {
   employeeId: number;
@@ -50,6 +58,8 @@ function keyOf(employeeId: number, sha256: string): string {
 @Injectable()
 export class VoicesService {
   private readonly log = new Logger(VoicesService.name);
+  // One api process holds this; a restart only shows the worker off until its next ask.
+  private workerSeenAt = 0;
 
   constructor(
     private readonly db: PrismaService,
@@ -59,24 +69,40 @@ export class VoicesService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Where a person's spoken name stands, for the desk that would rename them (KEHOACH 7.8). */
+  /** Where a person's spoken name stands, and whether the worker is asking for work (KEHOACH 7.8). */
   async standing(viewer: Viewer, employeeId: number): Promise<VoiceStanding> {
     if (!this.scope.reaches(viewer, await this.scope.visibleEmployeeIds(viewer), employeeId)) {
       throw new NotFoundException("EMPLOYEE_NOT_FOUND");
     }
-    const [row] = await this.db.$queryRaw<{ onKiosk: boolean; state: VoiceStanding["state"] | null; current: boolean | null }[]>`
-      SELECT ${onAKiosk(Prisma.sql`e."id"`)} AS "onKiosk", v."state", v."text" = normalize(e."fullName", NFC) AS "current"
+    const lease = new Date(Date.now() - VOICE_CLAIM_LEASE_MS);
+    const [row] = await this.db.$queryRaw<
+      { onKiosk: boolean; state: "PENDING" | "READY" | "FAILED" | null; current: boolean | null; making: boolean; bytes: number | null }[]
+    >`
+      SELECT ${onAKiosk(Prisma.sql`e."id"`)} AS "onKiosk", v."state", v."text" = normalize(e."fullName", NFC) AS "current",
+             (v."claimId" IS NOT NULL AND v."claimedAt" >= ${lease}) AS "making", v."bytes"
       FROM "Employee" e LEFT JOIN "EmployeeVoice" v ON v."employeeId" = e."id"
       WHERE e."id" = ${employeeId}`;
+    const workerOn = Date.now() - this.workerSeenAt < WORKER_SEEN_MS;
     if (!row?.onKiosk) {
-      return { state: "NONE" };
+      return { state: "NONE", seconds: null, workerOn };
     }
-    // A name with no row, or with a row of its old spelling, is in the worker's line.
-    return { state: row.state !== null && row.current ? row.state : "PENDING" };
+    // A row of the old spelling is in the worker's line again, as is no row at all.
+    if (row.state === null || !row.current) {
+      return { state: row.making ? "MAKING" : "QUEUED", seconds: null, workerOn };
+    }
+    if (row.state === "READY") {
+      const seconds = row.bytes === null ? null : Math.round(((row.bytes - WAV_HEADER_BYTES) / CLIP_BYTES_PER_S) * 100) / 100;
+      return { state: "READY", seconds, workerOn };
+    }
+    if (row.state === "FAILED") {
+      return { state: "FAILED", seconds: null, workerOn };
+    }
+    return { state: row.making ? "MAKING" : "QUEUED", seconds: null, workerOn };
   }
 
   /** The next person on a kiosk with no clip of their current name, or null when there is none. */
   async claim(): Promise<VoiceJob | null> {
+    this.workerSeenAt = Date.now();
     await this.sweep();
     const lease = new Date(Date.now() - VOICE_CLAIM_LEASE_MS);
     const taken = await this.db.$transaction(async (tx) => {
