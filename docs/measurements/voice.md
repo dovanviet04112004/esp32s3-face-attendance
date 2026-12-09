@@ -17,6 +17,9 @@ bao lâu, và bộ nghe lại có nghe ra đúng tên không.
 - [4. Image `voice/` và hai clip `hello` đã commit, 09/12](#4-image-voice-và-hai-clip-hello-đã-commit-0912)
   - [4.1 Cách đo](#41-cách-đo)
   - [4.2 Kết quả](#42-kết-quả)
+- [5. Lượt đồng bộ đầu tiên làm watchdog nổ, 09/12](#5-lượt-đồng-bộ-đầu-tiên-làm-watchdog-nổ-0912)
+  - [5.1 Chuyện gì xảy ra](#51-chuyện-gì-xảy-ra)
+  - [5.2 Sau khi sửa](#52-sau-khi-sửa)
 
 ## 1. Clip tên đầu tiên, 09/12
 
@@ -120,3 +123,21 @@ Cùng độ dài và seed, hai clip khác byte với bản thử ở §3 (0,49 s
 những take chạy trước nó trong cùng tiến trình, nên file đã commit mới là nguồn. Bản tiếng Anh giống
 giọng thấp hơn cả mười câu đang có (0,433–0,564) nhưng nghe đúng chữ. Kể cả tiếng bíp, bộ tiếng Việt
 chiếm 188.788 B và bộ tiếng Anh 210.228 B của vùng 327.680 B.
+
+## 5. Lượt đồng bộ đầu tiên làm watchdog nổ, 09/12
+
+### 5.1 Chuyện gì xảy ra
+
+OTA lên 0.9.15 từ dashboard: máy khởi động bản mới lúc 21:24:48 và bị task watchdog reset lúc
+21:25:12, chưa tới mốc 30 s để ký nhận slot, nên bootloader quay về 0.9.14 và máy báo
+`OTA_ROLLED_BACK`. Bản fleet bật `CONFIG_ESP_TASK_WDT_PANIC`. Cũng 0.9.15, bản prod nạp qua cáp (chỉ
+cảnh báo, không reset) in ba lần IDLE0 bị bỏ đói quá 5 s trong 75 s đầu. Giải mã bằng ELF của
+`build_prod`: hai lần `ota_task` đang ở ECC của mbedtls (`mbedtls_ecdsa_verify`, `ecp_mul`), tức bắt
+tay TLS của lượt đồng bộ giọng: một GET danh sách và một GET mỗi clip, liền nhau, ngay khi broker
+lên; lần thứ ba là `cam_task` trong `drv_lcd_blit_frame`. Trong 30 ngày trước đó máy chỉ bị watchdog
+reset một lần, 01/12.
+
+### 5.2 Sau khi sửa
+
+Lượt đầu chỉ chạy khi bản đang chạy đã ký nhận slot và máy đã lên 60 s, và `svc_voice` nghỉ 1 s sau
+mỗi GET. Nạp bản prod ấy qua cáp và theo dõi 110 s từ lúc khởi động: không còn dòng `task_wdt` nào.
