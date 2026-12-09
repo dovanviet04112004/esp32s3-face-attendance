@@ -31,6 +31,7 @@
 #include "gen_payload.h"
 #include "mbedtls/base64.h"
 #include "svc_vision.h"
+#include "svc_voice.h"
 #include "sys_storage.h"
 #include "sys_time.h"
 #include "ui_kiosk.h"
@@ -44,6 +45,7 @@ static int s_seen_width;
 static int s_seen_height;
 static _Atomic int64_t s_awake_at_ms;
 static _Atomic uint32_t s_gate_mm;
+static _Atomic int64_t s_roster_at_ms;   // esp_timer ms of the last roster op applied
 
 // Nobody in front means no model runs at all, which is where most of the
 // energy goes (KEHOACH 3 layer 5).
@@ -123,6 +125,8 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define TICKET_POLL_MS 1000
 #define TICKET_RECHECK_MS 60000
 #define RENEW_LOOK_MS 60000
+#define VOICE_ROSTER_SETTLE_MS 30000      // KEHOACH 7.8: a burst of roster ops is one pass
+#define VOICE_SYNC_EVERY_MS 3600000
 #define CLOCK_PROBE_GRACE_MS 60000        // sntp answers well inside it where it can
 #define CLOCK_PROBE_EVERY_MS 86400000     // the api's clock, read again daily
 #define NET_TASK_PRIORITY 3
@@ -151,6 +155,7 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define WAV_FMT_MIN 16                    // PCM fmt body: format, channels, rate, rates, align, bits
 #define WAV_FORMAT_PCM 1
 #define WAV_BITS 16
+#define NAME_GAP_SAMPLES (DRV_AUDIO_SAMPLE_HZ * 80 / 1000)  // between "hello" and the name
 #define NVS_OTA_TO "ota_to"
 
 // ota_task sets it, then queues the report; sync_task reads it as it sends one.
@@ -953,6 +958,9 @@ static void take_roster(const app_wiring_t *wiring)
         }
         changed = changed || (outcome == ROSTER_APPLIED && op.op != ENROLL_PAYLOAD_OP_ASSIGN &&
                               op.op != ENROLL_PAYLOAD_OP_REVOKE);
+        if (outcome == ROSTER_APPLIED) {
+            atomic_store(&s_roster_at_ms, esp_timer_get_time() / 1000);
+        }
         if (!op.has_roster_version) {
             continue;
         }
@@ -1269,6 +1277,15 @@ static void run_command(const device_command_t *cmd, svc_door_t door)
             xEventGroupSetBits(wiring->flags, APP_EG_RENEW_TICKET);
         }
         strlcpy(note, ticketed ? "ticket renewal queued" : "bench password holds no ticket", sizeof(note));
+        break;
+    }
+    case DEVICE_COMMAND_ACTION_SYNC_VOICES: {
+        const app_wiring_t *wiring = app_wiring();
+        done = wiring != NULL ? ESP_OK : ESP_ERR_INVALID_STATE;
+        if (wiring != NULL) {
+            xEventGroupSetBits(wiring->flags, APP_EG_SYNC_VOICES);
+        }
+        strlcpy(note, "voice sync queued", sizeof(note));
         break;
     }
     case DEVICE_COMMAND_ACTION_REBOOT:
@@ -2082,6 +2099,38 @@ typedef struct {
     uint32_t failures;
 } renewal_t;
 
+typedef struct {
+    bool done_once;                       // a pass ran since boot
+    int64_t last_ms;
+} voice_pass_t;
+
+// Four wake-ups of KEHOACH 7.8; a pass only compares two lists, so a spare one costs a GET.
+static bool voice_sync_due(EventBits_t flags, const voice_pass_t *pass, int64_t now_ms)
+{
+    if ((flags & APP_EG_MQTT_OK) == 0 || net_mqtt_login() != NET_MQTT_LOGIN_TICKET) {
+        return false;
+    }
+    if ((flags & APP_EG_SYNC_VOICES) != 0 || !pass->done_once) {
+        return true;
+    }
+    const int64_t roster_ms = atomic_load(&s_roster_at_ms);
+    if (roster_ms > pass->last_ms && now_ms - roster_ms >= VOICE_ROSTER_SETTLE_MS) {
+        return true;
+    }
+    return now_ms - pass->last_ms >= VOICE_SYNC_EVERY_MS;
+}
+
+static void sync_voices(const app_wiring_t *wiring, voice_pass_t *pass, int64_t now_ms)
+{
+    xEventGroupClearBits(wiring->flags, APP_EG_SYNC_VOICES);
+    pass->done_once = true;
+    pass->last_ms = now_ms;
+    const esp_err_t synced = svc_voice_sync();
+    if (synced != ESP_OK) {
+        ESP_LOGW(TAG, "voice sync: %s", esp_err_to_name(synced));
+    }
+}
+
 // With no NTP the check call's Date is the clock the ticket is read by, so a
 // kiosk behind a firewall still renews ahead of day 90 (KEHOACH 7.3).
 static bool clock_probe_due(EventBits_t flags, renewal_t *probe, int64_t now_ms)
@@ -2164,6 +2213,7 @@ static void ota_task(void *arg)
     int64_t checked_ms = 0;
     renewal_t renewal = { 0 };
     renewal_t probe = { 0 };
+    voice_pass_t voices = { 0 };
     for (;;) {
         const EventBits_t flags = xEventGroupGetBits(wiring->flags);
         if (flags & APP_EG_NEED_TICKET) {
@@ -2180,6 +2230,10 @@ static void ota_task(void *arg)
         }
         if (renewal_due(wiring, flags, &renewal, now_ms)) {
             renew_ticket(wiring, &renewal, now_ms);
+            continue;
+        }
+        if (voice_sync_due(flags, &voices, now_ms)) {
+            sync_voices(wiring, &voices, now_ms);
             continue;
         }
         ota_manifest_t offer;
@@ -2257,7 +2311,8 @@ static int64_t session_start_ms(void)
 
 static void speak(const app_wiring_t *wiring, app_sound_t sound)
 {
-    if (xQueueSend(wiring->sounds, &sound, 0) != pdTRUE) {
+    const app_sound_request_t ask = { .sound = sound };
+    if (xQueueSend(wiring->sounds, &ask, 0) != pdTRUE) {
         ESP_LOGW(TAG, "voice %d dropped, audio queue full", (int)sound);
     }
 }
@@ -2464,6 +2519,7 @@ static const char *const kVoice[APP_SOUND_COUNT] = {
     [APP_SOUND_TURN_LEFT] = "turn_left",
     [APP_SOUND_TURN_RIGHT] = "turn_right",
     [APP_SOUND_SAVED] = "saved",
+    [APP_SOUND_HELLO] = "hello",
 };
 
 // Each clip starts 4-aligned in the pool, as drv_audio reads its samples as int16_t.
@@ -2501,10 +2557,38 @@ static void load_clips(const char *lang, uint8_t *pool, clip_t *clips)
     ESP_LOGI(TAG, "audio: %s clips in %u of %u bytes", lang, (unsigned)used, (unsigned)STORAGE_SOUND_POOL_BYTES);
 }
 
+static_assert(STORAGE_VOICE_SENTENCE_BYTES > STORAGE_SOUND_CAP_BYTES, "a name clip fits the sentence");
+
+// The name file lands at the tail, its samples slide down behind "hello" and the gap,
+// so one buffer holds the whole sentence and the amp wakes once (KEHOACH 7.8).
+static size_t sentence_of(const clip_t *hello, uint32_t employee_id, uint8_t *sentence,
+                          const int16_t **pcm)
+{
+    const size_t lead = hello->samples + NAME_GAP_SAMPLES;
+    uint8_t *file = sentence + STORAGE_VOICE_SENTENCE_BYTES - STORAGE_SOUND_CAP_BYTES;
+    size_t len = 0;
+    const int16_t *name = NULL;
+    if (hello->samples == 0 || lead * sizeof(int16_t) > (size_t)(file - sentence) ||
+        sys_storage_voice_read(employee_id, file, STORAGE_SOUND_CAP_BYTES, &len) != ESP_OK) {
+        return 0;
+    }
+    const size_t named = pcm_of(file, len, &name);
+    if (named == 0) {
+        return 0;
+    }
+    int16_t *out = (int16_t *)sentence;
+    memcpy(out, hello->pcm, hello->samples * sizeof(int16_t));
+    memset(out + hello->samples, 0, NAME_GAP_SAMPLES * sizeof(int16_t));
+    memmove(out + lead, name, named * sizeof(int16_t));
+    *pcm = out;
+    return lead + named;
+}
+
 static void audio_task(void *arg)
 {
     const app_wiring_t *wiring = arg;
     uint8_t *pool = heap_caps_malloc(STORAGE_SOUND_POOL_BYTES, MALLOC_CAP_SPIRAM);
+    uint8_t *sentence = heap_caps_malloc(STORAGE_VOICE_SENTENCE_BYTES, MALLOC_CAP_SPIRAM);
     clip_t clips[APP_SOUND_COUNT] = { 0 };
     const char *loaded = ui_kiosk_language();
     if (pool != NULL) {
@@ -2517,8 +2601,9 @@ static void audio_task(void *arg)
     }
 
     for (;;) {
-        app_sound_t sound = APP_SOUND_OK;
-        if (xQueueReceive(wiring->sounds, &sound, portMAX_DELAY) != pdTRUE || (unsigned)sound >= APP_SOUND_COUNT) {
+        app_sound_request_t ask = { 0 };
+        if (xQueueReceive(wiring->sounds, &ask, portMAX_DELAY) != pdTRUE ||
+            (unsigned)ask.sound >= APP_SOUND_COUNT) {
             continue;
         }
         const char *lang = ui_kiosk_language();
@@ -2526,10 +2611,20 @@ static void audio_task(void *arg)
             loaded = lang;
             load_clips(loaded, pool, clips);
         }
-        if (clips[sound].samples == 0) {
+        const int16_t *pcm = clips[ask.sound].pcm;
+        size_t samples = clips[ask.sound].samples;
+        if (ask.sound == APP_SOUND_OK && ask.employee_id != 0 && sentence != NULL) {
+            const int16_t *said = NULL;
+            const size_t named = sentence_of(&clips[APP_SOUND_HELLO], ask.employee_id, sentence, &said);
+            if (named > 0) {
+                pcm = said;
+                samples = named;
+            }
+        }
+        if (samples == 0) {
             continue;
         }
-        const esp_err_t played = drv_audio_play_pcm(clips[sound].pcm, clips[sound].samples);
+        const esp_err_t played = drv_audio_play_pcm(pcm, samples);
         if (played != ESP_OK) {
             ESP_LOGE(TAG, "audio play %s", esp_err_to_name(played));
             note_fault(DEVICE_EVENT_TYPE_AUDIO_FAULT, played, "clip did not play");
@@ -2641,10 +2736,10 @@ static app_ui_verdict_t refusal_of(svc_vision_kind_t kind)
 
 // The kiosk speaks for a grant and never for a refusal: a refusal is already
 // on the glass, and a sound would announce it to the room (KEHOACH 6.2.8).
-static void announce(const app_wiring_t *wiring)
+static void announce(const app_wiring_t *wiring, uint32_t employee_id)
 {
-    const app_sound_t sound = APP_SOUND_OK;
-    if (xQueueSend(wiring->sounds, &sound, pdMS_TO_TICKS(SOUND_WAIT_MS)) != pdTRUE) {
+    const app_sound_request_t ask = { .sound = APP_SOUND_OK, .employee_id = employee_id };
+    if (xQueueSend(wiring->sounds, &ask, pdMS_TO_TICKS(SOUND_WAIT_MS)) != pdTRUE) {
         ESP_LOGW(TAG, "grant sound dropped, audio queue full");
     }
 }
@@ -2670,7 +2765,7 @@ static void tell(const app_wiring_t *wiring, const svc_vision_result_t *result,
              result->track, (int)shown.verdict, (int)result->kind, result->employee_id);
     ui_kiosk_on_verdict(&shown);
     if (said == SVC_ATTENDANCE_SAID_GRANTED) {
-        announce(wiring);
+        announce(wiring, result->employee_id);
     }
 }
 

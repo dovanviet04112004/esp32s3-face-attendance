@@ -25,8 +25,15 @@ typedef enum {
     APP_SOUND_TURN_LEFT,
     APP_SOUND_TURN_RIGHT,
     APP_SOUND_SAVED,
+    APP_SOUND_HELLO,                      // said ahead of a name, never alone
     APP_SOUND_COUNT,
 } app_sound_t;
+
+/** One q_audio item: an OK carrying an employee_id is said as "hello" and the name (KEHOACH 7.8). */
+typedef struct {
+    app_sound_t sound;
+    uint32_t employee_id;                 // 0: nobody to name
+} app_sound_request_t;
 
 /** What the screen says about whoever is standing there (KEHOACH 4.5.5h). */
 typedef enum {
@@ -53,6 +60,7 @@ typedef enum {
 #define APP_EG_NEED_TICKET 0x80u         // no login yet, ota_task registers
 #define APP_EG_BROKER_REFUSED 0x100u     // CONNACK refused, ota_task asks api
 #define APP_EG_RENEW_TICKET 0x200u       // ROTATE_TOKEN asked, ota_task renews now
+#define APP_EG_SYNC_VOICES 0x400u        // SYNC_VOICES asked, ota_task syncs now
 
 // What a task knows when something goes wrong: sync_task, which publishes it,
 // adds the deviceId and the clock, so they are not in here (KEHOACH 5.3).

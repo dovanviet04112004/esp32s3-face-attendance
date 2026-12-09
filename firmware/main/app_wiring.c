@@ -49,7 +49,7 @@ esp_err_t app_wiring_init(void)
     s_wiring.frames = xQueueCreate(FRAME_DEPTH, sizeof(camera_fb_t *));
     s_wiring.results = xQueueCreate(RESULT_DEPTH, sizeof(svc_vision_result_t));
     s_wiring.presence = xQueueCreate(PRESENCE_DEPTH, sizeof(app_presence_t));
-    s_wiring.sounds = xQueueCreate(SOUND_DEPTH, sizeof(app_sound_t));
+    s_wiring.sounds = xQueueCreate(SOUND_DEPTH, sizeof(app_sound_request_t));
     s_wiring.uplink = xQueueCreate(UPLINK_DEPTH, sizeof(storage_attend_record_t));
     s_wiring.commands = xQueueCreate(COMMAND_DEPTH, sizeof(device_command_t));
     s_wiring.events = xQueueCreate(EVENT_DEPTH, sizeof(app_event_t));
