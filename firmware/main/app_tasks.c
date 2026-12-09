@@ -2,6 +2,7 @@
 
 #include <inttypes.h>
 #include <stdatomic.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ai_engine.h"
@@ -156,7 +157,10 @@ typedef enum { REST_NONE, REST_ALL } rest_t;
 #define WAV_FMT_MIN 16                    // PCM fmt body: format, channels, rate, rates, align, bits
 #define WAV_FORMAT_PCM 1
 #define WAV_BITS 16
-#define NAME_GAP_SAMPLES (DRV_AUDIO_SAMPLE_HZ * 80 / 1000)  // between "hello" and the name
+#define NAME_GAP_SAMPLES (DRV_AUDIO_SAMPLE_HZ * 60 / 1000)  // between "hello" and the name
+#define HELLO_TAIL_SAMPLES (DRV_AUDIO_SAMPLE_HZ * 40 / 1000) // the last syllable dying away
+#define NAME_LEAD_SAMPLES (DRV_AUDIO_SAMPLE_HZ * 10 / 1000)
+#define QUIET_LEVEL 164                   // -40 dB under the clips' half-scale peak
 #define NVS_OTA_TO "ota_to"
 
 // ota_task sets it, then queues the report; sync_task reads it as it sends one.
@@ -2568,25 +2572,49 @@ static_assert(STORAGE_VOICE_SENTENCE_BYTES > STORAGE_SOUND_CAP_BYTES, "a name cl
 
 // The name file lands at the tail, its samples slide down behind "hello" and the gap,
 // so one buffer holds the whole sentence and the amp wakes once (KEHOACH 7.8).
+static size_t voiced_end(const int16_t *pcm, size_t samples)
+{
+    while (samples > 0 && abs(pcm[samples - 1]) < QUIET_LEVEL) {
+        --samples;
+    }
+    return samples;
+}
+
+static size_t voiced_start(const int16_t *pcm, size_t samples)
+{
+    size_t at = 0;
+    while (at < samples && abs(pcm[at]) < QUIET_LEVEL) {
+        ++at;
+    }
+    return at;
+}
+
+// The name file lands at the tail, its samples slide down behind "hello" and the gap,
+// so one buffer holds the whole sentence and the amp wakes once (KEHOACH 7.8).
 static size_t sentence_of(const clip_t *hello, uint32_t employee_id, uint8_t *sentence,
                           const int16_t **pcm)
 {
-    const size_t lead = hello->samples + NAME_GAP_SAMPLES;
+    const size_t said = voiced_end(hello->pcm, hello->samples);
+    const size_t kept = said + HELLO_TAIL_SAMPLES < hello->samples ? said + HELLO_TAIL_SAMPLES : hello->samples;
+    const size_t lead = kept + NAME_GAP_SAMPLES;
     uint8_t *file = sentence + STORAGE_VOICE_SENTENCE_BYTES - STORAGE_SOUND_CAP_BYTES;
     size_t len = 0;
     const int16_t *name = NULL;
-    if (hello->samples == 0 || lead * sizeof(int16_t) > (size_t)(file - sentence) ||
+    if (said == 0 || lead * sizeof(int16_t) > (size_t)(file - sentence) ||
         sys_storage_voice_read(employee_id, file, STORAGE_SOUND_CAP_BYTES, &len) != ESP_OK) {
         return 0;
     }
-    const size_t named = pcm_of(file, len, &name);
-    if (named == 0) {
+    size_t named = pcm_of(file, len, &name);
+    const size_t start = voiced_start(name, named);
+    const size_t from = start > NAME_LEAD_SAMPLES ? start - NAME_LEAD_SAMPLES : 0;
+    if (named <= from) {
         return 0;
     }
+    named -= from;
     int16_t *out = (int16_t *)sentence;
-    memcpy(out, hello->pcm, hello->samples * sizeof(int16_t));
-    memset(out + hello->samples, 0, NAME_GAP_SAMPLES * sizeof(int16_t));
-    memmove(out + lead, name, named * sizeof(int16_t));
+    memcpy(out, hello->pcm, kept * sizeof(int16_t));
+    memset(out + kept, 0, NAME_GAP_SAMPLES * sizeof(int16_t));
+    memmove(out + lead, name + from, named * sizeof(int16_t));
     *pcm = out;
     return lead + named;
 }
