@@ -116,6 +116,7 @@ const TAGS: Record<string, string> = {
   devices: "Kiosks: registration, approval, revocation, status and commands.",
   enrollment: "Who each kiosk holds, and capturing their faces.",
   releases: "Firmware and model releases for the kiosks: publish, offer, download.",
+  voices: "Spoken names: the voice worker takes and hands them in, a kiosk fetches its own people's.",
   notifications: "In-app notices, push subscriptions and their preferences.",
   search: "One search across the records and pages the caller may see.",
   audit: "Who changed what, and when; read only.",
