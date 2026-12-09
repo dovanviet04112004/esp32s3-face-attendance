@@ -24,6 +24,9 @@ bao lâu, và bộ nghe lại có nghe ra đúng tên không.
   - [6.1 Cách đo](#61-cách-đo)
   - [6.2 Kết quả](#62-kết-quả)
   - [6.3 Nghe trên kiosk](#63-nghe-trên-kiosk)
+- [7. Câu `added` trước tên lúc thêm người, 09/12](#7-câu-added-trước-tên-lúc-thêm-người-0912)
+  - [7.1 Cách đo](#71-cách-đo)
+  - [7.2 Kết quả](#72-kết-quả)
 
 ## 1. Clip tên đầu tiên, 09/12
 
@@ -174,3 +177,20 @@ Chủ repo nghe câu ghép hơi rè, trong khi "Xin cảm ơn" và câu nhắc l
 như câu nhắc (độ tuần hoàn 0,86–0,88, phần khàn 2–10 %, không mẫu nào chạm đỉnh), nên không do TTS. Với bản
 prod mang lượt đồng bộ ở ưu tiên của IDLE (§5), chủ repo nghe hết rè. Nguyên nhân chưa đo được: log chấm công
 lúc rè không bắt được, và không có dòng `ring ran dry` nào trong lượt bắt log sau.
+
+## 7. Câu `added` trước tên lúc thêm người, 09/12
+
+### 7.1 Cách đo
+
+Chủ repo muốn cuối lượt thêm người máy nói "Đã thêm" và tên. Thăm dò như §3, với "Đã thêm," và "Added,".
+
+### 7.2 Kết quả
+
+| Thứ tiếng | Zipformer nghe ra | Giống giọng | Giữ |
+|---|---|---|---|
+| vi | "đã thêm" ở 16/16 bản, cả 16 kHz lẫn 24 kHz | 0,208–0,373 | 0,65 s seed 2: 0,66 s, 0,373 |
+| en | không bản nào ra "added": "ad", "adres", "à đẹp", "adidas" | 0,150–0,325 | không giữ |
+
+Zipformer học tiếng Việt nên không kiểm được "Added"; không có người nghe kiểm thì không đưa câu ấy vào máy, và
+màn tiếng Anh nói `saved` như cũ. `make fw-voices` ghi `vi/added.wav` 0,67 s, 21.484 B, Zipformer nghe ra "đã
+thêm", giống giọng 0,367; mười hai câu kia giữ nguyên từng byte. Kể cả tiếng bíp, bộ tiếng Việt chiếm 210.912 B.
