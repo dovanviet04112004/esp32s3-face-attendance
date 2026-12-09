@@ -2713,7 +2713,7 @@ esp32s3-face-attendance/
 │   ├── pyproject.toml, uv.lock      # đúng phiên bản môi trường OmniVoice của esp-sr, thêm sherpa-onnx
 │   ├── .dockerignore                # context chỉ gồm pyproject, lock và hai script
 │   ├── .env.example                 # VOICE_API_URL, VOICE_WORKER_TOKEN; .env thật ❌ gitignore
-│   ├── gen_voice.py                 # sáu câu nhắc, hai thứ tiếng, một giọng → firmware/assets/sounds/
+│   ├── gen_voice.py                 # bảy câu tiếng Việt, sáu câu tiếng Anh, hai thứ tiếng, một giọng → firmware/assets/sounds/
 │   └── name_worker.py               # xin việc, sinh tên, Zipformer nghe lại, nộp (§7.8)
 ├── deploy/        Docker Compose, traefik — CHỈ hạ tầng chạy, KHÔNG chứa CI
 ├── tools/         Script ngang khối: gen_contracts · check_comments · hook_check_comments · check_layers
@@ -3460,7 +3460,7 @@ firmware/
 ├── assets/                           # ✅ commit — NGUỒN của partition `assets`
 │   ├── fonts/{gen_font.py, kiosk_ui_{15,20,24,28}.{c,h}}  # 4bpp khử răng cưa, sinh từ MiSans Latin
 │   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp thay "Xin cảm ơn" khi thiếu câu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
-│   ├── sounds/{vi,en}/{hello,thanks,look_ahead,turn_left,turn_right,saved}.wav  # voice/gen_voice.py sinh; thành snd/{vi,en}/ qua STAGE
+│   ├── sounds/{vi,en}/{hello,thanks,look_ahead,turn_left,turn_right,saved}.wav, sounds/vi/added.wav  # voice/gen_voice.py sinh; thành snd/{vi,en}/ qua STAGE
 │   └── build_assets.py               # → build/assets.bin (image SPIFFS)
 │
 ├── models/                           # ❌ gitignore trừ README và meta.json ✅; lock chỉ ở contracts/
@@ -6070,7 +6070,7 @@ và ở `metrics.json` của từng run, không viết thẳng vào code.
 |---|---|---|---|---|---|---|
 | `cam_task` | `drv_camera` | 0 | 7 | 4 KB | mỗi frame (~15 fps); màn phủ kín: thêm mỗi lần overlay đổi | `esp_camera_fb_get()` → vẽ preview kèm overlay của `ui_kiosk` → đẩy con trỏ vào `q_frame_ai` (overwrite). Màn phủ kín: chờ overlay mới tối đa một chu kỳ khung trước khi lấy khung (§4.5.5h) |
 | `tof_task` | `drv_tof` | 0 | 6 | 3 KB | ngắt GPIO3 / poll 100 ms | Đọc khoảng cách → phát `EVT_PRESENCE_ON/OFF`, đánh thức hệ thống |
-| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và sáu câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: giữ mẫu xong không phải đọc file. Lượt mở cửa của người có clip tên thì đọc clip ấy từ LittleFS và ghép "Xin chào" với tên trong vùng câu nói (§7.8). Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
+| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và các câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: giữ mẫu xong không phải đọc file. Lượt mở cửa của người có clip tên thì đọc clip ấy từ LittleFS và ghép "Xin chào" với tên trong vùng câu nói (§7.8). Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
 | `touch_task` | `drv_touch` | 0 | 5 | 3 KB | ngắt INT GPIO14; poll 20 ms chỉ khi đang có ngón tay, bằng nhịp `ui_task`, để thanh trượt nhận đủ từng điểm (§4.5.5h) | Đọc GT911 → ô `s_touch` của `ui_kiosk` (§5.3). Không ai chạm thì không có giao dịch I2C nào ngoài một lượt đọc an toàn mỗi giây, phòng ngắt lỡ |
 | **`ai_task`** | `svc_vision` | **1** | 5 | 8 KB | chờ `q_frame_ai` | mỗi khung một `svc_vision_step()`: detect, và khi mặt đã ổn định thì spoof → recog → tra bảng ngay trong bước đó (§4.5.5d); kết quả khác `NONE` → `q_result`; `esp_task_wdt_reset()` sau mỗi step (§5.1). Máy nghỉ, màn Cập nhật hay một màn phủ kín đang mở thì model nghỉ, khung trả thẳng về pool (§5.4) |
 | `ui_task` | `ui_kiosk` | 0 | 4 | 4 KB | tick 20 ms | Chạy `ScreenManager`, dựng ảnh overlay cho `cam_task`, đọc điểm chạm ở `s_touch`, đọc `eg_system`, đẩy `q_audio` mỗi khi giữ được một mẫu ghi danh mà không chờ. **Không cầm panel**: `cam_task` vẽ mọi màn, kể cả màn phủ kín (§4.5.5h) |
@@ -6825,8 +6825,8 @@ Ba hệ quả bắt buộc:
 /assets
 └── snd/
     ├── ok.wav                                    # tiếng bíp; 16 kHz, 16-bit, mono như mọi clip ở đây
-    ├── vi/{thanks,hello,look_ahead,turn_left,turn_right,saved}.wav   # sáu câu nói tiếng Việt
-    └── en/{thanks,hello,look_ahead,turn_left,turn_right,saved}.wav   # cùng sáu câu, tiếng Anh
+    ├── vi/{thanks,hello,look_ahead,turn_left,turn_right,saved,added}.wav   # bảy câu nói tiếng Việt
+    └── en/{thanks,hello,look_ahead,turn_left,turn_right,saved}.wav   # sáu câu tiếng Anh: không có `added`
 ```
 
 Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn LittleFS. SPIFFS của IDF không có cờ mount read-only: phân vùng mount bình thường, chỉ là không ai ghi. Cập nhật bằng cách dựng lại ảnh rồi ghi đè cả partition qua cổng nạp, `make fw-assets` rồi `make fw-part-write PART=assets IN=firmware/build/assets.bin`; OTA chưa có đường cho gói `ASSETS` (§7.7). Ảnh do `assets/build_assets.py` dựng bằng `spiffsgen.py` của IDF; script giữ **bảng ánh xạ** từ tên file nguồn sang tên trên thiết bị, nên đổi file âm thanh không phải sửa một dòng firmware nào. Script từ chối clip máy không phát được, theo đúng phép thử của `audio_task`: không phải PCM (mã định dạng 1), không phải 16 kHz 16-bit mono, hay to hơn `STORAGE_SOUND_CAP_BYTES` (128 KiB, khoảng 4 s); và từ chối bộ ngôn ngữ nào cộng tiếng bíp mà vượt vùng `STORAGE_SOUND_POOL_BYTES` `audio_task` nạp chúng vào.
@@ -6839,19 +6839,19 @@ Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn
 | Màn `Capture` chờ mẫu chính diện | `APP_SOUND_LOOK_AHEAD` | `ui_task` | `look_ahead`: "Nhìn thẳng vào camera" · "Look at the camera" |
 | Chờ mẫu nghiêng trái | `APP_SOUND_TURN_LEFT` | `ui_task` | `turn_left`: "Quay nhẹ sang trái" · "Turn slightly to the left" |
 | Chờ mẫu nghiêng phải | `APP_SOUND_TURN_RIGHT` | `ui_task` | `turn_right`: "Quay nhẹ sang phải" · "Turn slightly to the right" |
-| Đã lưu đủ ba mẫu | `APP_SOUND_SAVED` | `ui_task` | `saved`: "Đã lưu khuôn mặt" · "Your face has been saved" |
+| Đã lưu đủ ba mẫu | `APP_SOUND_SAVED` cùng mã nhân viên | `ui_task` | `added` rồi tên của người ấy (§7.8): "Đã thêm, …"; chưa có clip tên, hay màn tiếng Anh, thì `saved`: "Đã lưu khuôn mặt" · "Your face has been saved" |
 
 Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả nó, `ui_task` đọc mỗi nhịp và đẩy tiếng khi câu đổi. Một mẫu giữ được thì câu của mẫu kế được đọc ngay, không có tiếng bíp riêng: câu kế đã báo mẫu trước lấy xong, và một tiếng bíp chen trước nó là một âm thanh thứ hai, khác giọng, cho cùng một tin. Mẫu cuối không có câu kế nên lặng cho tới "Đã lưu khuôn mặt", câu chỉ vào hàng sau khi bảng mẫu đã ghi xong xuống flash, chừng thời gian một lần ghi (1,8–2,3 s); trong lúc ấy khung ngắm đã xanh và màn đã hiện "Đã thêm". Mỗi câu nhắc chỉ nói một lần cho mỗi mẫu. Màn này không có câu nhắc quay nhầm bên (§4.5.5h.2).
 
 **Không nói:** "Giữ nguyên" chỉ kéo dài 300 ms, ngắn hơn chính câu nói; "Lại gần hơn" và "Lùi lại một chút" ở màn quét bật lên với mọi người đi ngang; từ chối, ảnh giả, không nhận ra là cái trượt của người ta; lỗi ở màn `Capture` hiện chữ trước mặt người vận hành. `APP_SOUND_DENIED` và `APP_SOUND_SPOOF` vì thế không ai đẩy, và còn trong bảng để không phá hợp đồng của `app_events.h`. `APP_SOUND_ENROLL` cũng không ai đẩy: khe của nó giữ tiếng bíp để phát thay khi thiếu `thanks`.
 
-**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 189.428 B và bộ tiếng Anh 210.868 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
+**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và các câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 189.428 B và bộ tiếng Anh 210.868 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
 
 **`ok.wav` là tiếng bíp sinh bằng code, không phải bản ghi.** `assets/sounds/gen_beep.py` viết `sounds/beep.wav`: một sin 2 kHz dài 150 ms, hai sườn cosin 5 ms để loa không lách cách lúc bật tắt, đỉnh nửa thang (−6 dBFS). Nửa thang cân hai đầu: `drv_audio` chỉ nhân xuống theo âm lượng nên file nhỏ thì thanh trượt không nâng lên được, còn ở 100 % âm lượng dòng amp vẫn dưới ngân sách rail 1 (§2.5). Đổi cao độ, độ dài hay độ to là sửa hằng số trong script, sinh lại file rồi dựng lại ảnh như trên.
 
-**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `voice/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; mười một câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
+**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `voice/gen_voice.py` đọc bảy câu tiếng Việt và sáu câu tiếng Anh bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; mười hai câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
 
-**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên. Hai bản `hello` ("Xin chào,", "Hello,") chọn theo đúng luật ấy nhưng người nghe lại là Zipformer 30M của §7.8, có "hello" trong vốn từ dù học tiếng Việt; dấu phẩy giữ giọng ngân để tên nối tiếp như cùng một câu (`docs/measurements/voice.md` §6).
+**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên. Hai bản `hello` ("Xin chào,", "Hello,") chọn theo đúng luật ấy nhưng người nghe lại là Zipformer 30M của §7.8, có "hello" trong vốn từ dù học tiếng Việt; dấu phẩy giữ giọng ngân để tên nối tiếp như cùng một câu (`docs/measurements/voice.md` §6). `added` ("Đã thêm,") chỉ có tiếng Việt: Zipformer không nghe ra "Added", nên màn tiếng Anh nói `saved` như cũ (§7 của sổ đo).
 
 Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 0,48–1,36 s, `hello` ngắn nhất. Sinh lại bằng `make fw-voices`, chạy trong image của khối `voice/` (§7.8). Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
 
@@ -8081,7 +8081,7 @@ lưu hết những clip còn vừa 1 MiB, theo thứ tự danh sách của máy 
 
 **Câu nói ghép trong PSRAM, phát trong một lần bật amp.** `q_audio` chở cặp `(app_sound_t,
 employeeId)`. Với `APP_SOUND_OK` mang mã người, khi bộ ngôn ngữ đang nạp có `hello` và flash có clip
-tên, `audio_task` ghép câu trong vùng PSRAM `STORAGE_VOICE_SENTENCE_BYTES` (192 KiB, cấp một lần lúc
+tên, và với `APP_SOUND_SAVED` cũng vậy nhưng câu mở là `added`, `audio_task` ghép câu trong vùng PSRAM `STORAGE_VOICE_SENTENCE_BYTES` (192 KiB, cấp một lần lúc
 lên) và phát cả câu một lần: hai lần phát liền nhau là hai lần bật tắt amp, và khoảng hở giữa chúng
 nghe như máy vấp. Mỗi clip của §6.2.8 có 30 ms lặng đầu và 120 ms đuôi cho chính nó; ghép nguyên hai
 clip thì chỗ nối lặng hơn 200 ms và nghe khựng. Nên `audio_task` cắt "Xin chào" ở 40 ms sau mẫu cuối
@@ -8090,6 +8090,11 @@ còn khoảng 110 ms, như một dấu phẩy khi nói. `hello` đọc là "Xin 
 hạ như cuối câu. Thiếu một trong hai thì phát `thanks` như §6.2.8. Màn tiếng Anh nói "Hello" rồi đọc
 tên bằng giọng Việt. 🔬 Thời gian đọc một clip tên từ LittleFS chưa đo; nó
 xảy ra trên `audio_task`, sau khi cửa đã mở.
+
+**Bàn giấy thấy giọng của từng người.** Thẻ kiosk trên hồ sơ nhân viên hỏi `GET /voices/employees/:employeeId`
+(ADMIN, HR, trong phạm vi người xem) và hiện: đang chờ đọc, đang đọc (worker giữ claim chưa quá hạn), sẵn sàng
+kèm độ dài clip, hay không đọc được kèm lời dặn sửa cách viết tên. `api` nhớ lần cuối worker xin việc; quá 30 s
+thì thẻ báo máy đọc tên đang tắt. Trong lúc chờ hay đang đọc, thẻ tự hỏi lại 4 s một lần.
 
 **Hai thứ bí mật, hai phạm vi.** Worker gửi `VOICE_WORKER_TOKEN`, so bằng băm và so thời gian không
 đổi như `RELEASE_PUBLISH_TOKEN` (§7.7). `api` không có biến ấy thì ba đường của worker trả 403
