@@ -292,8 +292,12 @@ export default function EmployeePage() {
     queryKey: ["voices", "employee", id],
     enabled: writesPeople,
     queryFn: async () => (await api.get<VoiceStanding>(`/voices/employees/${id}`)).data,
-    refetchInterval: (query) =>
-      query.state.data?.state === "QUEUED" || query.state.data?.state === "MAKING" ? VOICE_POLL_MS : false,
+    // A person just put on a kiosk reads NONE until the next ask, so that wait is followed too.
+    refetchInterval: (query) => {
+      const state = query.state.data?.state;
+      const waiting = state === "QUEUED" || state === "MAKING" || (state === "NONE" && (standing.data?.length ?? 0) > 0);
+      return waiting ? VOICE_POLL_MS : false;
+    },
   });
 
   const consents = useQuery({
@@ -371,6 +375,7 @@ export default function EmployeePage() {
       setAssigning(false);
       notify.done(answer.state === "RETAKE" ? t("retakeAsked", { device: name }) : t("assigned", { device: name }));
       void cache.invalidateQueries({ queryKey: ["enrollments", "employee", id] });
+      void cache.invalidateQueries({ queryKey: ["voices", "employee", id] });
     },
     onError: (fell: unknown) => (assigning ? setEnrolFault(faultOf(fell)) : notify.failed(fell)),
   });
@@ -395,6 +400,7 @@ export default function EmployeePage() {
       notify.done(t("consentWithdrawn", { count: done.devices }));
       void cache.invalidateQueries({ queryKey: ["biometric-consents", id] });
       void cache.invalidateQueries({ queryKey: ["enrollments", "employee", id] });
+      void cache.invalidateQueries({ queryKey: ["voices", "employee", id] });
     },
     onError: notify.failed,
   });
@@ -405,6 +411,7 @@ export default function EmployeePage() {
       setWithdrawingFrom(null);
       notify.done(t("kioskWithdrawn", { device: kiosk.name ?? kiosk.id }));
       void cache.invalidateQueries({ queryKey: ["enrollments", "employee", id] });
+      void cache.invalidateQueries({ queryKey: ["voices", "employee", id] });
     },
     onError: notify.failed,
   });
