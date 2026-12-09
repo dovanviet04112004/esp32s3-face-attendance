@@ -65,6 +65,9 @@ services:
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       BACKUP_STALE_HOURS: ${BACKUP_STALE_HOURS:-26}
       RELEASE_DIR: /releases
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       API_PUBLIC_URL: https://${API_DOMAIN}
       RELEASE_PUBLISH_TOKEN: ${RELEASE_PUBLISH_TOKEN:-}
       VOICE_WORKER_TOKEN: ${VOICE_WORKER_TOKEN:-}
@@ -79,6 +82,8 @@ services:
       redis:
         condition: service_healthy
       emqx:
+        condition: service_healthy
+      minio:
         condition: service_healthy
     labels:
       traefik.enable: "true"

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -23,6 +23,7 @@ const { RealtimeListener } = await import("../src/modules/realtime/realtime.list
 const { ModelsService } = await import("../src/modules/models/models.service.js");
 const { MqttService } = await import("../src/modules/mqtt/mqtt.service.js");
 const { otaManifestSchema } = await import("../src/common/generated/ota_manifest.js");
+const { BUCKET, ObjectStore } = await import("../src/common/storage/object-store.js");
 
 const VERSION = "98.0.1";
 const OLDER = "98.0.0";
@@ -232,7 +233,23 @@ describe("releases (e2e)", () => {
     assert.equal(res.body.release.available, true);
     assert.equal("path" in res.body.release, false, "the dashboard was handed a server path");
     const row = await db.release.findUniqueOrThrow({ where: { releaseId } });
-    assert.ok(row.path && existsSync(join(SHELF, row.path)), "the file is not where the row says");
+    assert.ok(row.path && (await app.get(ObjectStore).has(BUCKET.releases, row.path)), "the object is not where the row says");
+  });
+
+  it("copies a file kept in the releases folder into MinIO at boot, and serves it from there", async () => {
+    const row = await db.release.findUniqueOrThrow({ where: { releaseId } });
+    const key = row.path as string;
+    const store = app.get(ObjectStore);
+    const held = await store.get(BUCKET.releases, key);
+    assert.ok(held, "the published image is gone");
+    const parts: Buffer[] = [];
+    for await (const part of held.body) {
+      parts.push(part as Buffer);
+    }
+    writeFileSync(join(SHELF, key), Buffer.concat(parts));
+    await store.remove(BUCKET.releases, [key]);
+    await app.get(ModelsService).onModuleInit();
+    assert.ok(await store.has(BUCKET.releases, key), "the folder's file was not carried into MinIO");
   });
 
   it("tells the publisher which versions are already out, so it can skip the build", async () => {

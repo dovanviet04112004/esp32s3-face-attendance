@@ -202,7 +202,7 @@ export class ReleaseFilesController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const { stream, sizeBytes } = await this.models.image(releaseId, link.device, link.exp, link.sig);
-    // A file gone from the volume answers with a code, not the default handler's sentence.
+    // An object gone from the bucket answers with a code, not the default handler's sentence.
     return new StreamableFile(stream, { type: "application/octet-stream", length: sizeBytes }).setErrorHandler(
       (error, out) => {
         if (out.destroyed) {

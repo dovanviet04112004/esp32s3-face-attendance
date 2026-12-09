@@ -202,7 +202,7 @@ export class ReleaseViewDto {
   rolloutState!: string;
   @ApiProperty({
     example: true,
-    description: "The file is still on the volume, so it can be offered",
+    description: "The image is still in MinIO, so it can be offered",
   })
   available!: boolean;
   @ApiProperty({
@@ -222,7 +222,7 @@ export class ReleaseViewDto {
 }
 
 export class FleetUpdateView {
-  @ApiProperty({ type: ReleaseViewDto, description: "Newest release of this kind still on the volume" })
+  @ApiProperty({ type: ReleaseViewDto, description: "Newest release of this kind still in MinIO" })
   release!: ReleaseViewDto;
   @ApiProperty({
     type: [String],

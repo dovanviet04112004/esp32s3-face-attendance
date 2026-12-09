@@ -33,6 +33,7 @@ import { ReportsModule } from "./modules/reports/reports.module.js";
 import { ShiftsModule } from "./modules/shifts/shifts.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
 import { CacheModule } from "./common/cache/cache.module.js";
+import { StorageModule } from "./common/storage/storage.module.js";
 import { QueueModule } from "./queue/queue.module.js";
 
 @Module({
@@ -62,6 +63,7 @@ import { QueueModule } from "./queue/queue.module.js";
     ModelsModule,
     VoicesModule,
     CacheModule,
+    StorageModule,
     QueueModule,
     RealtimeModule,
     ReportsModule,

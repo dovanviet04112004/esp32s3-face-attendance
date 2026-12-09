@@ -51,6 +51,18 @@ jobs:
           --health-timeout 5s
           --health-retries 10
         ports: ["1883:1883", "18083:18083"]
+      # MinIO publishes no images; Bitnami's archived build serves the S3 calls the suites make.
+      minio:
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+        env:
+          MINIO_ROOT_USER: ci-minio
+          MINIO_ROOT_PASSWORD: ci-only-minio-secret
+        options: >-
+          --health-cmd "curl -sf http://localhost:9000/minio/health/live"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+        ports: ["9000:9000"]
 
     # Throwaway values for a database that lives as long as the job; every
     # name validateEnv requires without a default is here (config/env.schema.ts).
@@ -86,6 +98,9 @@ jobs:
       MAIL_HOST: 127.0.0.1
       MAIL_PORT: "2525"
       MAIL_FROM: no-reply@example.com
+      MINIO_URL: http://localhost:9000
+      MINIO_ACCESS_KEY: ci-minio
+      MINIO_SECRET_KEY: ci-only-minio-secret
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

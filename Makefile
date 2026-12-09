@@ -38,6 +38,7 @@ E2E_PG_PORT ?= 45462
 E2E_REDIS_PORT ?= 46392
 E2E_MQTT_PORT ?= 41892
 E2E_EMQX_PORT ?= 48092
+E2E_MINIO_PORT ?= 49092
 PORT_FLAG := $(if $(PORT),-p $(PORT))
 # Each firmware profile builds in its own folder from its own sdkconfig (KEHOACH 4.5.9).
 PROFILE ?= dev
@@ -153,11 +154,13 @@ be-e2e: ## Backend e2e as CI runs it: throwaway stack, clean clone plus the work
 	@mkdir -p "$(dir $(E2E_DIR))"
 	@set -euo pipefail; exec 9>"$(E2E_DIR).lock"; flock 9; \
 	d="$(DOCKER)"; clone="$(E2E_DIR)"; repo="$(CURDIR)"; \
-	stop() { "$$d" rm -fv ci-e2e-pg ci-e2e-redis ci-e2e-emqx >/dev/null 2>&1 || true; }; trap stop EXIT; stop; \
+	stop() { "$$d" rm -fv ci-e2e-pg ci-e2e-redis ci-e2e-emqx ci-e2e-minio >/dev/null 2>&1 || true; }; trap stop EXIT; stop; \
 	"$$d" run -d --rm --name ci-e2e-pg -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=attendance_ci \
 	  -p $(E2E_PG_PORT):5432 postgres:16-alpine >/dev/null; \
 	"$$d" run -d --rm --name ci-e2e-redis -p $(E2E_REDIS_PORT):6379 redis:7-alpine >/dev/null; \
 	"$$d" run -d --rm --name ci-e2e-emqx -p $(E2E_MQTT_PORT):1883 -p $(E2E_EMQX_PORT):18083 emqx/emqx:6.3.1 >/dev/null; \
+	"$$d" run -d --rm --name ci-e2e-minio -p $(E2E_MINIO_PORT):9000 -e MINIO_ROOT_USER=ci-minio -e MINIO_ROOT_PASSWORD=ci-only-minio-secret \
+	  bitnamilegacy/minio:2025.7.23-debian-12-r5 >/dev/null; \
 	rm -rf "$$clone"; git clone -q --no-hardlinks "$$repo" "$$clone"; \
 	git diff HEAD | (cd "$$clone" && git apply --allow-empty); \
 	git ls-files --others --exclude-standard -- backend contracts | while read -r f; do \
@@ -170,6 +173,7 @@ be-e2e: ## Backend e2e as CI runs it: throwaway stack, clean clone plus the work
 	  CORS_ORIGIN=http://localhost:3001 APP_PUBLIC_URL=http://localhost:3001 \
 	  MQTT_URL=mqtt://localhost:$(E2E_MQTT_PORT) MQTT_USERNAME=ci MQTT_PASSWORD=ci \
 	  EMQX_API_URL=http://localhost:$(E2E_EMQX_PORT)/api/v5 EMQX_API_PASSWORD=public \
+	  MINIO_URL=http://localhost:$(E2E_MINIO_PORT) MINIO_ACCESS_KEY=ci-minio MINIO_SECRET_KEY=ci-only-minio-secret \
 	  LOGIN_ATTEMPTS_PER_MINUTE=100000 API_REQUESTS_PER_MINUTE=100000 HEAVY_REQUESTS_PER_MINUTE=100000 \
 	  SEARCH_REQUESTS_PER_MINUTE=100000 DEVICE_REGISTER_ATTEMPTS_PER_MINUTE=100000 FORGOT_ATTEMPTS_PER_HOUR=100000 \
 	  LOGIN_IP_MISSES=100000 LOGIN_LOCK_AFTER=100 MAIL_HOST=127.0.0.1 MAIL_PORT=2525 MAIL_FROM=no-reply@example.com; \

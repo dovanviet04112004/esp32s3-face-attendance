@@ -1,6 +1,5 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { createReadStream, createWriteStream, type ReadStream } from "node:fs";
-import { mkdir, rename, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
@@ -20,6 +19,7 @@ import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import type { Device, DeviceEvent, Release } from "@prisma/client";
 
 import type { OtaManifest } from "../../common/generated/ota_manifest.js";
+import { BUCKET, ObjectStore } from "../../common/storage/object-store.js";
 import type { Env } from "../../config/env.schema.js";
 import { isPrismaCode, PrismaService, UNIQUE_VIOLATION } from "../../database/prisma.service.js";
 import { AUDIT_ACTIONS, AUDIT_SUBJECTS } from "../audit/audit-actions.js";
@@ -240,6 +240,8 @@ function route(device: Runs & Pick<Device, "fwOnTrial">, releases: Release[], as
   throw new ConflictException("RELEASE_UNREACHABLE");
 }
 
+const OCTETS = "application/octet-stream";
+
 @Injectable()
 export class ModelsService implements OnModuleInit {
   private readonly log = new Logger(ModelsService.name);
@@ -254,6 +256,7 @@ export class ModelsService implements OnModuleInit {
     private readonly config: ConfigService<Env, true>,
     private readonly feed: RealtimeGateway,
     private readonly bus: EventEmitter2,
+    private readonly store: ObjectStore,
   ) {
     this.dir = resolve(this.config.get("RELEASE_DIR", { infer: true }));
     this.linkKey = createHmac("sha256", this.config.get("JWT_DEVICE_SECRET", { infer: true }))
@@ -262,11 +265,31 @@ export class ModelsService implements OnModuleInit {
     this.busyMs = this.config.get("OTA_BUSY_MINUTES", { infer: true }) * kMinuteMs;
   }
 
-  // A volume that cannot be written only stops publishing, so it is logged rather than fatal.
+  // A release published ahead of MinIO lives in RELEASE_DIR until this copies it (KEHOACH 4.8).
   async onModuleInit(): Promise<void> {
-    await mkdir(this.dir, { recursive: true }).catch((error: Error) =>
-      this.log.error(`releases cannot be stored in ${this.dir}: ${error.message}`),
-    );
+    const held = await this.db.release.findMany({ where: { path: { not: null } }, select: { path: true } });
+    for (const { path } of held) {
+      const key = path as string;
+      const copied = await this.carryOver(key).catch((error: Error) => {
+        this.log.error(`release file ${key} not copied into MinIO: ${error.message}`);
+        return false;
+      });
+      if (copied) {
+        this.log.log(`release file ${key} copied into MinIO`);
+      }
+    }
+  }
+
+  private async carryOver(key: string): Promise<boolean> {
+    if (await this.store.has(BUCKET.releases, key)) {
+      return false;
+    }
+    const file = await readFile(`${this.dir}/${key}`).catch(() => null);
+    if (file === null) {
+      return false;
+    }
+    await this.store.put(BUCKET.releases, key, file, OCTETS);
+    return true;
   }
 
   async list(): Promise<ReleaseView[]> {
@@ -376,7 +399,7 @@ export class ModelsService implements OnModuleInit {
     }
     const releaseId = randomUUID();
     const file = `${releaseId}.bin`;
-    const { sha256, sizeBytes, head } = await this.store(body, `${this.dir}/${file}.part`);
+    const { bytes, sha256, sizeBytes, head } = await this.take(body);
     let release: Release;
     const embeddingVersion = facts.target === "MODELS" ? embeddingOf(head) : null;
     // Only a failure ahead of the row removes the file; once the row names it, the file stays.
@@ -387,7 +410,7 @@ export class ModelsService implements OnModuleInit {
       if (facts.target === "MODELS" && embeddingVersion === null) {
         throw new BadRequestException("RELEASE_NOT_MODELS_IMAGE");
       }
-      await rename(`${this.dir}/${file}.part`, `${this.dir}/${file}`);
+      await this.store.put(BUCKET.releases, file, bytes, OCTETS);
       release = await this.db.release.create({
         data: {
           releaseId,
@@ -402,8 +425,9 @@ export class ModelsService implements OnModuleInit {
         },
       });
     } catch (error) {
-      await rm(`${this.dir}/${file}.part`, { force: true });
-      await rm(`${this.dir}/${file}`, { force: true });
+      await this.store.remove(BUCKET.releases, [file]).catch((gone: Error) =>
+        this.log.error(`${file} left in MinIO: ${gone.message}`),
+      );
       if (isPrismaCode(error, UNIQUE_VIOLATION)) {
         const raced = await this.db.release.findUniqueOrThrow({
           where: { target_version: { target: facts.target, version: facts.version } },
@@ -429,7 +453,7 @@ export class ModelsService implements OnModuleInit {
   }
 
   /** The file a signed link names, for a kiosk still in the fleet (KEHOACH 7.7). */
-  async image(releaseId: string, deviceId: string, expiresS: number, sig: string): Promise<{ stream: ReadStream; sizeBytes: number }> {
+  async image(releaseId: string, deviceId: string, expiresS: number, sig: string): Promise<{ stream: Readable; sizeBytes: number }> {
     const want = Buffer.from(this.signature(releaseId, deviceId, expiresS), "hex");
     const given = Buffer.from(/^[0-9a-f]{64}$/.test(sig) ? sig : "", "hex");
     if (given.length !== want.length || !timingSafeEqual(given, want) || expiresS * 1000 < Date.now()) {
@@ -443,7 +467,11 @@ export class ModelsService implements OnModuleInit {
     if (!release?.path) {
       throw new GoneException("RELEASE_GONE");
     }
-    return { stream: createReadStream(`${this.dir}/${release.path}`), sizeBytes: release.sizeBytes };
+    const held = await this.store.get(BUCKET.releases, release.path);
+    if (!held) {
+      throw new GoneException("RELEASE_GONE");
+    }
+    return { stream: held.body, sizeBytes: release.sizeBytes };
   }
 
   /**
@@ -903,46 +931,31 @@ export class ModelsService implements OnModuleInit {
     return createHmac("sha256", this.linkKey).update(`${releaseId}.${deviceId}.${expiresS}`).digest("hex");
   }
 
-  private async store(body: Readable, part: string): Promise<{ sha256: string; sizeBytes: number; head: Buffer }> {
+  private async take(body: Readable): Promise<{ bytes: Buffer; sha256: string; sizeBytes: number; head: Buffer }> {
     const ceiling = this.config.get("OTA_MAX_BYTES", { infer: true });
     const digest = createHash("sha256");
-    const out = createWriteStream(part, { flags: "w" });
-    const head: Buffer[] = [];
+    const kept: Buffer[] = [];
     let sizeBytes = 0;
-    try {
-      // Read past the ceiling rather than throw mid-body, which cuts the socket ahead of the answer.
-      for await (const chunk of body as AsyncIterable<Buffer>) {
-        sizeBytes += chunk.byteLength;
-        if (sizeBytes > ceiling * 2) {
-          break;
-        }
-        if (sizeBytes > ceiling) {
-          continue;
-        }
-        if (sizeBytes - chunk.byteLength < HEAD_BYTES) {
-          head.push(chunk);
-        }
-        digest.update(chunk);
-        if (!out.write(chunk)) {
-          await new Promise((drained) => out.once("drain", drained));
-        }
+    // Read past the ceiling rather than throw mid-body, which cuts the socket ahead of the answer.
+    for await (const chunk of body as AsyncIterable<Buffer>) {
+      sizeBytes += chunk.byteLength;
+      if (sizeBytes > ceiling * 2) {
+        break;
       }
-      out.end();
-      await finished(out);
-    } catch (error) {
-      out.destroy();
-      await rm(part, { force: true });
-      throw error;
+      if (sizeBytes > ceiling) {
+        continue;
+      }
+      digest.update(chunk);
+      kept.push(chunk);
     }
     if (sizeBytes > ceiling) {
-      await rm(part, { force: true });
       throw new BadRequestException("RELEASE_TOO_BIG");
     }
     if (sizeBytes === 0) {
-      await rm(part, { force: true });
       throw new BadRequestException("RELEASE_EMPTY");
     }
-    return { sha256: digest.digest("hex"), sizeBytes, head: Buffer.concat(head).subarray(0, HEAD_BYTES) };
+    const bytes = Buffer.concat(kept);
+    return { bytes, sha256: digest.digest("hex"), sizeBytes, head: bytes.subarray(0, HEAD_BYTES) };
   }
 
   private checkAppImage(head: Buffer, version: string): void {
@@ -968,7 +981,7 @@ export class ModelsService implements OnModuleInit {
       skip: KEEP_FILES,
     });
     for (const release of older) {
-      await rm(`${this.dir}/${release.path}`, { force: true });
+      await this.store.remove(BUCKET.releases, [release.path as string]);
       await this.db.release.update({ where: { releaseId: release.releaseId }, data: { path: null } });
       this.log.log(`pruned the file of ${release.target} ${release.version}`);
     }

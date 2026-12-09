@@ -21,6 +21,9 @@ const BASE: NodeJS.ProcessEnv = {
   MQTT_USERNAME: "api",
   MQTT_PASSWORD: "api",
   MFA_KEY: Buffer.alloc(32, 1).toString("base64"),
+  MINIO_URL: "http://localhost:9000",
+  MINIO_ACCESS_KEY: "kiosk",
+  MINIO_SECRET_KEY: "f".repeat(16),
 };
 
 const BROKER_API: NodeJS.ProcessEnv = {
@@ -29,6 +32,14 @@ const BROKER_API: NodeJS.ProcessEnv = {
 };
 
 describe("environment (e2e)", () => {
+  it("refuses to boot without the MinIO that holds release images and name clips", () => {
+    for (const name of ["MINIO_URL", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY"]) {
+      const short = { ...BASE };
+      delete short[name];
+      assert.throws(() => validateEnv(short), new RegExp(name));
+    }
+  });
+
   it("gives the register door room for two kiosks polling behind one address at the pace they are given", () => {
     const env = validateEnv(BASE);
     assert.ok(env.DEVICE_REGISTER_ATTEMPTS_PER_MINUTE >= 2 * Math.ceil(60 / env.DEVICE_POLL_INTERVAL_S));
