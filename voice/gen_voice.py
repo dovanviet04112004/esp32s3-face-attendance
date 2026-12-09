@@ -33,6 +33,7 @@ PHRASES = {
     "turn_right": {"vi": "Quay nhẹ sang phải.", "en": "Turn slightly to the right."},
     "saved": {"vi": "Đã lưu khuôn mặt.", "en": "Your face has been saved."},
     "hello": {"vi": "Xin chào,", "en": "Hello,"},
+    "added": {"vi": "Đã thêm,"},  # Zipformer cannot hear an English take
 }
 # Seconds and seed of each kept take: heard word for word, near the reference voice (KEHOACH 6.2.8).
 TAKES = {
@@ -48,6 +49,7 @@ TAKES = {
     ("saved", "en"): (1.30, 2),
     ("hello", "vi"): (0.55, 0),
     ("hello", "en"): (0.55, 0),
+    ("added", "vi"): (0.65, 2),
 }
 
 

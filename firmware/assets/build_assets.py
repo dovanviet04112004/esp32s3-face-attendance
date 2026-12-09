@@ -17,10 +17,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LANGUAGES = ("vi", "en")
-VOICE = ("thanks", "look_ahead", "turn_left", "turn_right", "saved", "hello")
+VOICE = ("thanks", "look_ahead", "turn_left", "turn_right", "saved", "hello", "added")
+VOICE_LANGUAGES = {"added": ("vi",)}  # no English take was heard right (KEHOACH 6.2.8)
 # device path <- source file, relative to this directory
 STAGE = {"snd/ok.wav": "sounds/beep.wav"} | {
-    f"snd/{lang}/{name}.wav": f"sounds/{lang}/{name}.wav" for lang in LANGUAGES for name in VOICE
+    f"snd/{lang}/{name}.wav": f"sounds/{lang}/{name}.wav"
+    for lang in LANGUAGES
+    for name in VOICE
+    if lang in VOICE_LANGUAGES.get(name, LANGUAGES)
 }
 STORAGE_FORMAT = HERE.parent / "components" / "sys_storage" / "include" / "storage_format.h"
 WAVE_FORMAT_PCM = 1
