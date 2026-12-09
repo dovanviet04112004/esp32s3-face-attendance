@@ -23,6 +23,7 @@ bao lâu, và bộ nghe lại có nghe ra đúng tên không.
 - [6. `hello` có dấu phẩy và chỗ nối ngắn lại, 09/12](#6-hello-có-dấu-phẩy-và-chỗ-nối-ngắn-lại-0912)
   - [6.1 Cách đo](#61-cách-đo)
   - [6.2 Kết quả](#62-kết-quả)
+  - [6.3 Nghe trên kiosk](#63-nghe-trên-kiosk)
 
 ## 1. Clip tên đầu tiên, 09/12
 
@@ -166,3 +167,10 @@ commit: `vi/hello.wav` 0,50 s, 16.044 B, Zipformer nghe ra "xin chào", giống 
 chiếm 189.428 B và bộ tiếng Anh 210.868 B. Firmware cắt `hello` ở 40 ms sau mẫu cuối còn trên −40 dB
 so với đỉnh, cắt tên ở 10 ms trước mẫu đầu như thế, và nối bằng 60 ms lặng. Chủ repo nghe lại trên
 kiosk 🔬.
+
+### 6.3 Nghe trên kiosk
+
+Chủ repo nghe câu ghép hơi rè, trong khi "Xin cảm ơn" và câu nhắc lúc thêm người thì không. Ba clip tên đo sạch
+như câu nhắc (độ tuần hoàn 0,86–0,88, phần khàn 2–10 %, không mẫu nào chạm đỉnh), nên không do TTS. Với bản
+prod mang lượt đồng bộ ở ưu tiên của IDLE (§5), chủ repo nghe hết rè. Nguyên nhân chưa đo được: log chấm công
+lúc rè không bắt được, và không có dòng `ring ran dry` nào trong lượt bắt log sau.
