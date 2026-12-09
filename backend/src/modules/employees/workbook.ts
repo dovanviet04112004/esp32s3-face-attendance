@@ -1,5 +1,5 @@
 import { Readable, PassThrough } from "node:stream";
-import { crc32, inflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 import { BadRequestException, HttpException, PayloadTooLargeException } from "@nestjs/common";
 import ExcelJS from "exceljs";
@@ -209,32 +209,33 @@ function asciiOf(xml: Buffer): Buffer {
   return Buffer.from(text.replace(/[^\x00-\x7f]/gu, (one) => `&#${one.codePointAt(0)};`), "utf8");
 }
 
-function storedEntry(name: Buffer, body: Buffer, offset: number): { local: Buffer; central: Buffer } {
-  const sum = crc32(body);
+// Deflated, not stored: unzipper 0.12 loses every entry after a stored styles.xml.
+function packedEntry(name: Buffer, raw: Buffer, body: Buffer, offset: number): { local: Buffer; central: Buffer } {
+  const sum = crc32(raw);
   const local = Buffer.alloc(kLocalFixed);
   local.writeUInt32LE(kLocalEntry, 0);
   local.writeUInt16LE(kZipVersion, 4);
   local.writeUInt16LE(kFlagUtf8Name, 6);
-  local.writeUInt16LE(kStored, 8);
+  local.writeUInt16LE(kDeflated, 8);
   local.writeUInt32LE(sum, 14);
   local.writeUInt32LE(body.length, 18);
-  local.writeUInt32LE(body.length, 22);
+  local.writeUInt32LE(raw.length, 22);
   local.writeUInt16LE(name.length, 26);
   const central = Buffer.alloc(kDirectoryFixed);
   central.writeUInt32LE(kDirectoryEntry, 0);
   central.writeUInt16LE(kZipVersion, 4);
   central.writeUInt16LE(kZipVersion, 6);
   central.writeUInt16LE(kFlagUtf8Name, 8);
-  central.writeUInt16LE(kStored, 10);
+  central.writeUInt16LE(kDeflated, 10);
   central.writeUInt32LE(sum, 16);
   central.writeUInt32LE(body.length, 20);
-  central.writeUInt32LE(body.length, 24);
+  central.writeUInt32LE(raw.length, 24);
   central.writeUInt16LE(name.length, 28);
   central.writeUInt32LE(offset, 42);
   return { local, central };
 }
 
-/** The parts the stream reader reads, as ASCII and uncompressed, shared strings ahead of the sheets. */
+/** The parts the stream reader reads, as ASCII, shared strings ahead of the sheets. */
 function repack(parts: readonly XlsxPart[]): Buffer {
   const byName = new Map(parts.map((one) => [one.name, one.body]));
   byName.set("xl/sharedStrings.xml", byName.get("xl/sharedStrings.xml") ?? EMPTY_STRINGS);
@@ -244,9 +245,10 @@ function repack(parts: readonly XlsxPart[]): Buffer {
   const centrals: Buffer[] = [];
   let offset = 0;
   for (const name of order) {
-    const body = asciiOf(byName.get(name) as Buffer);
+    const raw = asciiOf(byName.get(name) as Buffer);
+    const body = deflateRawSync(raw, { level: 1 });
     const label = Buffer.from(name, "utf8");
-    const entry = storedEntry(label, body, offset);
+    const entry = packedEntry(label, raw, body, offset);
     locals.push(entry.local, label, body);
     centrals.push(entry.central, label);
     offset += kLocalFixed + label.length + body.length;
