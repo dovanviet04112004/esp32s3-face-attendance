@@ -2136,7 +2136,11 @@ static void sync_voices(const app_wiring_t *wiring, voice_pass_t *pass, int64_t 
     xEventGroupClearBits(wiring->flags, APP_EG_SYNC_VOICES);
     pass->owed = false;
     pass->last_ms = now_ms;
+    // At its own priority a TLS handshake's software ECC starves IDLE0 past the watchdog (KEHOACH 7.8).
+    const UBaseType_t own = uxTaskPriorityGet(NULL);
+    vTaskPrioritySet(NULL, tskIDLE_PRIORITY);
     const esp_err_t synced = svc_voice_sync();
+    vTaskPrioritySet(NULL, own);
     if (synced != ESP_OK) {
         ESP_LOGW(TAG, "voice sync: %s", esp_err_to_name(synced));
     }
