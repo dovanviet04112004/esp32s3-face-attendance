@@ -56,6 +56,7 @@
   - [7.5 Vòng đời nhân viên — server giữ danh tính, máy giữ khuôn mặt](#75-vòng-đời-nhân-viên--server-giữ-danh-tính-máy-giữ-khuôn-mặt)
   - [7.6 Đổi Wi-Fi trên màn hình, không qua dây](#76-đổi-wi-fi-trên-màn-hình-không-qua-dây)
   - [7.7 Phát hành và cập nhật — máy đưa bản lên, người chỉ bấm](#77-phát-hành-và-cập-nhật--máy-đưa-bản-lên-người-chỉ-bấm)
+  - [7.8 Giọng đọc tên — máy có GPU sinh, máy chủ giữ, kiosk tải về](#78-giọng-đọc-tên--máy-có-gpu-sinh-máy-chủ-giữ-kiosk-tải-về)
 - [8. Thứ tự thực hiện](#8-thứ-tự-thực-hiện)
 - [9. Quản trị nhân sự — từ bảng chấm công thành hệ HR](#9-quản-trị-nhân-sự--từ-bảng-chấm-công-thành-hệ-hr)
   - [9.1 Ranh giới: cái gì thuộc phần này, cái gì không](#91-ranh-giới-cái-gì-thuộc-phần-này-cái-gì-không)
@@ -2721,6 +2722,7 @@ esp32s3-face-attendance/
     ├── adr/{0001-yunet-thay-ulfg.md, 0002-bo-knowledge-distillation.md, 0003-distill-chong-gia-tu-trong-so-nhap.md, 0004-v1se-thay-student-chong-gia.md, 0005-espdl-thay-tflm.md, 0006-hang-luong-tu-espdl.md}
     ├── measurements/{arena.md, latency.md, power.md, parity.md, ram.md}  # số 🔬 đo được trên board
     │                 runtime_compare.md   # sinh bằng make runtime-report (§3 lớp 5), không sửa tay
+    │                 ├ voice.md                                  # clip tên: cỡ, thời gian sinh, PhoWhisper nghe lại — §7.8
     │                 ├ notifications.md                          # số dòng trước và sau đổi lược đồ, thời gian
     │                 │                                           #   chốt kỳ, đối soát — §9.21.4
     │                 └ {antispoof,detection,recognition,rppg}/   # số theo nhánh; rppg: vì sao không dùng (§3)
@@ -3438,18 +3440,21 @@ firmware/
 │   ├── net_wifi/          [C]    L3
 │   ├── net_mqtt/          [C]    L3
 │   ├── net_ota/           [C]    L3
-│   ├── net_provision/     [C]    L3  # xin vé, hỏi lại vé qua HTTPS; chạy trên ota_task (§7.3, §5.2)
+│   ├── net_provision/     [C]    L3  # xin vé, hỏi lại vé qua HTTPS, GET bằng vé cho svc_voice; chạy trên ota_task (§7.3, §5.2)
 │   ├── svc_door/          [C++]  L4  # IDoor + ServoDoor bọc drv_servo, FakeDoor cho test
 │   ├── svc_vision/        [C++]  L4  # detect mỗi khung, chuỗi spoof → recog khi mặt ổn định (§4.5.5d)
 │   ├── svc_attendance/    [C++]  L5  # state machine, chống trùng, ghi log
 │   ├── svc_sync/          [C++]  L5  # hàng đợi offline → MQTT
+│   ├── svc_voice/         [C]    L5  # đồng bộ clip tên với máy chủ: so danh sách, tải, kiểm sha256, xoá (§7.8)
 │   └── ui_kiosk/          [C++]  L6  # 9 màn hình vẽ thẳng lên panel (§4.5.5h)
 │
 ├── third_party/
 ├── assets/                           # ✅ commit — NGUỒN của partition `assets`
 │   ├── fonts/{gen_font.py, kiosk_ui_{15,20,24,28}.{c,h}}  # 4bpp khử răng cưa, sinh từ MiSans Latin
 │   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp thay "Xin cảm ơn" khi thiếu câu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
-│   ├── sounds/gen_voice.py           # năm câu nói đọc bằng TTS, hai thứ tiếng, một giọng (§6.2.8)
+│   ├── sounds/gen_voice.py           # sáu câu nói đọc bằng TTS, hai thứ tiếng, một giọng (§6.2.8)
+│   ├── sounds/name_worker.py         # worker đọc tên cho máy chủ: xin việc, sinh, nghe lại, nộp (§7.8)
+│   ├── sounds/.env.example           # VOICE_API_URL, VOICE_WORKER_TOKEN của worker; .env thật ❌ gitignore
 │   ├── sounds/{vi,en}/{thanks,look_ahead,turn_left,turn_right,saved}.wav  # thành snd/{vi,en}/ qua STAGE
 │   └── build_assets.py               # → build/assets.bin (image SPIFFS)
 │
@@ -3525,6 +3530,7 @@ Quy tắc header:
 | L4 | `svc_vision` | C++ | `common`, `ai_engine`, `svc_facedb`, `drv_camera` |
 | L5 | `svc_attendance` | C++ | `common`, `svc_vision`, `svc_door`, `sys_storage`, `sys_time` |
 | L5 | `svc_sync` | C++ | `common`, `sys_storage`, `net_mqtt`, `sys_time` (mốc boot để đặt lại bản ghi chưa có giờ) |
+| L5 | `svc_voice` | C | `common`, `sys_storage`, `net_provision` (tải danh sách và clip bằng vé của máy, §7.8) |
 | L6 | `ui_kiosk` | C++ | `common`, `bsp_board`, `drv_lcd`, `sys_storage` |
 | L7 | `main` | C | tất cả |
 
@@ -5014,6 +5020,7 @@ backend/
     │   │                             #   password-policy.ts · common-passwords.generated.ts: mật
     │   │                             #   khẩu mới phải mới, không phổ biến, không chứa chính người ấy (§9.4)
     │   ├── users/    ├── devices/    ├── enrollment/
+    │   ├── voices/                   # ★ §7.8 — clip tên: hàng việc suy từ dữ liệu, worker xin và nộp, kiosk tải
     │   ├── employees/                # import.ts đọc dòng và lập việc của từng dòng · workbook.ts đọc và ghi .xlsx (§9.20)
     │   │                             #   bulk.service.ts: thao tác trên một nhóm người đã chọn
     │   ├── attendance/ ├── shifts/   ├── reports/   ├── models/
@@ -5330,7 +5337,8 @@ LittleFS mỗi lần gọi, nên gọi 4 lần mỗi giây là đọc flash 4 l�
 luôn có cùng câu trả lời.
 
 **Lệnh nào chạy được là lệnh có sẵn API đã kiểm.** `OPEN_DOOR` (`svc_door_open`),
-`REBOOT` (`esp_restart`), `SYNC_TIME` (`sys_time_sync_start`) và `DIAGNOSTICS` — cái cuối phát
+`REBOOT` (`esp_restart`), `SYNC_TIME` (`sys_time_sync_start`), `SYNC_VOICES` (giương bit `SYNC_VOICES`
+cho `ota_task`, §7.8) và `DIAGNOSTICS` — cái cuối phát
 ngay một `heartbeat` thay vì đẻ định dạng mới, vì heartbeat **đã là** ảnh chụp sức khoẻ của máy.
 `ROTATE_TOKEN` giương bit `RENEW_TICKET` để `ota_task` đổi vé ngay, không chờ tới mốc 7 ngày
 (§7.3 bước 5). Hai lệnh còn lại trả `COMMAND_REJECTED` kèm tên việc sẽ mở chúng: `RELOAD_FACEDB`
@@ -5989,7 +5997,7 @@ nhớ tới. Bảng dưới là nơi duy nhất được phép khai từng loạ
 | Loại hằng số | Nguồn duy nhất | Cách phần còn lại lấy về |
 |---|---|---|
 | Chân GPIO | `firmware/components/bsp_board/include/app_config.h` + §2 | `#include "app_config.h"` |
-| Kích thước, offset bản ghi trên flash | `sys_storage/include/storage_format.h` + §6.2 | include, có `static_assert`; riêng offset nhánh `recog` của header `MDLS` có bản thứ hai ở `models.service.ts` (§7.7) |
+| Kích thước, offset bản ghi trên flash | `sys_storage/include/storage_format.h` + §6.2 | include, có `static_assert`; riêng offset nhánh `recog` của header `MDLS` có bản thứ hai ở `models.service.ts` (§7.7), và trần một clip `STORAGE_SOUND_CAP_BYTES` có bản thứ hai ở `voices.service.ts` (§7.8) |
 | Trường payload MQTT | `contracts/schema/*.json` | sinh code, §4.2 |
 | Tên topic, QoS, retained | `contracts/mqtt_topics.yaml` | đọc file, không gõ chuỗi topic |
 | File model đang deploy, sha256 | `contracts/models.lock.json` | đọc file |
@@ -6056,13 +6064,13 @@ và ở `metrics.json` của từng run, không viết thẳng vào code.
 |---|---|---|---|---|---|---|
 | `cam_task` | `drv_camera` | 0 | 7 | 4 KB | mỗi frame (~15 fps); màn phủ kín: thêm mỗi lần overlay đổi | `esp_camera_fb_get()` → vẽ preview kèm overlay của `ui_kiosk` → đẩy con trỏ vào `q_frame_ai` (overwrite). Màn phủ kín: chờ overlay mới tối đa một chu kỳ khung trước khi lấy khung (§4.5.5h) |
 | `tof_task` | `drv_tof` | 0 | 6 | 3 KB | ngắt GPIO3 / poll 100 ms | Đọc khoảng cách → phát `EVT_PRESENCE_ON/OFF`, đánh thức hệ thống |
-| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và năm câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: mở cửa hay giữ mẫu xong không phải đọc file. Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
+| `audio_task` | `drv_audio` | 0 | 6 | 4 KB | chờ `q_audio` | Nạp `snd/ok.wav` và sáu câu của ngôn ngữ đang chọn từ partition `assets` vào một vùng PSRAM cấp **một lần lúc lên**, rồi phát theo `app_sound_t`: giữ mẫu xong không phải đọc file. Lượt mở cửa của người có clip tên thì đọc clip ấy từ LittleFS và ghép "Xin chào" với tên trong vùng câu nói (§7.8). Đổi ngôn ngữ thì nạp lại vào chính vùng ấy trước lần phát kế (§6.2.8). Không có clip phát được, hay phát hỏng, thì báo `AUDIO_FAULT` |
 | `touch_task` | `drv_touch` | 0 | 5 | 3 KB | ngắt INT GPIO14; poll 20 ms chỉ khi đang có ngón tay, bằng nhịp `ui_task`, để thanh trượt nhận đủ từng điểm (§4.5.5h) | Đọc GT911 → ô `s_touch` của `ui_kiosk` (§5.3). Không ai chạm thì không có giao dịch I2C nào ngoài một lượt đọc an toàn mỗi giây, phòng ngắt lỡ |
 | **`ai_task`** | `svc_vision` | **1** | 5 | 8 KB | chờ `q_frame_ai` | mỗi khung một `svc_vision_step()`: detect, và khi mặt đã ổn định thì spoof → recog → tra bảng ngay trong bước đó (§4.5.5d); kết quả khác `NONE` → `q_result`; `esp_task_wdt_reset()` sau mỗi step (§5.1). Máy nghỉ, màn Cập nhật hay một màn phủ kín đang mở thì model nghỉ, khung trả thẳng về pool (§5.4) |
 | `ui_task` | `ui_kiosk` | 0 | 4 | 4 KB | tick 20 ms | Chạy `ScreenManager`, dựng ảnh overlay cho `cam_task`, đọc điểm chạm ở `s_touch`, đọc `eg_system`, đẩy `q_audio` mỗi khi giữ được một mẫu ghi danh mà không chờ. **Không cầm panel**: `cam_task` vẽ mọi màn, kể cả màn phủ kín (§4.5.5h) |
 | `attend_task` | `svc_attendance` | 0 | 4 | 4 KB | chờ `q_result` | State machine, chống trùng, ghi LittleFS, mở cửa, đẩy `q_audio` + `q_uplink` |
 | `mqtt_task` | `net_mqtt` | 0 | 3 | 6 KB **ở PSRAM** | esp-mqtt tự tạo | pub/sub, TLS |
-| `ota_task` | `net_ota`, `net_provision` | 0 | 3 | 8 KB | lệnh `down/ota`; bit `NEED_TICKET`; bit `BROKER_REFUSED`; bit `RENEW_TICKET`; mốc đổi vé | **Giữ phiên HTTPS duy nhất của máy**: tải firmware / models, verify sha256, ghi partition; xin vé khi chưa có, đổi vé khi sắp hết hạn, và hỏi lại vé khi broker từ chối (§7.3). Cắt broker trước mỗi phiên |
+| `ota_task` | `net_ota`, `net_provision`, `svc_voice` | 0 | 3 | 8 KB | lệnh `down/ota`; bit `NEED_TICKET`; bit `BROKER_REFUSED`; bit `RENEW_TICKET`; bit `SYNC_VOICES`; mốc đổi vé | **Giữ phiên HTTPS duy nhất của máy**: tải firmware / models, verify sha256, ghi partition; xin vé khi chưa có, đổi vé khi sắp hết hạn, và hỏi lại vé khi broker từ chối (§7.3); đồng bộ clip tên khi bit `SYNC_VOICES` lên hay tới mốc giờ (§7.8). Cắt broker trước mỗi phiên tải firmware hay models |
 | `sync_task` | `svc_sync` | 0 | 2 | 5 KB | 5 s hoặc khi `q_uplink` có dữ liệu | Đẩy bản ghi offline lên MQTT, chờ ack, đẩy con trỏ; **phát `up/heartbeat` mỗi `GEN_TOPIC_HEARTBEAT_INTERVAL_S`**; áp lệnh của `q_cmd` và `q_roster`, phát sự kiện của `q_event` |
 | `net_task` | `net_wifi` | 0 | 3 | 4 KB | một nhịp lúc boot | Chờ link rồi giương `WIFI_OK`, để `app_main` không bị giữ chỉ để biết là không có sóng. Chờ **tới khi có**, không bỏ cuộc sau 30 s: máy mới lắp nhận Wi-Fi từ người lắp gõ trên màn, thường sau lúc boot rất lâu, và bỏ cuộc thì nó không đăng ký cho tới lần khởi động sau. Có vé thì nối broker, chưa có thì giương `NEED_TICKET` cho `ota_task`; rồi mở SNTP. Xong thì tự xoá |
 | `console` | `main/app_console` | tự do | 2 | 8 KB | lúc boot, khi `CONFIG_APP_CONSOLE` bật | REPL trên USB: `nvs get/set/del` (§6.2.1) và `heap`. Có ở `dev` và `bench`, kể cả bản `fleet` dựng từ `bench`; `prod` tắt |
@@ -6127,7 +6135,7 @@ Overlay vì thế không tốn thêm một byte nào trên SPI và không tốn 
 | `q_result` | Queue, depth 4, `svc_vision_result_t` | 4 × 156 B | `ai_task` | `attend_task` | Tách hẳn tính toán khỏi nghiệp vụ |
 | `s_touch` | **`std::atomic<int32_t>`** trong `ui_kiosk`, không phải queue | 4 B | `touch_task` | `ui_task` | Điểm chạm là **mức, không phải chuỗi sự kiện**: `ui_task` chỉ cần biết ngón tay *đang* ở đâu tại mỗi nhịp 20 ms. Hàng đợi ở đây phát lại những điểm đã cũ và làm nút bấm trễ theo độ sâu hàng đợi. Một người ghi, một người đọc, `release`/`acquire` — không khoá, không cũ. Ngón nhấc lên lưu `-1` và `ui_task` dựng lại cú thả: tại chỗ ngón đặt xuống nếu ngón chưa trượt quá `kTapSlopPx`, còn trượt xa hơn là kéo, chỉ thanh trượt nhận (§4.5.5h). **Mỗi lần đặt ngón mang một số thứ tự 7 bit** cùng toạ độ (y 12 bit, x 12 bit, số thứ tự ở bit 24–30): ngón nhấc rồi một ngón khác đặt xuống trong cùng một nhịp thì ô chỉ còn điểm mới, và số khác đi là cách duy nhất `ui_task` biết lần bấm cũ đã xong. Thấy số mới khi lần cũ còn mở, nó dựng cú thả cho lần cũ rồi mới nhận lần mới. Thiếu số ấy thì hai cú bấm nối nhau đọc thành một cú trượt dài: đo 01/12 trên kiosk, 2 trong 67 lần bấm nhanh có lần nhấc và lần đặt cách nhau 3 ms, cú trước không kích hoạt và cú sau, một lần kéo thanh độ sáng, bị bỏ cả. Có số thứ tự, đo lại: 77 trên 77 lần bấm tới màn, 7 lần trong đó được tách ra nhờ số |
 | `s_offer` (+ `s_offer_lock`) | **`portMUX_TYPE` + một `ui_kiosk_verdict_t`** trong `ui_kiosk`, không phải queue | 44 B | `attend_task` | `ui_task` | Phán quyết cũng là **mức**: màn chỉ cần câu mới nhất, và mỗi nhịp 20 ms so số thứ tự để biết có câu mới. Nhưng nó dài hơn một từ máy (loại, track, mã, tên), nên một atomic không chở hết, còn chép rời thì tên của người này đi với mã của người kia. Chép dưới spinlock: vài chục byte, không gọi gì bên trong |
-| `q_audio` | Queue, depth 4, `app_sound_t` | 4 × 4 B | `attend_task`, `ui_task` | `audio_task` | Phát âm không được chặn nghiệp vụ; chỉ lượt mở cửa và mẫu ghi danh giữ được mới lên tiếng (§6.2.8) |
+| `q_audio` | Queue, depth 4, `app_sound_request_t` | 4 × 8 B | `attend_task`, `ui_task` | `audio_task` | Phát âm không được chặn nghiệp vụ; chỉ lượt mở cửa và mẫu ghi danh giữ được mới lên tiếng (§6.2.8). Lượt mở cửa mang mã người để máy đọc tên (§7.8), 0 khi không có |
 | `q_uplink` | Queue, depth 16, `storage_attend_record_t` | 16 × 48 B | `attend_task` | `sync_task` | **Chỉ là lời nhắc, không phải hàng đợi thật**: bản ghi đã nằm trên LittleFS kèm con trỏ trước khi chạm vào đây (§6.2.6), nên đầy là chuyện bình thường chứ không phải lỗi — nhất là khi `sync_task` chưa tồn tại. Vì vậy chỉ log **một lần** ở cạnh đầy, không log mỗi bản ghi |
 | `q_cmd` | Queue, depth 4, `device_command_t` | 4 × 160 B | task của esp-mqtt | `sync_task` | `on_broker_message` chạy trên task của esp-mqtt và header của `net_mqtt` cấm chặn lâu ở đó, mà `OPEN_DOOR` giữ cửa 3 s còn `REBOOT` thì không trả về. Nên callback chỉ **phân tích** payload rồi bỏ vào đây. Đầy thì **rơi lệnh và ghi log**: chờ ở đó là chặn cả đường MQTT, kể cả `attendance` đang lên |
 | `q_roster` | Queue, **depth 1072**, lệnh roster 576 B, bộ đệm ở PSRAM | 1072 × 576 B = 603 KB PSRAM | task của esp-mqtt (chờ 3 s); `ui_task` báo mẫu vừa chụp (200 ms); `ota_task` xoá bảng khi vé chết (2 s) | `sync_task` | Sâu bằng một lượt đồng bộ lại trọn vẹn: 1.000 mẫu (`CONFIG_FACEDB_MAX_RECORDS`) cộng 64 `ASSIGN` cộng 8 chỗ dư. Rơi một lệnh ở đây là một khe hở (§9.23), nên đầy thì bên gửi **chờ, có hạn 3 s** — dài hơn một lần ghi bảng mặt (1,8–2,3 s), ngắn hơn 5 s chờ PUBACK của `sync_task`, vì lúc chờ task của esp-mqtt không xử lý được PUBACK nào |
@@ -6539,6 +6547,7 @@ mang số hiệu có thứ tự.
 │   ├── attend.001
 │   ├── cursor.bin         # đã đồng bộ tới file nào, offset nào
 │   └── boot.bin           # bản thứ hai của sys/boot_count, nửa cao của local_id
+├── voice/                 # <employeeId>_<16 hex sha256>.wav, tên đọc sẵn, trần 1 MiB (§7.8)
 └── tmp/                   # ảnh crop tạm cho enroll — XOÁ SẠCH mỗi lần boot
 ```
 
@@ -6810,8 +6819,8 @@ Ba hệ quả bắt buộc:
 /assets
 └── snd/
     ├── ok.wav                                    # tiếng bíp; 16 kHz, 16-bit, mono như mọi clip ở đây
-    ├── vi/{thanks,look_ahead,turn_left,turn_right,saved}.wav   # năm câu nói tiếng Việt
-    └── en/{thanks,look_ahead,turn_left,turn_right,saved}.wav   # cùng năm câu, tiếng Anh
+    ├── vi/{thanks,hello,look_ahead,turn_left,turn_right,saved}.wav   # sáu câu nói tiếng Việt
+    └── en/{thanks,hello,look_ahead,turn_left,turn_right,saved}.wav   # cùng sáu câu, tiếng Anh
 ```
 
 Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn LittleFS. SPIFFS của IDF không có cờ mount read-only: phân vùng mount bình thường, chỉ là không ai ghi. Cập nhật bằng cách dựng lại ảnh rồi ghi đè cả partition qua cổng nạp, `make fw-assets` rồi `make fw-part-write PART=assets IN=firmware/build/assets.bin`; OTA chưa có đường cho gói `ASSETS` (§7.7). Ảnh do `assets/build_assets.py` dựng bằng `spiffsgen.py` của IDF; script giữ **bảng ánh xạ** từ tên file nguồn sang tên trên thiết bị, nên đổi file âm thanh không phải sửa một dòng firmware nào. Script từ chối clip máy không phát được, theo đúng phép thử của `audio_task`: không phải PCM (mã định dạng 1), không phải 16 kHz 16-bit mono, hay to hơn `STORAGE_SOUND_CAP_BYTES` (128 KiB, khoảng 4 s); và từ chối bộ ngôn ngữ nào cộng tiếng bíp mà vượt vùng `STORAGE_SOUND_POOL_BYTES` `audio_task` nạp chúng vào.
@@ -6820,7 +6829,7 @@ Không task nào ghi vào nó lúc chạy → dùng SPIFFS là đủ, nhẹ hơn
 
 | Lúc | `app_sound_t` | Ai đẩy vào `q_audio` | Phát |
 |---|---|---|---|
-| Mở cửa sau một lượt chấm công, kể cả lượt chỉ mở cửa | `APP_SOUND_OK` | `attend_task` | `thanks`: "Xin cảm ơn" · "Thank you" |
+| Mở cửa sau một lượt chấm công, kể cả lượt chỉ mở cửa | `APP_SOUND_OK` cùng mã nhân viên | `attend_task` | `hello` rồi tên của người ấy (§7.8): "Xin chào …" · "Hello …"; người chưa có clip tên thì `thanks`: "Xin cảm ơn" · "Thank you" |
 | Màn `Capture` chờ mẫu chính diện | `APP_SOUND_LOOK_AHEAD` | `ui_task` | `look_ahead`: "Nhìn thẳng vào camera" · "Look at the camera" |
 | Chờ mẫu nghiêng trái | `APP_SOUND_TURN_LEFT` | `ui_task` | `turn_left`: "Quay nhẹ sang trái" · "Turn slightly to the left" |
 | Chờ mẫu nghiêng phải | `APP_SOUND_TURN_RIGHT` | `ui_task` | `turn_right`: "Quay nhẹ sang phải" · "Turn slightly to the right" |
@@ -6857,6 +6866,7 @@ Font không nằm ở đây: bốn bảng chữ 4bpp của kiosk biên dịch th
 | Log chấm công offline | tới 4 MB | **Flash LittleFS** | append-only | Chịu được mất điện |
 | Device JWT và các khoá của `device` | ~4 KB | **NVS**, chưa mã hoá tới khi xong E13-T3 | `nvs_flash` | CA của broker nhúng trong firmware (§7.3) |
 | Cover map của `ui_kiosk` | 2 × 320×480 = 307.200 B: hai ô luân phiên, một ô trên kính và một ô đang vẽ | **PSRAM** | `heap_caps_malloc` | 1 byte mỗi pixel: 4 bit chỉ số bảng màu (0 để lọt video) + 4 bit độ phủ (§4.5.5h) |
+| Câu nói ghép "Xin chào" + tên | `STORAGE_VOICE_SENTENCE_BYTES` = 196.608 B | **PSRAM** | `heap_caps_malloc(…, MALLOC_CAP_SPIRAM)` một lần khi `audio_task` lên | Clip tên đọc từ LittleFS mỗi lượt mở cửa, ghép với `hello` rồi phát trong một lần bật amp (§7.8) |
 | Wi-Fi + lwIP buffer | ~55 KB | **SRAM (bắt buộc)** | IDF tự quản | Không thể để PSRAM |
 | Stack 10 task | ~53 KB | **SRAM (bắt buộc)** | FreeRTOS | |
 
@@ -7959,6 +7969,95 @@ cách lùi về bản cũ của bootloader chỉ chạy khi máy khởi động 
 `sdkconfig.fleet`, chỉ lượt build phát hành ghép thêm; bàn thử vẫn giữ gdbstub.
 
 ---
+
+### 7.8 Giọng đọc tên — máy có GPU sinh, máy chủ giữ, kiosk tải về
+
+**Kiosk chào người vừa chấm công bằng tên của họ.** Lượt mở cửa của một nhân viên đã có giọng đọc tên
+thì máy nói "Xin chào" rồi đọc tên ấy, cùng một giọng với các câu nhắc của §6.2.8; người chưa có thì
+máy nói "Xin cảm ơn" như mọi khi. Tên được đọc bằng chính model TTS của §6.2.8, nên không có bản ghi
+giọng người thật nào trong hệ thống.
+
+**Ba nơi, ba việc, không nơi nào làm việc của nơi khác.**
+
+| Nơi | Việc | Không làm |
+|---|---|---|
+| Máy có GPU, chạy `make voice-worker` | xin việc, sinh clip, tự nghe lại, nộp hoặc báo hỏng | không giữ danh sách nào, không nói chuyện với kiosk |
+| Máy chủ, phân hệ `voices` của `api` | biết ai cần giọng, giữ clip, báo kiosk | không chạy model |
+| Kiosk, `svc_voice` | tải clip của người nó đang giữ, xoá clip của người đã rời, ghép câu lúc mở cửa | không sinh giọng, không đổi tên |
+
+**Worker gọi ra, máy chủ không bao giờ gọi vào.** VPS 1 vCPU 2 GB không chạy nổi OmniVoice, và nó đã
+sập ở 20 phiên khi đo tải (§9.22.5, `docs/measurements/notifications.md`). Worker chạy trên một máy có
+GPU, hỏi `api` qua HTTPS như mọi trình duyệt, nên máy ấy không mở cổng, không cần IP cố định hay VPN.
+Worker tắt thì việc nằm chờ trên máy chủ và chạy bù khi worker bật lại; chấm công, tính lương và mọi
+thứ khác không phụ thuộc nó.
+
+**Việc phải làm suy ra từ dữ liệu, không từ sự kiện.** Một người cần giọng khi họ đang ở trên ít nhất
+một kiosk đã duyệt (`DeviceEnrollment` khác `REVOKED`) mà chưa có clip của đúng tên hiện tại, so sau
+khi chuẩn hoá NFC. Không đường ghi nào xếp việc: `POST /voices/claim` tự tìm người kế tiếp bằng một
+truy vấn. Thêm một người vào kiosk là người ấy vào hàng; đổi tên là clip cũ thôi khớp và người ấy vào
+hàng lại; người rời mọi kiosk thì ra khỏi hàng. Không ai phải nhớ gọi một hàm xếp việc ở chỗ đổi tên,
+nhập Excel hay thêm người vào máy.
+
+**Một lần xin việc là một hợp đồng có hạn.** Claim ghi lên dòng `EmployeeVoice` một mã claim (uuid),
+tên được giao và giờ claim. Lần nộp phải mang đúng mã ấy và tên được giao phải còn là tên hiện tại,
+nên clip sinh cho tên cũ sau khi tên đã đổi bị từ chối `VOICE_CLAIM_STALE`. Claim quá 10 phút
+(`VOICE_CLAIM_LEASE_MS` của `voices.service.ts`, thoả thuận giữa máy chủ và worker chứ không phải
+ngưỡng nghiệp vụ) thì người ấy được xin lại, nên một worker chết giữa chừng không giữ việc mãi. Sinh
+hỏng 3 lần cho cùng một tên thì dòng ấy là `FAILED` và không được xin lại cho tới khi tên đổi.
+
+**Worker chỉ nộp clip mà chính nó nghe ra đúng.** Mỗi việc sinh tối đa 4 bản (seed 0–3), độ dài đặt
+theo cách của §6.2.8: 0,28 s mỗi âm tiết cộng 0,15 s. PhoWhisper-large nghe lại bản 16 kHz, và worker
+giữ bản có seed nhỏ nhất khớp từng chữ sau khi bỏ dấu câu và chữ hoa. Đo 09/12 trên RTX 3050 Laptop
+(`docs/measurements/voice.md`): 18 bản của ba tên 2–4 âm tiết, 17 bản khớp; bản lệch là "Lê Hùng"
+nghe ra "Lê Hồng", đúng loại lỗi bước này có mặt để bắt. Sinh một bản mất 1,1–2,2 s. Clip chỉ chứa
+tên; "Xin chào" là một clip cố định trong partition `assets` (§6.2.8).
+
+**Clip là WAV PCM 16 kHz, 16-bit, mono, đỉnh nửa thang**, như mọi clip của §6.2.8, đi qua đúng phép
+`shaped()` của `gen_voice.py`. Tên 2–4 âm tiết dài 0,58–1,05 s, nặng 18,6–33,6 KB. Máy chủ từ chối
+clip sai định dạng hay vượt 128 KiB (`VOICE_CLIP_INVALID`); 128 KiB là `STORAGE_SOUND_CAP_BYTES` của
+firmware, bản thứ hai ở `voices.service.ts` (§4.9). Clip nằm trong Postgres (cột `bytea`), không ở
+kho file: mỗi clip vài chục KB, chỉ người đang ở trên kiosk mới có, và nằm trong cơ sở dữ liệu thì đi
+cùng bản sao lưu đêm của §9.22.2.
+
+**Kiosk hội tụ về danh sách của máy chủ.** `GET /devices/me/voices` trả `{employeeId, sha256, bytes}`
+của mọi người kiosk ấy đang giữ mà đã có clip. `svc_voice_sync()` so danh sách ấy với các file
+`/lfs/voice/<employeeId>_<16 hex đầu của sha256>.wav`: thiếu hay khác băm thì tải
+`GET /devices/me/voices/:employeeId`, kiểm sha256 rồi ghi qua `sys_storage`; file của người không còn
+trong danh sách thì xoá. Cả hai đường dùng vé máy của §7.3 và chỉ trả clip của người đang ở trên chính
+kiosk hỏi; người khác trả 404, như mọi đường đọc theo phạm vi (§9.4).
+
+**Bốn thứ đánh thức một lượt đồng bộ**, chạy trên `ota_task`, task đã giữ phiên HTTPS của máy (§5.2):
+1. broker lên lần đầu sau mỗi lần khởi động;
+2. lệnh `SYNC_VOICES`, máy chủ gửi khi một clip vừa nộp xong, tới mọi kiosk đang giữ người ấy;
+3. 30 s sau lệnh roster cuối cùng làm đổi người trên máy (`ASSIGN`, `REVOKE`, `DELETE_EMPLOYEE`,
+   `REPLACE_ALL`, §7.5);
+4. mỗi giờ một lần, lưới đỡ cho lệnh rơi lúc máy mất mạng.
+
+Một lượt đồng bộ chỉ so hai danh sách, nên chạy thừa không hại gì. Firmware cũ không biết
+`SYNC_VOICES`: bộ giải mã sinh từ hợp đồng từ chối giá trị lạ, lệnh không được trả lời và hết hạn
+theo `DEVICE_COMMAND_TTL_SECONDS`, máy vẫn nói "Xin cảm ơn".
+
+**Clip tên là bộ đệm tải lại được, nên nó nhường chỗ.** Thư mục `voice/` có ngân sách
+`STORAGE_VOICE_CAP_BYTES` 1 MiB, khoảng 35 tên cỡ 30 KB; tới trần thì clip mới không được ghi và người
+ấy nghe "Xin cảm ơn". Ghi log chấm công hụt chỗ thì `sys_storage` xoá sạch `voice/` rồi ghi lại: một
+lượt chấm công không bao giờ mất vì một clip tên, và lượt đồng bộ sau tải lại những gì còn vừa.
+
+**Câu nói ghép trong PSRAM, phát trong một lần bật amp.** `q_audio` chở cặp `(app_sound_t,
+employeeId)`. Với `APP_SOUND_OK` mang mã người, khi bộ ngôn ngữ đang nạp có `hello` và flash có clip
+tên, `audio_task` chép "Xin chào", 80 ms lặng rồi tên vào vùng PSRAM `STORAGE_VOICE_SENTENCE_BYTES`
+(192 KiB, cấp một lần lúc lên) và phát cả câu một lần: hai lần phát liền nhau là hai lần bật tắt amp,
+và khoảng hở giữa chúng nghe như máy vấp. Thiếu một trong hai thì phát `thanks` như §6.2.8. Màn tiếng
+Anh nói "Hello" rồi đọc tên bằng giọng Việt. 🔬 Thời gian đọc một clip tên từ LittleFS chưa đo; nó
+xảy ra trên `audio_task`, sau khi cửa đã mở.
+
+**Hai thứ bí mật, hai phạm vi.** Worker gửi `VOICE_WORKER_TOKEN`, so bằng băm và so thời gian không
+đổi như `RELEASE_PUBLISH_TOKEN` (§7.7). `api` không có biến ấy thì ba đường của worker trả 403
+`VOICE_WORKER_OFF`, phần còn lại chạy như thường. Token chỉ mở được ba việc: xin việc, nộp, báo hỏng;
+câu trả lời của claim chỉ có mã nhân viên và tên. Kiosk dùng vé của chính nó.
+
+**Chạy worker:** `make voice-worker`, trong môi trường có `omnivoice` mà `OMNIVOICE_PROJECT` chỉ tới
+như `make fw-voices`, với `firmware/assets/sounds/.env` (❌ gitignore) giữ `VOICE_API_URL` và
+`VOICE_WORKER_TOKEN`; mẫu ở `firmware/assets/sounds/.env.example`.
 
 ## 8. Thứ tự thực hiện
 
