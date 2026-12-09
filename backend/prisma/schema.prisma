@@ -1836,7 +1836,6 @@ model EmployeeVoice {
   employeeId Int        @id
   text       String
   state      VoiceState @default(PENDING)
-  clip       Bytes? // unread: the clip lives in MinIO; a later migration drops it
   sha256     String?    @db.Char(64)
   bytes      Int?
   claimId    String?    @db.Uuid

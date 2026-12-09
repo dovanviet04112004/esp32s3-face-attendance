@@ -1,6 +1,4 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 
@@ -12,7 +10,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleInit,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
@@ -243,9 +240,8 @@ function route(device: Runs & Pick<Device, "fwOnTrial">, releases: Release[], as
 const OCTETS = "application/octet-stream";
 
 @Injectable()
-export class ModelsService implements OnModuleInit {
+export class ModelsService {
   private readonly log = new Logger(ModelsService.name);
-  private readonly dir: string;
   private readonly linkKey: Buffer;
   private readonly busyMs: number;
 
@@ -258,38 +254,10 @@ export class ModelsService implements OnModuleInit {
     private readonly bus: EventEmitter2,
     private readonly store: ObjectStore,
   ) {
-    this.dir = resolve(this.config.get("RELEASE_DIR", { infer: true }));
     this.linkKey = createHmac("sha256", this.config.get("JWT_DEVICE_SECRET", { infer: true }))
       .update(LINK_PURPOSE)
       .digest();
     this.busyMs = this.config.get("OTA_BUSY_MINUTES", { infer: true }) * kMinuteMs;
-  }
-
-  // A release published ahead of MinIO lives in RELEASE_DIR until this copies it (KEHOACH 4.8).
-  async onModuleInit(): Promise<void> {
-    const held = await this.db.release.findMany({ where: { path: { not: null } }, select: { path: true } });
-    for (const { path } of held) {
-      const key = path as string;
-      const copied = await this.carryOver(key).catch((error: Error) => {
-        this.log.error(`release file ${key} not copied into MinIO: ${error.message}`);
-        return false;
-      });
-      if (copied) {
-        this.log.log(`release file ${key} copied into MinIO`);
-      }
-    }
-  }
-
-  private async carryOver(key: string): Promise<boolean> {
-    if (await this.store.has(BUCKET.releases, key)) {
-      return false;
-    }
-    const file = await readFile(`${this.dir}/${key}`).catch(() => null);
-    if (file === null) {
-      return false;
-    }
-    await this.store.put(BUCKET.releases, key, file, OCTETS);
-    return true;
   }
 
   async list(): Promise<ReleaseView[]> {

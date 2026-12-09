@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
 import type { INestApplication } from "@nestjs/common";
@@ -11,9 +8,7 @@ import request from "supertest";
 
 // The config module validates at import, so publishing is switched on ahead of loading the app.
 const PUBLISHER = "e2e-release-publisher-token-0123456789abcdef";
-const SHELF = mkdtempSync(join(tmpdir(), "e2e-releases-"));
 process.env.RELEASE_PUBLISH_TOKEN = PUBLISHER;
-process.env.RELEASE_DIR = SHELF;
 const { AppModule } = await import("../src/app.module.js");
 const { configure } = await import("../src/bootstrap.js");
 const { validateEnv } = await import("../src/config/env.schema.js");
@@ -189,7 +184,6 @@ describe("releases (e2e)", () => {
 
   after(async () => {
     await sweep();
-    rmSync(SHELF, { recursive: true, force: true });
     await app.close();
   });
 
@@ -234,22 +228,6 @@ describe("releases (e2e)", () => {
     assert.equal("path" in res.body.release, false, "the dashboard was handed a server path");
     const row = await db.release.findUniqueOrThrow({ where: { releaseId } });
     assert.ok(row.path && (await app.get(ObjectStore).has(BUCKET.releases, row.path)), "the object is not where the row says");
-  });
-
-  it("copies a file kept in the releases folder into MinIO at boot, and serves it from there", async () => {
-    const row = await db.release.findUniqueOrThrow({ where: { releaseId } });
-    const key = row.path as string;
-    const store = app.get(ObjectStore);
-    const held = await store.get(BUCKET.releases, key);
-    assert.ok(held, "the published image is gone");
-    const parts: Buffer[] = [];
-    for await (const part of held.body) {
-      parts.push(part as Buffer);
-    }
-    writeFileSync(join(SHELF, key), Buffer.concat(parts));
-    await store.remove(BUCKET.releases, [key]);
-    await app.get(ModelsService).onModuleInit();
-    assert.ok(await store.has(BUCKET.releases, key), "the folder's file was not carried into MinIO");
   });
 
   it("tells the publisher which versions are already out, so it can skip the build", async () => {

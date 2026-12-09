@@ -84,7 +84,6 @@ export const envSchema = z
     BACKUP_STALE_HOURS: z.coerce.number().int().min(0).max(168).default(0),
     BIOMETRIC_NOTICE_VERSION: z.string().min(1).max(64).default("2026-01-v1"),
     OTA_MAX_BYTES: z.coerce.number().int().positive().default(2_883_584),
-    RELEASE_DIR: z.string().min(1).default("./releases"),
     // MinIO in the stack holds release images and name clips (KEHOACH 4.8).
     MINIO_URL: z.string().url(),
     MINIO_ACCESS_KEY: z.string().min(3),
