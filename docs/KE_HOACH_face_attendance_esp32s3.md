@@ -2707,6 +2707,14 @@ esp32s3-face-attendance/
 │   ├── twa-manifest.json            # ✅ nguồn thật: package, tên, icon, màu thanh hệ thống, domain
 │   └── build.sh                     # dựng lại project Gradle bằng Bubblewrap rồi ký APK; project,
 │                                    #   APK, keystore và mật khẩu ký đều gitignore
+├── voice/         Giọng của kiosk: câu nhắc cho firmware và worker đọc tên, một image GPU (§6.2.8, §7.8)
+│   ├── Dockerfile                   # môi trường dựng từ uv.lock; lệnh mặc định là worker
+│   ├── docker-compose.yml           # worker chạy nền trên máy có GPU: restart, .env, volume cache model
+│   ├── pyproject.toml, uv.lock      # đúng phiên bản môi trường OmniVoice của esp-sr, thêm sherpa-onnx
+│   ├── .dockerignore                # context chỉ gồm pyproject, lock và hai script
+│   ├── .env.example                 # VOICE_API_URL, VOICE_WORKER_TOKEN; .env thật ❌ gitignore
+│   ├── gen_voice.py                 # sáu câu nhắc, hai thứ tiếng, một giọng → firmware/assets/sounds/
+│   └── name_worker.py               # xin việc, sinh tên, Zipformer nghe lại, nộp (§7.8)
 ├── deploy/        Docker Compose, traefik — CHỈ hạ tầng chạy, KHÔNG chứa CI
 ├── tools/         Script ngang khối: gen_contracts · check_comments · hook_check_comments · check_layers
 │                   · check_migrations · check_error_codes · check_plans · check_docs
@@ -2722,7 +2730,7 @@ esp32s3-face-attendance/
     ├── adr/{0001-yunet-thay-ulfg.md, 0002-bo-knowledge-distillation.md, 0003-distill-chong-gia-tu-trong-so-nhap.md, 0004-v1se-thay-student-chong-gia.md, 0005-espdl-thay-tflm.md, 0006-hang-luong-tu-espdl.md}
     ├── measurements/{arena.md, latency.md, power.md, parity.md, ram.md}  # số 🔬 đo được trên board
     │                 runtime_compare.md   # sinh bằng make runtime-report (§3 lớp 5), không sửa tay
-    │                 ├ voice.md                                  # clip tên: cỡ, thời gian sinh, PhoWhisper nghe lại — §7.8
+    │                 ├ voice.md                                  # clip tên: cỡ, thời gian sinh, Zipformer nghe lại — §7.8
     │                 ├ notifications.md                          # số dòng trước và sau đổi lược đồ, thời gian
     │                 │                                           #   chốt kỳ, đối soát — §9.21.4
     │                 └ {antispoof,detection,recognition,rppg}/   # số theo nhánh; rppg: vì sao không dùng (§3)
@@ -3452,10 +3460,7 @@ firmware/
 ├── assets/                           # ✅ commit — NGUỒN của partition `assets`
 │   ├── fonts/{gen_font.py, kiosk_ui_{15,20,24,28}.{c,h}}  # 4bpp khử răng cưa, sinh từ MiSans Latin
 │   ├── sounds/{gen_beep.py, beep.wav}  # tiếng bíp thay "Xin cảm ơn" khi thiếu câu (§6.2.8), thành snd/ok.wav qua STAGE; biểu tượng vẽ bằng code
-│   ├── sounds/gen_voice.py           # sáu câu nói đọc bằng TTS, hai thứ tiếng, một giọng (§6.2.8)
-│   ├── sounds/name_worker.py         # worker đọc tên cho máy chủ: xin việc, sinh, nghe lại, nộp (§7.8)
-│   ├── sounds/.env.example           # VOICE_API_URL, VOICE_WORKER_TOKEN của worker; .env thật ❌ gitignore
-│   ├── sounds/{vi,en}/{thanks,look_ahead,turn_left,turn_right,saved}.wav  # thành snd/{vi,en}/ qua STAGE
+│   ├── sounds/{vi,en}/{hello,thanks,look_ahead,turn_left,turn_right,saved}.wav  # voice/gen_voice.py sinh; thành snd/{vi,en}/ qua STAGE
 │   └── build_assets.py               # → build/assets.bin (image SPIFFS)
 │
 ├── models/                           # ❌ gitignore trừ README và meta.json ✅; lock chỉ ở contracts/
@@ -6843,11 +6848,11 @@ Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả
 
 **`ok.wav` là tiếng bíp sinh bằng code, không phải bản ghi.** `assets/sounds/gen_beep.py` viết `sounds/beep.wav`: một sin 2 kHz dài 150 ms, hai sườn cosin 5 ms để loa không lách cách lúc bật tắt, đỉnh nửa thang (−6 dBFS). Nửa thang cân hai đầu: `drv_audio` chỉ nhân xuống theo âm lượng nên file nhỏ thì thanh trượt không nâng lên được, còn ở 100 % âm lượng dòng amp vẫn dưới ngân sách rail 1 (§2.5). Đổi cao độ, độ dài hay độ to là sửa hằng số trong script, sinh lại file rồi dựng lại ảnh như trên.
 
-**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `assets/sounds/gen_voice.py` đọc năm câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; chín câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
+**Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `voice/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; mười một câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
 
-**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên.
+**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên. Hai bản `hello` ("Xin chào.", "Hello.") chọn theo đúng luật ấy nhưng người nghe lại là Zipformer 30M của §7.8: nó nghe đúng 16/16 bản tiếng Việt và 14/16 bản tiếng Anh, có "hello" trong vốn từ dù học tiếng Việt, hai bản trượt ra "alo" (`docs/measurements/voice.md` §3).
 
-Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 0,72–1,36 s. Sinh lại bằng `make fw-voices`, chạy trong môi trường có `omnivoice` mà `OMNIVOICE_PROJECT` chỉ tới. Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
+Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 0,72–1,36 s. Sinh lại bằng `make fw-voices`, chạy trong image của khối `voice/` (§7.8). Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
 
 Font không nằm ở đây: bốn bảng chữ 4bpp của kiosk biên dịch thẳng vào ảnh firmware (`assets/fonts/kiosk_ui_{15,20,24,28}.c`, §4.5.5h), vì chúng phải vẽ được trước khi mount xong bất cứ thứ gì.
 
@@ -7981,9 +7986,9 @@ giọng người thật nào trong hệ thống.
 
 | Nơi | Việc | Không làm |
 |---|---|---|
-| Máy có GPU, chạy `make voice-worker` | xin việc, sinh clip, tự nghe lại, nộp hoặc báo hỏng | không giữ danh sách nào, không nói chuyện với kiosk |
+| Máy có GPU, container của `voice/` (`make voice-worker-up`) | xin việc, sinh clip, tự nghe lại, nộp hoặc báo hỏng | không giữ danh sách nào, không nói chuyện với kiosk |
 | Máy chủ, phân hệ `voices` của `api` | biết ai cần giọng, giữ clip, báo kiosk | không chạy model |
-| Kiosk, `svc_voice` | tải clip của người nó đang giữ, xoá clip của người đã rời, ghép câu lúc mở cửa | không sinh giọng, không đổi tên |
+| Kiosk: `svc_voice` trên `ota_task`, `audio_task` | tải clip của người nó đang giữ, xoá clip của người đã rời, ghép câu lúc mở cửa | không sinh giọng, không đổi tên |
 
 **Worker gọi ra, máy chủ không bao giờ gọi vào.** VPS 1 vCPU 2 GB không chạy nổi OmniVoice, và nó đã
 sập ở 20 phiên khi đo tải (§9.22.5, `docs/measurements/notifications.md`). Worker chạy trên một máy có
@@ -8006,11 +8011,17 @@ ngưỡng nghiệp vụ) thì người ấy được xin lại, nên một worke
 hỏng 3 lần cho cùng một tên thì dòng ấy là `FAILED` và không được xin lại cho tới khi tên đổi.
 
 **Worker chỉ nộp clip mà chính nó nghe ra đúng.** Mỗi việc sinh tối đa 4 bản (seed 0–3), độ dài đặt
-theo cách của §6.2.8: 0,28 s mỗi âm tiết cộng 0,15 s. PhoWhisper-large nghe lại bản 16 kHz, và worker
-giữ bản có seed nhỏ nhất khớp từng chữ sau khi bỏ dấu câu và chữ hoa. Đo 09/12 trên RTX 3050 Laptop
-(`docs/measurements/voice.md`): 18 bản của ba tên 2–4 âm tiết, 17 bản khớp; bản lệch là "Lê Hùng"
-nghe ra "Lê Hồng", đúng loại lỗi bước này có mặt để bắt. Sinh một bản mất 1,1–2,2 s. Clip chỉ chứa
-tên; "Xin chào" là một clip cố định trong partition `assets` (§6.2.8).
+theo cách của §6.2.8: 0,28 s mỗi âm tiết cộng 0,15 s. Người nghe lại là Zipformer transducer 30M tiếng
+Việt (`sherpa-onnx-zipformer-vi-30M-int8-2026-02-09`, sherpa-onnx 2.0.3, int8, 4 luồng CPU), đúng gói
+và đúng sha256 từng file mà dịch vụ `asr` của esp-sr ghim; lần đầu worker tải gói về volume cache, lệch
+sha256 là dừng. Worker giữ bản có seed nhỏ nhất mà Zipformer nghe ra khớp từng chữ sau khi bỏ dấu câu
+và chữ hoa. Đo 09/12 (`docs/measurements/voice.md`): trên đúng 18 bản PhoWhisper-large đã nghe,
+Zipformer ra cùng phán quyết từng bản, 16 bản khớp, hai bản lệch là seed 1 của "Lê Hùng" ở cả tên trơn
+lẫn câu kèm "Xin chào", nghe ra "Lê Hồng", đúng loại lỗi bước này có mặt để bắt. Mỗi bản nghe mất
+13–30 ms, nạp model 0,7 s, và không tốn bộ nhớ GPU, nên OmniVoice giữ trọn 4 GB của RTX 3050 Laptop.
+Sinh một bản mất 1,1–2,2 s. Giấy phép của Zipformer là CC BY-NC-ND 4.0: đủ cho một đồ án phi thương
+mại, đem bán thì phải thay người nghe. Clip chỉ chứa tên; "Xin chào" là một clip cố định trong
+partition `assets` (§6.2.8).
 
 **Clip là WAV PCM 16 kHz, 16-bit, mono, đỉnh nửa thang**, như mọi clip của §6.2.8, đi qua đúng phép
 `shaped()` của `gen_voice.py`. Tên 2–4 âm tiết dài 0,58–1,05 s, nặng 18,6–33,6 KB. Máy chủ từ chối
@@ -8029,8 +8040,8 @@ kiosk hỏi; người khác trả 404, như mọi đường đọc theo phạm v
 **Bốn thứ đánh thức một lượt đồng bộ**, chạy trên `ota_task`, task đã giữ phiên HTTPS của máy (§5.2):
 1. broker lên lần đầu sau mỗi lần khởi động;
 2. lệnh `SYNC_VOICES`, máy chủ gửi khi một clip vừa nộp xong, tới mọi kiosk đang giữ người ấy;
-3. 30 s sau lệnh roster cuối cùng làm đổi người trên máy (`ASSIGN`, `REVOKE`, `DELETE_EMPLOYEE`,
-   `REPLACE_ALL`, §7.5);
+3. 30 s sau lệnh roster cuối cùng máy áp dụng xong, loại nào cũng tính (§7.5): `UPSERT` đưa sang
+   máy này một người có thể đã có clip từ trước, nên nó cũng cần một lượt;
 4. mỗi giờ một lần, lưới đỡ cho lệnh rơi lúc máy mất mạng.
 
 Một lượt đồng bộ chỉ so hai danh sách, nên chạy thừa không hại gì. Firmware cũ không biết
@@ -8055,9 +8066,16 @@ xảy ra trên `audio_task`, sau khi cửa đã mở.
 `VOICE_WORKER_OFF`, phần còn lại chạy như thường. Token chỉ mở được ba việc: xin việc, nộp, báo hỏng;
 câu trả lời của claim chỉ có mã nhân viên và tên. Kiosk dùng vé của chính nó.
 
-**Chạy worker:** `make voice-worker`, trong môi trường có `omnivoice` mà `OMNIVOICE_PROJECT` chỉ tới
-như `make fw-voices`, với `firmware/assets/sounds/.env` (❌ gitignore) giữ `VOICE_API_URL` và
-`VOICE_WORKER_TOKEN`; mẫu ở `firmware/assets/sounds/.env.example`.
+**Worker là container của `voice/`, chạy nền trên máy có GPU.** `make voice-worker-up` dựng image từ
+`voice/Dockerfile` rồi chạy nó bằng `voice/docker-compose.yml`:
+- môi trường cài từ `voice/uv.lock`, đúng phiên bản của môi trường OmniVoice mà các câu nhắc của
+  §6.2.8 sinh ra, thêm sherpa-onnx;
+- GPU qua runtime `nvidia` của Docker, `restart: unless-stopped` nên worker lên lại cùng Docker;
+- `VOICE_API_URL` và `VOICE_WORKER_TOKEN` lấy từ `voice/.env` (❌ gitignore, mẫu ở `voice/.env.example`);
+- model OmniVoice và Zipformer nằm trong hai volume, chỉ tải một lần.
+
+`make voice-worker-logs` xem log, `make voice-worker-down` dừng. `make fw-voices` chạy đúng image ấy để
+sinh câu nhắc, nên câu nhắc, "Xin chào" và tên ra từ cùng một môi trường.
 
 ## 8. Thứ tự thực hiện
 
