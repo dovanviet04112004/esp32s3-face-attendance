@@ -8071,6 +8071,11 @@ theo `DEVICE_COMMAND_TTL_SECONDS`, máy vẫn nói "Xin cảm ơn".
 ấy nghe "Xin cảm ơn". Ghi log chấm công hụt chỗ thì `sys_storage` xoá sạch `voice/` rồi ghi lại: một
 lượt chấm công không bao giờ mất vì một clip tên, và lượt đồng bộ sau tải lại những gì còn vừa.
 
+**Giới hạn ấy là của flash.** Clip nằm trong phân vùng `storage` 4 MB của flash, chung với bảng mặt
+(tới 576 KB, gấp đôi lúc ghi 2 pha, §6.2.4) và log chấm công offline; mạch chưa có khe thẻ nhớ. Kiosk
+lưu hết những clip còn vừa 1 MiB, theo thứ tự danh sách của máy chủ; người ngoài phần ấy nghe "Xin cảm
+ơn". Có thẻ nhớ thì `voice/` chuyển sang thẻ và trần này không còn.
+
 **Câu nói ghép trong PSRAM, phát trong một lần bật amp.** `q_audio` chở cặp `(app_sound_t,
 employeeId)`. Với `APP_SOUND_OK` mang mã người, khi bộ ngôn ngữ đang nạp có `hello` và flash có clip
 tên, `audio_task` ghép câu trong vùng PSRAM `STORAGE_VOICE_SENTENCE_BYTES` (192 KiB, cấp một lần lúc
