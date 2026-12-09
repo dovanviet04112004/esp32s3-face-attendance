@@ -5016,6 +5016,7 @@ backend/
     │   ├── scope/{scope.module.ts, scope.service.ts, viewer.ts,
     │   │          department-subtree.ts}   # ★ §9.4 — ai thấy ai; một phòng ban kéo theo cả nhánh dưới nó
     │   │   reach.ts                  # ★ §9.4 — route bàn giấy khai loại phạm vi; danh mục chung chỉ đọc khi bị giới hạn
+    │   ├── storage/object-store.ts   # ★ §4.8 — một cửa vào MinIO: bucket `releases` và `voices`
     │   └── csv.ts                    # ★ một bộ ghi CSV cho mọi nơi xuất file
     ├── modules/
     │   ├── auth/     └── strategies/{jwt.strategy.ts, jwt-refresh.strategy.ts, device.strategy.ts}
@@ -5182,7 +5183,7 @@ hàng đợi vì kiosk chưa gửi ảnh; OTA không cần hàng đợi vì nó 
 | `DeviceEvent` | id, deviceId, seq(unique per device, rỗng được), type, severity, employeeId, livenessScore, cmdId, message, ts |
 | `AttendanceRecord` | id, localId(unique per device), employeeId, deviceId, ts, receivedAt (giờ server nhận), direction(`IN`/`OUT`), score, livenessScore, doorOpened, capturedOffline, clockUnsynced, questionableTime (§9.8), hold(`LATE`/`CLOSED_PERIOD`) · review(`PENDING`/`ACCEPTED`/`REJECTED`) · reviewedById · reviewedAt · reviewNote (lượt chờ HR duyệt, §9.8), photoUrl |
 | `Shift` / `ShiftAssignment` | startTime, endTime, graceMinutes |
-| `Release` | releaseId(uuid), target(`FIRMWARE`/`MODELS`/`ASSETS`), version, path (file trong volume `releases`; rỗng khi đã dọn), sha256, sizeBytes, minFwVersion (MODELS, bắt buộc), requiresModels (FIRMWARE, tuỳ chọn, §7.7), runId, embeddingVersion (§7.5), notesVi, notesEn (ghi chú cho người dùng theo ngôn ngữ, §7.7), rolloutState. Hai cột summary, notes còn lại chờ lượt co (§9.22.3c), không ai đọc. |
+| `Release` | releaseId(uuid), target(`FIRMWARE`/`MODELS`/`ASSETS`), version, path (khoá object trong bucket `releases` của MinIO; rỗng khi đã dọn), sha256, sizeBytes, minFwVersion (MODELS, bắt buộc), requiresModels (FIRMWARE, tuỳ chọn, §7.7), runId, embeddingVersion (§7.5), notesVi, notesEn (ghi chú cho người dùng theo ngôn ngữ, §7.7), rolloutState. Hai cột summary, notes còn lại chờ lượt co (§9.22.3c), không ai đọc. |
 | `AuditLog` | actorId, action(từ `audit-actions.ts`), subjectType, subjectId, meta(json), ts — §9.24 |
 
 Mười ba bảng. `AttendanceRecord.localId` là khoá chống trùng cho cơ chế at-least-once của
@@ -5744,7 +5745,7 @@ CI **không** nằm ở đây — workflow ở `/.github/workflows/`, vì GitHub
 | `postgres` | `kiosk-backup:local` — postgres:16-alpine cộng `age`, `zstd`, `rclone`, build từ `backup/` | 5432 (nội bộ) | volume `pgdata`. `archive_command` chạy **trong chính container này, dưới user `postgres`**, nên nó phải có `age` và `zstd`, và phải ghi được `backups/wal/`. Volume `backups` mount ra thuộc `root`, nên entrypoint là `pg-start.sh`: giao `wal/` cho `postgres` rồi mới gọi entrypoint gốc. Thiếu một trong ba thứ thì mọi segment đẩy hỏng, postgres giữ lại hết và đĩa đầy dần — đo 24/09: hỏng quyền 1.759 lần trong 9,5 giờ, `pg_wal` lên 1,1 GB. `pg_hba.conf` nằm trong repo và mở đúng một cửa thêm: kết nối sao chép có mật khẩu từ mạng compose, cho bản gốc của `backup` |
 | `redis` | redis:7-alpine | 6379 (nội bộ) | BullMQ |
 | `emqx` | emqx/emqx:6.3.1 | 8883, 18083 **nội bộ** | auth hai tầng: bảng nội bộ cho `svc-*`, rồi hỏi `api` qua HTTP cho kiosk; ACL là file theo username (§7.4); dashboard không ra ngoài |
-| `minio` (tùy chọn) | quay.io/minio/minio | 9000 (nội bộ) | để dành cho ảnh chấm công, chưa chứa gì |
+| `minio` | quay.io/minio/minio | 9000 (nội bộ) | bucket `releases` giữ ảnh firmware và gói model (§7.7), bucket `voices` giữ clip giọng đọc tên (§7.8); `api` vào qua `common/storage/object-store.ts`. Không vào bản sao lưu đêm: clip sinh lại được, release phát hành lại được từ tag và máy train. Volume `releases` cũ chỉ còn để `api` chép file của các bản đã có sang bucket lúc boot |
 | `backup` | `kiosk-backup:local`, chạy cron | — | mỗi đêm: hai bản logic, một bản gốc vật lý, dọn chuỗi quá hạn, ghi `ops.backup_run` (§9.22.2); mỗi 5 phút: chép file mới sang kho ngoài máy (luật 3) |
 
 Frontend **không nằm trong Docker** — deploy thẳng lên Vercel, và chạy dưới **`app.<domain>`**
@@ -7075,7 +7076,7 @@ vốn đã ở PSRAM) ở lại RAM nội: dời chúng sang PSRAM đo được 
 ┌──────────────── VPS — Docker Compose ────────────────┐
 │ traefik ─┬─► NestJS API ─┬─► PostgreSQL              │
 │          │               ├─► Redis + BullMQ          │
-│          │               └─► MinIO (chưa dùng)       │
+│          │               └─► MinIO (clip đọc tên)    │
 │          └─► EMQX (MQTTS, auth hỏi API, ACL file)    │
 └──────────────────────┬───────────────────────────────┘
                        │ HTTPS + WebSocket
@@ -7802,14 +7803,14 @@ Server nhận ghi chú và `requiresModels` qua `PUT /releases/details` cùng `R
 được cả cho bản đã lên từ trước. GitHub Releases giữ cùng hai bản ghi chú dưới tag `firmware-vX.Y.Z`, gắn vào commit đặt
 `PROJECT_VER` ấy, hay `models-vN`, N tăng dần, gắn vào commit mang lock của gói, cộng một link so sánh
 commit cho người làm kỹ thuật. Không đính file vì repo công khai: ảnh firmware mang token bootstrap
-của lô (§4.9) và trọng số recog chỉ dùng cho nghiên cứu (§1.1); file chỉ nằm ở volume `releases` và
-máy train. Không tag nào được gắn *Latest*: link tải app Android mặc định là tệp của bản phát hành mới
+của lô (§4.9) và trọng số recog chỉ dùng cho nghiên cứu (§1.1); file chỉ nằm ở bucket `releases` của
+MinIO và máy train. Không tag nào được gắn *Latest*: link tải app Android mặc định là tệp của bản phát hành mới
 nhất (§9.21.7).
 
 **Cửa đưa bản lên: `POST /releases`.** Thân là file thô, `target` và `version` đi trong query, và
 `Authorization` mang `RELEASE_PUBLISH_TOKEN` — token riêng của bên phát hành, không phải tài khoản
-người, vì người không bao giờ đi cửa này. Server băm sha256 và đếm byte **trong lúc** ghi xuống
-volume `releases`, ghi ra `.part` rồi mới đổi tên, và từ chối file quá `OTA_MAX_BYTES`. Nó chỉ đối
+người, vì người không bao giờ đi cửa này. Server băm sha256 và đếm byte **trong lúc** đọc thân vào bộ
+nhớ, từ chối file quá `OTA_MAX_BYTES`, rồi mới ghi một object vào bucket `releases`. Nó chỉ đối
 chiếu những gì đọc được mà không phải chép layout của repo: header ảnh app là định dạng chuẩn của
 ESP-IDF nên firmware được đối số phiên bản. Với model, server đọc đúng một thứ trong header
 `MDLS`: sha256 của nhánh `recog`, để biết bản ấy có đổi không gian embedding không (§7.5), và từ
@@ -8003,6 +8004,11 @@ truy vấn. Thêm một người vào kiosk là người ấy vào hàng; đổi
 hàng lại; người rời mọi kiosk thì ra khỏi hàng. Không ai phải nhớ gọi một hàm xếp việc ở chỗ đổi tên,
 nhập Excel hay thêm người vào máy.
 
+**Clip chỉ sống khi người ấy còn ở trên một kiosk.** `VoicesService.sweep()` xoá dòng `EmployeeVoice`
+và object của mọi người không còn ở trên kiosk đã duyệt nào. Nó chạy ở mỗi lần xin việc, và ngay sau
+mỗi lần xoá sinh trắc (nghỉ việc, rút đồng ý, §9.19) hay gỡ người khỏi một kiosk, nên clip của người
+đã nghỉ không nằm lại chờ worker bật. Người quay lại thì vào hàng như người mới; sinh lại mất vài giây.
+
 **Một lần xin việc là một hợp đồng có hạn.** Claim ghi lên dòng `EmployeeVoice` một mã claim (uuid),
 tên được giao và giờ claim. Lần nộp phải mang đúng mã ấy và tên được giao phải còn là tên hiện tại,
 nên clip sinh cho tên cũ sau khi tên đã đổi bị từ chối `VOICE_CLAIM_STALE`. Claim quá 10 phút
@@ -8026,9 +8032,15 @@ partition `assets` (§6.2.8).
 **Clip là WAV PCM 16 kHz, 16-bit, mono, đỉnh nửa thang**, như mọi clip của §6.2.8, đi qua đúng phép
 `shaped()` của `gen_voice.py`. Tên 2–4 âm tiết dài 0,58–1,05 s, nặng 18,6–33,6 KB. Máy chủ từ chối
 clip sai định dạng hay vượt 128 KiB (`VOICE_CLIP_INVALID`); 128 KiB là `STORAGE_SOUND_CAP_BYTES` của
-firmware, bản thứ hai ở `voices.service.ts` (§4.9). Clip nằm trong Postgres (cột `bytea`), không ở
-kho file: mỗi clip vài chục KB, chỉ người đang ở trên kiosk mới có, và nằm trong cơ sở dữ liệu thì đi
-cùng bản sao lưu đêm của §9.22.2.
+firmware, bản thứ hai ở `voices.service.ts` (§4.9).
+
+**Clip nằm trong MinIO, Postgres chỉ giữ sổ.** Object ở bucket `voices` của MinIO trong stack (§4.8),
+khoá `<employeeId>/<sha256>.wav`; dòng `EmployeeVoice` giữ tên, trạng thái, sha256 và cỡ. Kiosk không
+nói chuyện với MinIO: `api` đọc object rồi trả qua `GET /devices/me/voices/:employeeId`, nên MinIO vẫn
+chỉ nghe trong mạng nội bộ. Nộp clip mới cho cùng người thì object cũ bị xoá. Clip sinh lại được, nên
+MinIO không vào bản sao lưu đêm của §9.22.2: object mất thì lần kiosk xin nó, `api` đưa dòng ấy về
+`PENDING` và trả 404, rồi worker sinh lại. `api` vào MinIO bằng `MINIO_URL`, `MINIO_ACCESS_KEY`,
+`MINIO_SECRET_KEY` (§4.9); có `VOICE_WORKER_TOKEN` mà thiếu ba biến ấy thì `api` dừng lúc boot.
 
 **Kiosk hội tụ về danh sách của máy chủ.** `GET /devices/me/voices` trả `{employeeId, sha256, bytes}`
 của mọi người kiosk ấy đang giữ mà đã có clip. `svc_voice_sync()` so danh sách ấy với các file
@@ -8038,11 +8050,17 @@ trong danh sách thì xoá. Cả hai đường dùng vé máy của §7.3 và ch
 kiosk hỏi; người khác trả 404, như mọi đường đọc theo phạm vi (§9.4).
 
 **Bốn thứ đánh thức một lượt đồng bộ**, chạy trên `ota_task`, task đã giữ phiên HTTPS của máy (§5.2):
-1. broker lên lần đầu sau mỗi lần khởi động;
-2. lệnh `SYNC_VOICES`, máy chủ gửi khi một clip vừa nộp xong, tới mọi kiosk đang giữ người ấy;
+1. mỗi lần broker kết nối lại, kể cả lần đầu sau khởi động: máy vừa mất mạng có thể đã lỡ một lệnh;
+2. lệnh `SYNC_VOICES`, máy chủ gửi tới mọi kiosk đang giữ người ấy khi một clip vừa nộp xong và khi
+   tên của họ đổi (sửa hồ sơ hay nhập Excel), nên clip tên cũ rời máy sau vài giây dù worker đang tắt;
 3. 30 s sau lệnh roster cuối cùng máy áp dụng xong, loại nào cũng tính (§7.5): `UPSERT` đưa sang
    máy này một người có thể đã có clip từ trước, nên nó cũng cần một lượt;
 4. mỗi giờ một lần, lưới đỡ cho lệnh rơi lúc máy mất mạng.
+
+**Một lượt nhường lõi 0.** Mỗi GET là một lần bắt tay TLS, ECC tính bằng phần mềm trên lõi 0 cùng
+camera và LCD; bốn lần liền nhau lúc máy vừa lên đã bỏ đói IDLE0 quá 5 s, và bản fleet, nơi watchdog
+làm máy reset, quay về bản cũ (`docs/measurements/voice.md` §5). Nên lượt đầu chỉ chạy khi bản đang
+chạy đã ký nhận slot (§7.7) và máy đã lên 60 s, và `svc_voice` nghỉ 1 s sau mỗi GET.
 
 Một lượt đồng bộ chỉ so hai danh sách, nên chạy thừa không hại gì. Firmware cũ không biết
 `SYNC_VOICES`: bộ giải mã sinh từ hợp đồng từ chối giá trị lạ, lệnh không được trả lời và hết hạn
