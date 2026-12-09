@@ -5016,7 +5016,7 @@ backend/
     │   ├── scope/{scope.module.ts, scope.service.ts, viewer.ts,
     │   │          department-subtree.ts}   # ★ §9.4 — ai thấy ai; một phòng ban kéo theo cả nhánh dưới nó
     │   │   reach.ts                  # ★ §9.4 — route bàn giấy khai loại phạm vi; danh mục chung chỉ đọc khi bị giới hạn
-    │   ├── storage/object-store.ts   # ★ §4.8 — một cửa vào MinIO: bucket `releases` và `voices`
+    │   ├── storage/{storage.module.ts, object-store.ts}   # ★ §4.8 — một cửa vào MinIO: bucket `releases` và `voices`
     │   └── csv.ts                    # ★ một bộ ghi CSV cho mọi nơi xuất file
     ├── modules/
     │   ├── auth/     └── strategies/{jwt.strategy.ts, jwt-refresh.strategy.ts, device.strategy.ts}
@@ -6845,13 +6845,13 @@ Câu nhắc đi theo câu `Capture` đang hiện: `ui_kiosk_capture_cue()` trả
 
 **Không nói:** "Giữ nguyên" chỉ kéo dài 300 ms, ngắn hơn chính câu nói; "Lại gần hơn" và "Lùi lại một chút" ở màn quét bật lên với mọi người đi ngang; từ chối, ảnh giả, không nhận ra là cái trượt của người ta; lỗi ở màn `Capture` hiện chữ trước mặt người vận hành. `APP_SOUND_DENIED` và `APP_SOUND_SPOOF` vì thế không ai đẩy, và còn trong bảng để không phá hợp đồng của `app_events.h`. `APP_SOUND_ENROLL` cũng không ai đẩy: khe của nó giữ tiếng bíp để phát thay khi thiếu `thanks`.
 
-**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 188.788 B và bộ tiếng Anh 210.228 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
+**Câu nói theo ngôn ngữ của kiosk.** `audio_task` hỏi `ui_kiosk_language()` trước mỗi lần phát — mã ngôn ngữ màn đang nói, giữ trong RAM nên một lần mở cửa không phải chờ khoá NVS; khác bộ đang nạp thì nạp lại bộ `snd/<ngôn ngữ>/` rồi mới phát. Một vùng PSRAM `STORAGE_SOUND_POOL_BYTES` (320 KiB) cấp **một lần lúc lên** giữ `ok.wav` và sáu câu của ngôn ngữ đang chọn; đổi ngôn ngữ là đọc đè lên chính vùng ấy, không cấp phát gì thêm. Kể cả tiếng bíp, bộ tiếng Việt chiếm 189.428 B và bộ tiếng Anh 210.868 B của 327.680 B; `build_assets.py` từ chối bộ nào vượt. Câu nào thiếu thì im, riêng `thanks` thiếu thì phát tiếng bíp: kiosk đã ghi `assets` từ trước khi có các câu này vẫn kêu lúc mở cửa, vì OTA chưa có đường cho gói `ASSETS` (§7.7).
 
 **`ok.wav` là tiếng bíp sinh bằng code, không phải bản ghi.** `assets/sounds/gen_beep.py` viết `sounds/beep.wav`: một sin 2 kHz dài 150 ms, hai sườn cosin 5 ms để loa không lách cách lúc bật tắt, đỉnh nửa thang (−6 dBFS). Nửa thang cân hai đầu: `drv_audio` chỉ nhân xuống theo âm lượng nên file nhỏ thì thanh trượt không nâng lên được, còn ở 100 % âm lượng dòng amp vẫn dưới ngân sách rail 1 (§2.5). Đổi cao độ, độ dài hay độ to là sửa hằng số trong script, sinh lại file rồi dựng lại ảnh như trên.
 
 **Câu nói do TTS đọc, không phải bản ghi, và cả máy nói bằng một giọng.** `voice/gen_voice.py` đọc sáu câu ở hai thứ tiếng bằng KhanhTTS-OmniVoice (`kjanh/KhanhTTS-OmniVoice@20d056b8`, Apache 2.0, học tiếng Việt và tiếng Anh). Chỉ "Xin cảm ơn" tiếng Việt dùng giọng thiết kế `female, young adult, moderate pitch`; mười một câu còn lại, kể cả bộ tiếng Anh, **nhân bản giọng của chính bản ấy** (bản ấy cùng chữ của nó làm mẫu tham chiếu của OmniVoice). Giọng thiết kế bốc một người mới mỗi lần sinh, nên thiết kế riêng từng câu là mỗi câu một người: ECAPA-TDNN (SpeechBrain, VoxCeleb) chấm độ giống giọng của những câu như thế với câu cảm ơn chỉ −0,07…0,20, còn các câu nhân bản đang dùng được 0,35…0,51. Nhân bản từ mẫu tiếng Việt thì tiếng Anh mang giọng Việt; đó là giá của một giọng cho cả máy.
 
-**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên. Hai bản `hello` ("Xin chào.", "Hello.") chọn theo đúng luật ấy nhưng người nghe lại là Zipformer 30M của §7.8: nó nghe đúng 16/16 bản tiếng Việt và 14/16 bản tiếng Anh, có "hello" trong vốn từ dù học tiếng Việt, hai bản trượt ra "alo" (`docs/measurements/voice.md` §3).
+**Mỗi câu có độ dài đặt tay, và chỉ giữ bản nghe ra đúng từng chữ.** Để OmniVoice tự ước, bộ ước của nó nới câu ngắn ra (dưới ngưỡng thì nâng theo luỹ thừa 1/3), và model lấp phần thời gian thừa bằng cách đọc to chính chuỗi mô tả giọng hoặc nói lại câu: PhoWhisper nghe "xin cảm ơn female young adults", "nhìn thẳng vào camera nhìn thẳng vào camera", và bản "Thank you" chỉ còn "young adult". Nên `TAKES` trong script đặt cho từng câu một độ dài và một seed, chọn trong 16 bản ứng viên của câu ấy (bốn độ dài quanh 0,28 s mỗi âm tiết cộng 0,15 s, bốn seed): bản giữ lại phải được PhoWhisper-large nghe ra khớp từng chữ ở cả bản 24 kHz lẫn bản 16 kHz nạp vào máy, vì phép đổi tần số đủ lật "đã" thành "lã" hay "slightly" thành "slight"; trong số đó lấy các bản giống giọng câu cảm ơn nhất, cách nhau không quá 0,05, rồi bản ngắn nhất cho nhịp nói tự nhiên. Tiếng Anh đổi hai câu cho khỏi bị nuốt âm: "Turn slightly to the left/right" thay "Turn slightly left/right" (nghe ra "slight left" ở cả 18 bản) và "Your face has been saved" thay "Face saved" và "Your face is saved" (giọng nhân bản đọc ra "face save" ở 28 và "your face is safe" ở 27 trên 36 bản). Chữ trên màn giữ nguyên. Hai bản `hello` ("Xin chào,", "Hello,") chọn theo đúng luật ấy nhưng người nghe lại là Zipformer 30M của §7.8, có "hello" trong vốn từ dù học tiếng Việt; dấu phẩy giữ giọng ngân để tên nối tiếp như cùng một câu (`docs/measurements/voice.md` §6).
 
 Mỗi câu được đổi từ 24 kHz xuống 16 kHz, cắt lặng chừa 30 ms đầu và 120 ms đuôi cho âm tiết cuối tắt hẳn, vuốt hai đầu 5 ms và đưa đỉnh về nửa thang như tiếng bíp. Mỗi câu dài 0,48–1,36 s, `hello` ngắn nhất. Sinh lại bằng `make fw-voices`, chạy trong image của khối `voice/` (§7.8). Hai lần chạy trên cùng máy ra cùng từng byte; GPU hay driver khác thì không bảo đảm điều đó, nên file đã commit mới là nguồn, và đổi câu nào thì nghe lại câu ấy.
 
@@ -8040,7 +8040,7 @@ nói chuyện với MinIO: `api` đọc object rồi trả qua `GET /devices/me/
 chỉ nghe trong mạng nội bộ. Nộp clip mới cho cùng người thì object cũ bị xoá. Clip sinh lại được, nên
 MinIO không vào bản sao lưu đêm của §9.22.2: object mất thì lần kiosk xin nó, `api` đưa dòng ấy về
 `PENDING` và trả 404, rồi worker sinh lại. `api` vào MinIO bằng `MINIO_URL`, `MINIO_ACCESS_KEY`,
-`MINIO_SECRET_KEY` (§4.9); có `VOICE_WORKER_TOKEN` mà thiếu ba biến ấy thì `api` dừng lúc boot.
+`MINIO_SECRET_KEY` (§4.9), thiếu một biến là `api` dừng lúc boot.
 
 **Kiosk hội tụ về danh sách của máy chủ.** `GET /devices/me/voices` trả `{employeeId, sha256, bytes}`
 của mọi người kiosk ấy đang giữ mà đã có clip. `svc_voice_sync()` so danh sách ấy với các file
@@ -8073,10 +8073,14 @@ lượt chấm công không bao giờ mất vì một clip tên, và lượt đ�
 
 **Câu nói ghép trong PSRAM, phát trong một lần bật amp.** `q_audio` chở cặp `(app_sound_t,
 employeeId)`. Với `APP_SOUND_OK` mang mã người, khi bộ ngôn ngữ đang nạp có `hello` và flash có clip
-tên, `audio_task` chép "Xin chào", 80 ms lặng rồi tên vào vùng PSRAM `STORAGE_VOICE_SENTENCE_BYTES`
-(192 KiB, cấp một lần lúc lên) và phát cả câu một lần: hai lần phát liền nhau là hai lần bật tắt amp,
-và khoảng hở giữa chúng nghe như máy vấp. Thiếu một trong hai thì phát `thanks` như §6.2.8. Màn tiếng
-Anh nói "Hello" rồi đọc tên bằng giọng Việt. 🔬 Thời gian đọc một clip tên từ LittleFS chưa đo; nó
+tên, `audio_task` ghép câu trong vùng PSRAM `STORAGE_VOICE_SENTENCE_BYTES` (192 KiB, cấp một lần lúc
+lên) và phát cả câu một lần: hai lần phát liền nhau là hai lần bật tắt amp, và khoảng hở giữa chúng
+nghe như máy vấp. Mỗi clip của §6.2.8 có 30 ms lặng đầu và 120 ms đuôi cho chính nó; ghép nguyên hai
+clip thì chỗ nối lặng hơn 200 ms và nghe khựng. Nên `audio_task` cắt "Xin chào" ở 40 ms sau mẫu cuối
+còn trên −40 dB so với đỉnh, cắt tên ở 10 ms trước mẫu đầu như thế, và nối bằng 60 ms lặng: chỗ nối
+còn khoảng 110 ms, như một dấu phẩy khi nói. `hello` đọc là "Xin chào," cho giọng còn ngân chứ không
+hạ như cuối câu. Thiếu một trong hai thì phát `thanks` như §6.2.8. Màn tiếng Anh nói "Hello" rồi đọc
+tên bằng giọng Việt. 🔬 Thời gian đọc một clip tên từ LittleFS chưa đo; nó
 xảy ra trên `audio_task`, sau khi cửa đã mở.
 
 **Hai thứ bí mật, hai phạm vi.** Worker gửi `VOICE_WORKER_TOKEN`, so bằng băm và so thời gian không
