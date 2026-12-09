@@ -1,13 +1,19 @@
 # Giọng đọc tên trên kiosk
 
 Số đo của KẾ HOẠCH §7.8: một clip tên sinh bằng giọng của §6.2.8 dài bao nhiêu, nặng bao nhiêu, mất
-bao lâu, và PhoWhisper nghe lại có đúng tên không.
+bao lâu, và bộ nghe lại có nghe ra đúng tên không.
 
 ## Mục lục
 
 - [1. Clip tên đầu tiên, 09/12](#1-clip-tên-đầu-tiên-0912)
   - [1.1 Cách đo](#11-cách-đo)
   - [1.2 Kết quả](#12-kết-quả)
+- [2. Zipformer 30M nghe lại cùng 18 bản, 09/12](#2-zipformer-30m-nghe-lại-cùng-18-bản-0912)
+  - [2.1 Cách đo](#21-cách-đo)
+  - [2.2 Kết quả](#22-kết-quả)
+- [3. Take `hello` của hai thứ tiếng, 09/12](#3-take-hello-của-hai-thứ-tiếng-0912)
+  - [3.1 Cách đo](#31-cách-đo)
+  - [3.2 Kết quả](#32-kết-quả)
 
 ## 1. Clip tên đầu tiên, 09/12
 
@@ -30,9 +36,59 @@ thang. PhoWhisper-large (`vinai/PhoWhisper-large`, fp16) nghe lại bản 16 kHz
 | "Xin chào Đỗ Văn Việt." | 5 | 1,26–1,38 s | 40.364–44.204 B | 1,13–1,35 s | đúng 3/3 |
 | "Xin chào Nguyễn Thị Minh Anh." | 6 | 1,64–1,68 s | 52.524–53.804 B | 1,25–1,95 s | đúng 3/3 |
 
-17 trong 18 bản khớp từng chữ. Bản lệch là cùng một seed của cùng một tên ở cả hai câu, và lệch đúng
-một thanh điệu, nên phải có bước nghe lại trước khi nộp.
+16 trong 18 bản khớp từng chữ. Hai bản lệch là cùng một seed của cùng một tên ở cả hai câu, và lệch
+đúng một thanh điệu, nên phải có bước nghe lại trước khi nộp.
 
 Câu kèm "Xin chào" nặng gấp 1,6–2,2 lần tên trơn. KẾ HOẠCH §7.8 vì thế chỉ lưu tên và ghép với clip
 `hello` cố định trên máy. Với ngân sách 1 MiB của thư mục `voice/`, tên 2–4 âm tiết cho khoảng 30–55
 clip.
+
+## 2. Zipformer 30M nghe lại cùng 18 bản, 09/12
+
+### 2.1 Cách đo
+
+Thăm dò một lần ở scratchpad. Người nghe là gói `sherpa-onnx-zipformer-vi-30M-int8-2026-02-09`, sha256
+từng file khớp mục `asr_service` của `ml/configs/common/tts.yaml` bên esp-sr; sherpa-onnx 2.0.3,
+`modified_beam_search`, 4 luồng CPU của laptop. Nó nghe đúng 18 file WAV 16 kHz của §1, không sinh lại
+bản nào, nên hai người nghe được so trên cùng một tiếng. Tải và giải nén gói mất 4,9 s, nạp model 0,68 s.
+
+### 2.2 Kết quả
+
+| Câu | Zipformer nghe ra | Nghe một bản |
+|---|---|---|
+| "Lê Hùng." | đúng 2/3; seed 1 ra "lê hồng" | 13–17 ms |
+| "Đỗ Văn Việt." | đúng 3/3 | 17–23 ms |
+| "Nguyễn Thị Minh Anh." | đúng 3/3 | 17–19 ms |
+| "Xin chào Lê Hùng." | đúng 2/3; seed 1 ra "xin chào lê hồng" | 18–28 ms |
+| "Xin chào Đỗ Văn Việt." | đúng 3/3 | 23–24 ms |
+| "Xin chào Nguyễn Thị Minh Anh." | đúng 3/3 | 24–30 ms |
+
+Zipformer ra đúng phán quyết của PhoWhisper ở cả 18 bản: 16 bản khớp, hai bản lệch là seed 1 của
+"Lê Hùng", lệch cùng một thanh điệu. Nó chạy trên CPU, nên OmniVoice không phải chia 4 GB của GPU.
+
+## 3. Take `hello` của hai thứ tiếng, 09/12
+
+### 3.1 Cách đo
+
+Thăm dò một lần ở scratchpad, trong môi trường OmniVoice của esp-sr cộng sherpa-onnx 2.0.3. Mỗi thứ
+tiếng 16 bản ứng viên, "Xin chào." và "Hello.": độ dài 0,55, 0,65, 0,75, 0,85 s nhân bốn seed 0–3,
+giọng nhân bản từ bản "Xin cảm ơn" như mọi câu của KẾ HOẠCH §6.2.8. Zipformer của §2 nghe bản 16 kHz
+sau `shaped()` và bản 24 kHz gốc. Độ giống giọng là cosine giữa vector ECAPA-TDNN
+(`speechbrain/spkrec-ecapa-voxceleb`, speechbrain 1.1.2, CPU) của bản ấy và của `vi/thanks.wav` đã
+commit; trên thước này mười câu đang có trong `assets` được 0,433–0,564.
+
+### 3.2 Kết quả
+
+| Thứ tiếng | Nghe đúng ở cả 16 kHz và 24 kHz | Giống giọng | Dài sau `shaped()` | Sinh một bản |
+|---|---|---|---|---|
+| vi | 16/16 ra "xin chào" | 0,298–0,508 | 0,49–0,76 s | 1,12–1,59 s |
+| en | 14/16 ra "hello"; 0,75 s seed 0 và 0,85 s seed 3 ra "alo" ở 16 kHz | 0,289–0,519 | 0,52–0,74 s | 1,17–1,82 s |
+
+Zipformer học tiếng Việt nhưng có "hello" trong vốn từ, nên kiểm được cả bản tiếng Anh. Theo luật của
+KẾ HOẠCH §6.2.8, trong các bản nghe đúng lấy những bản cách bản giống giọng nhất không quá 0,05 rồi bản
+ngắn nhất:
+
+| Thứ tiếng | Bản giống nhất | Trong 0,05 | Giữ | Cỡ WAV |
+|---|---|---|---|---|
+| vi | 0,65 s seed 2: 0,508 | 0,65 s seed 2 (0,61 s), 0,55 s seed 3 (0,49 s), 0,75 s seed 1 (0,69 s) | 0,55 s seed 3: 0,49 s, 0,487 | 15.724 B |
+| en | 0,55 s seed 0: 0,519 | chỉ bản ấy | 0,55 s seed 0: 0,53 s, 0,519 | 17.004 B |
