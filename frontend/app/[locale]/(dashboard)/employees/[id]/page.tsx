@@ -114,7 +114,9 @@ interface Standing extends Device {
 
 /** Where this person's spoken name stands (KEHOACH 7.8). */
 interface VoiceStanding {
-  state: "NONE" | "PENDING" | "READY" | "FAILED";
+  state: "NONE" | "QUEUED" | "MAKING" | "READY" | "FAILED";
+  seconds: number | null;
+  workerOn: boolean;
 }
 
 interface Punch {
@@ -145,7 +147,15 @@ interface Consent {
 }
 
 const STANDING_TONE: Record<Standing["state"], Tone> = { ASSIGNED: "waiting", ENROLLED: "good", RETAKE: "waiting" };
-const VOICE_TONE: Record<VoiceStanding["state"], Tone> = { NONE: "idle", PENDING: "waiting", READY: "good", FAILED: "bad" };
+const VOICE_TONE: Record<VoiceStanding["state"], Tone> = {
+  NONE: "idle",
+  QUEUED: "waiting",
+  MAKING: "waiting",
+  READY: "good",
+  FAILED: "bad",
+};
+// The worker answers within seconds, so the card follows it while a name is on its way.
+const VOICE_POLL_MS = 4000;
 const LOGIN_TONE: Record<LoginState["state"], Tone> = { none: "idle", pending: "waiting", active: "good", locked: "bad" };
 
 function day(value: string | null): string {
@@ -282,6 +292,8 @@ export default function EmployeePage() {
     queryKey: ["voices", "employee", id],
     enabled: writesPeople,
     queryFn: async () => (await api.get<VoiceStanding>(`/voices/employees/${id}`)).data,
+    refetchInterval: (query) =>
+      query.state.data?.state === "QUEUED" || query.state.data?.state === "MAKING" ? VOICE_POLL_MS : false,
   });
 
   const consents = useQuery({
@@ -725,9 +737,16 @@ export default function EmployeePage() {
           <div className="flex flex-col gap-1">
             <span className="flex items-center justify-between gap-3">
               <span className="text-kumo-subtle">{t("voiceLabel")}</span>
-              <StatePill tone={VOICE_TONE[voice.data.state]}>{t(`voice${voice.data.state}`)}</StatePill>
+              <StatePill tone={VOICE_TONE[voice.data.state]}>
+                {voice.data.state === "READY" && voice.data.seconds !== null
+                  ? t("voiceREADYSeconds", { seconds: format.number(voice.data.seconds, { maximumFractionDigits: 1 }) })
+                  : t(`voice${voice.data.state}`)}
+              </StatePill>
             </span>
             {voice.data.state === "FAILED" ? <p className="text-sm text-kumo-subtle">{t("voiceFailedHint")}</p> : null}
+            {voice.data.state === "QUEUED" && !voice.data.workerOn ? (
+              <p className="text-sm text-kumo-subtle">{t("voiceWorkerOff")}</p>
+            ) : null}
           </div>
         ) : null}
         <Button
