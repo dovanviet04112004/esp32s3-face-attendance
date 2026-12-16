@@ -4,15 +4,15 @@
 \chapter{BẢNG CHÂN GPIO}
 \label{appendix:chan}
 
-Bảng~\ref{tab:chan} liệt kê chân của board ESP32-S3-CAM, lấy từ tệp \texttt{app\_config.h}
-của thành phần \texttt{bsp\_board}. Ba đường cuối nằm trên PCF8574 chứ không trên chip.
+Bảng~\ref{tab:chan} liệt kê chân của board ESP32-S3-CAM theo tệp \texttt{app\_config.h}.
+Ba đường ở cuối bảng nằm trên bộ mở rộng PCF8574.
 
 \begin{table}[!htb]
 \centering
 \small
 \caption{Phân bổ chân của máy chấm công.}
 \label{tab:chan}
-\begin{tabular}{|L{3.2cm}|L{4.4cm}|L{5.9cm}|}
+\begin{tabular}{|L{2.6cm}|L{5.1cm}|L{5.9cm}|}
 \hline
 \textbf{Khối} & \textbf{Tín hiệu} & \textbf{Chân} \\
 \hline
@@ -52,15 +52,15 @@ MAX98357A & SD & PCF8574 P3 \\
 \chapter{BẢN GHI LƯỢT CHẤM}
 \label{appendix:ban_ghi}
 
-Bảng~\ref{tab:ban_ghi} là bố cục bản ghi 48~B trong nhật ký lượt chấm. Bố cục này khai ở
-tệp \mbox{\texttt{storage\_format.h}} của thành phần \texttt{sys\_storage}.
+Bảng~\ref{tab:ban_ghi} là bố cục bản ghi 48~B trong nhật ký lượt chấm, khai ở tệp
+\mbox{\texttt{storage\_format.h}}.
 
 \begin{table}[!htb]
 \centering
 \small
 \caption{Bố cục bản ghi lượt chấm.}
 \label{tab:ban_ghi}
-\begin{tabular}{|c|c|L{3.8cm}|L{6.4cm}|}
+\begin{tabular}{|c|c|L{3.5cm}|L{7.7cm}|}
 \hline
 \textbf{Vị trí} & \textbf{Cỡ} & \textbf{Trường} & \textbf{Ý nghĩa} \\
 \hline
@@ -78,11 +78,11 @@ tệp \mbox{\texttt{storage\_format.h}} của thành phần \texttt{sys\_storage
 \hline
 27 & 2 & \texttt{liveness\_score} & Điểm sống, dạng Q8.8 \\
 \hline
-29 & 1 & \texttt{flags} & Đã mở thanh chắn, thu lúc mất mạng, giờ chưa đồng bộ NTP \\
+29 & 1 & \texttt{flags} & Cờ mở thanh chắn, mất mạng, chưa có giờ NTP \\
 \hline
-30 & 2 & \texttt{model\_version} & 16 bit thấp của crc32 tiêu đề gói mô hình đang chạy, máy chủ kiểm rồi bỏ \\
+30 & 2 & \texttt{model\_version} & 16 bit thấp của CRC32 gói mô hình đang chạy \\
 \hline
-32 & 12 & \texttt{reserved} & Để dành \\
+32 & 12 & \texttt{reserved} & Dự trữ \\
 \hline
 44 & 4 & \texttt{crc32} & Kiểm tra toàn vẹn \\
 \hline

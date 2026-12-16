@@ -1,11 +1,10 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-Chương này đi từ yêu cầu tới thiết kế. Mục~\ref{section:3.1} đặt các tác nhân, ca
-sử dụng và yêu cầu, mỗi yêu cầu mang một mã để các mục sau viện dẫn lại. Các mục
-còn lại trình bày kiến trúc tổng thể, phần cứng, pipeline AI, firmware, bản tin
-MQTT, cơ sở dữ liệu, API và giao diện. Chương này nói hệ thống gồm những gì và vì
-sao, còn cách làm nằm ở Chương~\ref{chapter:Implementation}.
+Chương này đi từ yêu cầu tới thiết kế. Mục~\ref{section:3.1} xác định các tác nhân, ca sử dụng và yêu cầu; mỗi yêu
+cầu mang một mã để các mục sau viện dẫn lại. Các mục còn lại trình bày kiến trúc tổng thể, phần cứng, pipeline AI,
+firmware, bản tin MQTT, cơ sở dữ liệu, API và giao diện. Chương này trình bày hệ thống gồm những gì và lý do thiết kế,
+còn cách hiện thực nằm ở Chương~\ref{chapter:Implementation}.
 
 \section{Phân tích yêu cầu}
 \label{section:3.1}
@@ -13,10 +12,10 @@ sao, còn cách làm nằm ở Chương~\ref{chapter:Implementation}.
 \subsection{Tác nhân và ca sử dụng}
 \label{section:3.1.1}
 
-Hệ thống có năm nhóm người dùng và một tác nhân là máy chấm công, liệt kê ở
-Bảng~\ref{tab:tac_nhan}. Vai quản lý không ai giao tay mà tự tính từ cây báo cáo: ai
-có người dưới quyền thì mang vai đó. Tài khoản chưa ai giao việc mang vai thứ sáu,
-\texttt{VIEWER}, và chỉ thấy chính mình.
+Hệ thống có năm nhóm người dùng và một tác nhân là máy chấm công, liệt kê ở Bảng~\ref{tab:tac_nhan}. Vai quản lý không
+được gán thủ công mà tự suy ra từ cây báo cáo: người có nhân viên dưới quyền thì mang vai này. Tài khoản chưa được giao
+vai nào mang vai thứ sáu, \texttt{VIEWER}, và chỉ xem được dữ liệu của chính mình. Ba vai \texttt{HR}, \texttt{PAYROLL} và
+\texttt{ADMIN} được gọi chung là vai nghiệp vụ.
 
 \begin{table}[!htb]
 \centering
@@ -29,7 +28,7 @@ có người dưới quyền thì mang vai đó. Tài khoản chưa ai giao vi�
 \hline
 Nhân viên & \texttt{EMPLOYEE} & Chấm công tại máy, xem công, phép, phiếu lương của mình, gửi đơn \\
 \hline
-Quản lý & \texttt{MANAGER} & Duyệt đơn và xem người trong cây dưới quyền, không xem lương và giấy tờ riêng của họ \\
+Quản lý & \texttt{MANAGER} & Duyệt đơn và xem thông tin người dưới quyền, không xem lương và giấy tờ riêng của họ \\
 \hline
 Nhân sự & \texttt{HR} & Hồ sơ, hợp đồng, ca làm, bảng công, phép, mở lượt đăng ký khuôn mặt \\
 \hline
@@ -42,10 +41,8 @@ Máy chấm công & Không có & Gửi lượt chấm và trạng thái, nhận 
 \end{tabular}
 \end{table}
 
-Hình~\ref{fig:use_case} là sơ đồ ca sử dụng tổng quát. Bên trái là việc của nhân viên,
-quản lý và nhân sự, bên phải là việc của kế toán lương và quản trị. Ca đăng ký khuôn
-mặt có hai tác nhân vì nhân sự mở lượt còn nhân viên đứng trước máy. Ca duyệt đơn có hai
-tác nhân vì đơn đi tới quản lý hoặc nhân sự.
+Hình~\ref{fig:use_case} là sơ đồ ca sử dụng tổng quát. Bên trái là các ca của nhân viên, quản lý và nhân sự, bên phải là
+các ca của kế toán lương và quản trị. Ca đăng ký khuôn mặt có hai tác nhân: nhân sự mở lượt đăng ký còn nhân viên đứng trước máy. Ca duyệt đơn cũng vậy, đơn được chuyển tới quản lý hoặc nhân sự.
 
 \begin{figure}[!htb]
 \centering
@@ -54,10 +51,9 @@ tác nhân vì đơn đi tới quản lý hoặc nhân sự.
 \label{fig:use_case}
 \end{figure}
 
-Hình~\ref{fig:uc_may}, Hình~\ref{fig:uc_ban_giay} và Hình~\ref{fig:uc_nhan_vien} phân rã sơ đồ tổng quát theo ba nhóm việc. Ở phần
-máy chấm công, chấm công và đăng ký khuôn mặt cùng gọi ca xác thực khuôn mặt, vì đăng ký đi qua đúng đường phát hiện và chống giả mạo
-của chấm công. Máy chấm công là tác nhân của các ca do chính nó mở: xin duyệt ở lần khởi động đầu, gửi lượt chấm và nhịp sống, nhận
-bản cập nhật. Nhân viên phải đồng ý xử lý dữ liệu khuôn mặt trước khi được gán vào máy, và rút đồng ý thì mẫu bị xóa trên mọi máy.
+Hình~\ref{fig:uc_may}, Hình~\ref{fig:uc_ban_giay} và Hình~\ref{fig:uc_nhan_vien} phân rã sơ đồ tổng quát theo ba nhóm chức
+năng. Ở nhóm máy chấm công, đăng ký khuôn mặt đi qua đúng các bước phát hiện và chống giả mạo của chấm công, và hai ca này cùng dùng ca xác thực khuôn mặt. Máy chấm công là tác nhân của các ca do nó khởi phát: xin duyệt lần đầu, gửi lượt chấm và nhịp sống, nhận bản cập nhật. Nhân viên phải đồng ý cho xử lý dữ liệu khuôn mặt trước khi được gán
+vào máy, và khi rút đồng ý, mẫu bị xóa trên mọi máy.
 
 \begin{figure}[!htb]
 \centering
@@ -66,30 +62,20 @@ bản cập nhật. Nhân viên phải đồng ý xử lý dữ liệu khuôn m�
 \label{fig:uc_may}
 \end{figure}
 
-Hình~\ref{fig:uc_ban_giay} là phần của các vai bàn giấy. Mỗi loại việc chờ duyệt có đúng một bàn: đề nghị sửa hồ sơ, lượt chấm bị
-giữ và tạm ứng do nhân sự duyệt, khiếu nại phiếu lương và người phụ thuộc do kế toán lương trả lời, còn giấy xác nhận thì cả hai bàn
-cùng cấp. Quản lý chỉ duyệt đơn và xem công của người trong cây dưới quyền.
+Hình~\ref{fig:uc_ban_giay} là các ca của vai nghiệp vụ. Mỗi loại yêu cầu do đúng một bộ phận xử lý: nhân sự duyệt đề nghị sửa
+hồ sơ, lượt chấm bị giữ và tạm ứng; kế toán lương trả lời khiếu nại phiếu lương và duyệt người phụ thuộc; riêng giấy xác nhận
+thì cả hai bộ phận đều cấp được. Quản lý chỉ duyệt đơn và xem công của người dưới quyền.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics{drawio/uc_ban_giay}
-\caption{Phân rã ca sử dụng của các vai bàn giấy.}
+\caption{Phân rã ca sử dụng của các vai nghiệp vụ.}
 \label{fig:uc_ban_giay}
 \end{figure}
 
-Hình~\ref{fig:uc_nhan_vien} là phần nhân viên làm trên điện thoại. Quản lý cũng là nhân viên nên có đủ các ca này. Năm loại đơn đi
-chung một ca vì chúng đi cùng một luồng gửi và duyệt.
+Hình~\ref{fig:uc_nhan_vien} là các ca nhân viên thực hiện trên điện thoại. Quản lý cũng là nhân viên và có đủ các ca này. Năm loại đơn có cùng luồng gửi và duyệt được gộp vào một ca.
 
-\begin{figure}[!htb]
-\centering
-\includegraphics{drawio/uc_nhan_vien}
-\caption{Phân rã ca sử dụng của nhân viên trên điện thoại.}
-\label{fig:uc_nhan_vien}
-\end{figure}
-
-Năm bảng dưới đặc tả các ca có nhiều bên tham gia nhất. Bảng~\ref{tab:uc_cham} là ca
-chính của máy chấm công. Máy ghi lượt xuống flash trước khi gửi, nên ca này không phụ
-thuộc mạng (F5).
+Năm bảng tiếp theo đặc tả các ca có nhiều bên tham gia nhất. Bảng~\ref{tab:uc_cham} là ca chính của máy chấm công. Ca này không phụ thuộc vào mạng (F5): máy ghi lượt chấm xuống flash trước rồi mới gửi.
 
 \begin{table}[!htb]
 \centering
@@ -100,20 +86,18 @@ thuộc mạng (F5).
 \hline
 \textbf{Tác nhân} & Nhân viên \\
 \hline
-\textbf{Tiền điều kiện} & Người đó đã có mẫu khuôn mặt trên máy, máy đã nạp được gói mô hình \\
+\textbf{Tiền điều kiện} & Người đó đã có mẫu khuôn mặt trên máy, máy đã nạp gói mô hình \\
 \hline
-\textbf{Luồng chính} & (1)~Người bước vào tầm cảm biến, máy thức. (2)~Máy phát hiện mặt trong khung ngắm và chờ hộp mặt ổn định qua 2 lần phát hiện. (3)~Máy chấm mặt là thật. (4)~Máy tạo vector đặc trưng, so với các mẫu, điểm cao nhất từ 0,45 trở lên. (5)~Máy mở thanh chắn, kêu bíp, hiện tên. (6)~Máy ghi lượt chấm xuống flash rồi gửi lên máy chủ \\
+\textbf{Luồng chính} & (1)~Người dùng bước vào tầm cảm biến, máy chuyển sang trạng thái hoạt động. (2)~Máy phát hiện khuôn mặt trong khung ngắm và chờ hộp mặt ổn định qua 2 lần phát hiện. (3)~Máy xác định đó là mặt thật. (4)~Máy tạo vector đặc trưng và so với các mẫu, điểm cao nhất từ 0,45 trở lên. (5)~Máy mở thanh chắn, hiện tên và nói ``Xin chào'' kèm tên. (6)~Máy ghi lượt chấm xuống flash rồi gửi lên máy chủ \\
 \hline
-\textbf{Luồng rẽ} & Mặt giả: sau 3 lần thử, máy báo từ chối. Không nhận ra: sau 2 lần thử, máy báo chưa nhận ra. Người vừa chấm rời đi rồi quay lại trong 5 phút: thanh chắn vẫn mở, không sinh lượt mới. Mất mạng: lượt nằm trong flash, có mạng thì gửi \\
+\textbf{Luồng rẽ} & Mặt giả: sau 3 lần thử, máy báo từ chối. Không nhận ra: sau 2 lần thử, máy báo chưa nhận ra. Chưa có tệp giọng đọc tên: máy nói ``Xin cảm ơn''. Người vừa chấm rời đi rồi quay lại trong 5 phút: thanh chắn vẫn mở, không tạo lượt mới. Mất mạng: lượt nằm trong flash và được gửi khi có mạng \\
 \hline
 \textbf{Hậu điều kiện} & Có một lượt chấm trên flash, sau đó có đúng một dòng trên máy chủ \\
 \hline
 \end{tabular}
 \end{table}
 
-Bảng~\ref{tab:uc_dang_ky} là ca nối máy với máy chủ qua khuôn mặt. Người vận hành chọn tên
-trên màn hình, không gõ mã, vì gõ nhầm là buộc khuôn mặt người này vào hồ sơ người kia và
-lỗi đó chỉ lộ ra khi đối chiếu bảng lương.
+Bảng~\ref{tab:uc_dang_ky} là ca gán khuôn mặt của một người với hồ sơ trên máy chủ. Người vận hành chọn tên trên màn hình chứ không nhập mã. Nhập nhầm một mã là gán khuôn mặt người này vào hồ sơ người khác, và lỗi đó chỉ được phát hiện khi đối chiếu bảng lương.
 
 \begin{table}[!htb]
 \centering
@@ -126,7 +110,7 @@ lỗi đó chỉ lộ ra khi đối chiếu bảng lương.
 \hline
 \textbf{Tiền điều kiện} & Nhân viên đã đồng ý cho xử lý dữ liệu sinh trắc \\
 \hline
-\textbf{Luồng chính} & (1)~Nhân sự gán người vào máy trên dashboard, máy chủ đẩy tên xuống danh sách chờ của máy. (2)~Trên máy, người vận hành chọn tên ở màn Thêm người. (3)~Người được chụp nhìn thẳng, nghiêng trái, nghiêng phải; mỗi mẫu giữ được máy kêu một tiếng bíp. (4)~Đủ 3 mẫu, máy ghi bảng mẫu xuống flash. (5)~Máy gửi từng mẫu lên máy chủ tới khi broker xác nhận. (6)~Máy chủ mã hóa mẫu và đánh dấu cặp máy, người đã đăng ký \\
+\textbf{Luồng chính} & (1)~Nhân sự gán người vào máy trên dashboard, máy chủ đẩy tên xuống danh sách chờ của máy. (2)~Trên máy, người vận hành chọn tên ở màn Thêm người. (3)~Máy đọc câu nhắc cho từng tư thế nhìn thẳng, nghiêng trái, nghiêng phải và giữ một mẫu ở mỗi tư thế. (4)~Đủ 3 mẫu, máy ghi bảng mẫu xuống flash và báo đã lưu bằng giọng nói. (5)~Máy gửi từng mẫu lên máy chủ tới khi broker xác nhận. (6)~Máy chủ mã hóa mẫu và đánh dấu người đó đã đăng ký trên máy \\
 \hline
 \textbf{Luồng rẽ} & Chưa có đồng ý: máy chủ từ chối gán với mã \texttt{BIOMETRIC\_CONSENT\_MISSING}. Bỏ dở: các mẫu đã lấy bị xóa. Mất mạng: mẫu mang cờ chưa báo và được gửi khi nối lại \\
 \hline
@@ -135,8 +119,14 @@ lỗi đó chỉ lộ ra khi đối chiếu bảng lương.
 \end{tabular}
 \end{table}
 
-Bảng~\ref{tab:uc_don} là ca đơn nghỉ. Số dư bị giữ chỗ ngay lúc gửi, nên hai đơn cùng chờ
-duyệt không tiêu quá số ngày còn lại.
+\begin{figure}[!htb]
+\centering
+\includegraphics{drawio/uc_nhan_vien}
+\caption{Phân rã ca sử dụng của nhân viên trên điện thoại.}
+\label{fig:uc_nhan_vien}
+\end{figure}
+
+Bảng~\ref{tab:uc_don} là ca đơn nghỉ. Số dư được giữ chỗ ngay khi gửi để hai đơn cùng chờ duyệt không vượt quá số ngày còn lại.
 
 \begin{table}[!htb]
 \centering
@@ -158,9 +148,8 @@ duyệt không tiêu quá số ngày còn lại.
 \end{tabular}
 \end{table}
 
-Hình~\ref{fig:hd_don} là quy trình của ca này. Người duyệt là quản lý trực tiếp hoặc người được quản lý ủy quyền, và đơn của người không có
-ai phía trên thì tới bàn nhân sự. Ngày công đã dựng mà rơi vào đơn vừa duyệt được đổi ngay trong giao dịch duyệt, nên bảng công không
-phải chờ lượt dựng đêm sau. Nhân viên hủy đơn khi chưa ai duyệt thì phần giữ chỗ cũng được trả lại.
+Hình~\ref{fig:hd_don} là quy trình của ca này. Người duyệt là quản lý trực tiếp hoặc người được quản lý ủy quyền; đơn của người
+không có cấp trên được chuyển tới bộ phận nhân sự. Nếu ngày nghỉ đã có dòng ngày công, dòng đó được cập nhật ngay trong giao dịch duyệt.
 
 \begin{figure}[!htb]
 \centering
@@ -169,22 +158,22 @@ phải chờ lượt dựng đêm sau. Nhân viên hủy đơn khi chưa ai duy�
 \label{fig:hd_don}
 \end{figure}
 
-Hình~\ref{fig:td_duyet_don} là bước duyệt của ca này, vẽ theo ba loại lớp phân tích. Lớp biên (boundary) là chỗ tác nhân thao tác,
-tức hộp chờ duyệt trên dashboard. Lớp điều khiển (control) giữ luật của ca, gồm \texttt{LeaveController} nhận yêu cầu và
-\texttt{LeaveService} kiểm quyền rồi ghi. Lớp thực thể (entity) là các bảng mà phép duyệt ghi vào. Lệnh đổi trạng thái chỉ khớp khi đơn
-còn \texttt{PENDING}, nên hai người cùng bấm duyệt thì người sau nhận mã \texttt{REQUEST\_ALREADY\_DECIDED} và số dư không bị trừ hai
-lần. Lệnh này cùng phép trừ số dư và phép đổi ngày công chạy trong một giao dịch.
+\begin{samepage}
+Hình~\ref{fig:td_duyet_don} là bước duyệt của ca này, vẽ theo ba loại lớp phân tích: lớp biên là hộp chờ duyệt, nơi tác nhân thao tác; lớp điều khiển
+giữ quy tắc của ca, gồm \texttt{LeaveController} và \texttt{LeaveService}; lớp thực thể là các bảng mà phép duyệt ghi vào.
+\par\end{samepage}
+
+Lệnh đổi trạng thái chỉ khớp khi đơn còn \texttt{PENDING}. Khi hai người cùng duyệt, người sau nhận mã \texttt{REQUEST\_ALREADY\_DECIDED} và số dư
+không bị trừ hai lần. Lệnh này cùng phép trừ số dư và phép đổi ngày công chạy trong một giao dịch.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics{drawio/td_duyet_don}
-\caption{Trình tự duyệt một đơn nghỉ theo lớp biên, điều khiển và thực thể.}
+\caption[Trình tự duyệt một đơn nghỉ.]{Trình tự duyệt một đơn nghỉ theo lớp biên, điều khiển và thực thể.}
 \label{fig:td_duyet_don}
 \end{figure}
 
-Bảng~\ref{tab:uc_luong} là ca kỳ lương. Mỗi kỳ thuộc đúng một pháp nhân, vì lương, bảo hiểm,
-thuế và chuyển khoản đều đi theo bên đứng tên hợp đồng. Một kỳ chạy được nhiều lượt nháp,
-nhưng chỉ khi chốt thì phiếu mới là bản chính thức.
+Bảng~\ref{tab:uc_luong} là ca kỳ lương. Lương, bảo hiểm, thuế và chuyển khoản đều theo đơn vị ký hợp đồng, và mỗi kỳ thuộc đúng một pháp nhân. Một kỳ chạy được nhiều lượt nháp, nhưng chỉ khi chốt thì phiếu mới trở thành chính thức.
 
 \begin{table}[!htb]
 \centering
@@ -197,7 +186,7 @@ nhưng chỉ khi chốt thì phiếu mới là bản chính thức.
 \hline
 \textbf{Tiền điều kiện} & Tháng lương đã bắt đầu, pháp nhân có chính sách hiệu lực \\
 \hline
-\textbf{Luồng chính} & (1)~Mở kỳ cho một pháp nhân. (2)~Chạy một lượt tính, việc nền sinh phiếu nháp. (3)~Soát phiếu, sửa đầu vào rồi chạy lại nếu cần. (4)~Sau khi hết tháng, chốt kỳ: đầu vào đóng băng, phiếu mang bản chép tài khoản ngân hàng. (5)~Xuất tệp ngân hàng, đánh dấu đã trả, gửi phiếu cho nhân viên \\
+\textbf{Luồng chính} & (1)~Mở kỳ cho một pháp nhân. (2)~Chạy một lượt tính, việc nền sinh phiếu nháp. (3)~Soát phiếu, sửa đầu vào rồi chạy lại nếu cần. (4)~Sau khi hết tháng, chốt kỳ: đầu vào được khóa, phiếu lưu bản sao tài khoản ngân hàng. (5)~Xuất tệp ngân hàng, đánh dấu đã trả, gửi phiếu cho nhân viên \\
 \hline
 \textbf{Luồng rẽ} & Thiếu chính sách: lượt không chạy và báo mã lỗi kèm đường sửa. Tháng chưa hết: mã \texttt{PERIOD\_NOT\_ENDED}. Lượt chấm tới sau khi chốt: chờ nhân sự duyệt và chỉ sửa bảng công; khoản chênh, nếu có, đi qua khiếu nại lương và vào kỳ sau như một khoản truy lĩnh \\
 \hline
@@ -206,8 +195,8 @@ nhưng chỉ khi chốt thì phiếu mới là bản chính thức.
 \end{tabular}
 \end{table}
 
-Hình~\ref{fig:hd_luong} là quy trình kỳ lương. Vòng soát và chạy lại lặp bao nhiêu lần cũng được vì phiếu còn là nháp, và chỉ lúc chốt
-thì đầu vào mới bị đóng băng. Sau khi chốt, sai lệch không sửa vào phiếu đã phát mà đi qua khiếu nại và thành một khoản của kỳ sau.
+Hình~\ref{fig:hd_luong} là quy trình kỳ lương. Khi phiếu còn là bản nháp, vòng soát và chạy lại có thể lặp nhiều lần. Đầu vào chỉ được khóa khi chốt kỳ. Sau khi chốt, sai lệch không sửa vào phiếu đã phát hành mà được xử lý qua khiếu nại và ghi thành một khoản của
+kỳ sau.
 
 \begin{figure}[!htb]
 \centering
@@ -216,8 +205,7 @@ thì đầu vào mới bị đóng băng. Sau khi chốt, sai lệch không sử
 \label{fig:hd_luong}
 \end{figure}
 
-Bảng~\ref{tab:uc_duyet_may} là ca đưa một máy mới vào hệ thống. Mọi máy nhận đúng cùng một
-ảnh firmware, nên token lô không phân biệt được máy thật với máy giả. Mã nhận máy chỉ hiện trên màn hình thật, buộc người duyệt đứng trước đúng cái máy đó.
+Bảng~\ref{tab:uc_duyet_may} là ca đưa một máy mới vào hệ thống. Mọi máy dùng chung một ảnh firmware, và token của lô không phân biệt được máy thật với máy giả. Mã nhận máy chỉ hiện trên màn hình của máy thật, buộc người duyệt phải đứng trước đúng máy đó.
 
 \begin{table}[!htb]
 \centering
@@ -261,11 +249,11 @@ F2 & Máy chấm công & Chặn ảnh in và ảnh hoặc video phát trên màn
 \hline
 F3 & Máy chấm công & Đăng ký khuôn mặt tại máy theo danh sách máy chủ giao \\
 \hline
-F4 & Máy chấm công & Tự thức khi có người, tự nghỉ khi không có ai \\
+F4 & Máy chấm công & Tự hoạt động khi có người, tự vào chế độ nghỉ khi không có ai \\
 \hline
 F5 & Máy chấm công & Vẫn chấm công khi mất mạng, tự gửi bù khi nối lại \\
 \hline
-F6 & Máy chấm công & Mở thanh chắn và phát tiếng báo \\
+F6 & Máy chấm công & Mở thanh chắn, báo kết quả bằng màn hình và giọng nói, gọi tên người vừa chấm \\
 \hline
 F7 & Quản lý máy & Duyệt máy mới bằng mã hiện trên màn hình, thu hồi máy \\
 \hline
@@ -275,7 +263,7 @@ F9 & Quản lý máy & Cập nhật firmware và mô hình qua OTA, tự quay v�
 \hline
 F10 & Nhân sự & Hồ sơ nhân viên, cơ cấu tổ chức, vai và phạm vi nhìn thấy \\
 \hline
-F11 & Nhân sự & Ca làm, ngày công, bảng công, sửa tay có vết \\
+F11 & Nhân sự & Ca làm, ngày công, bảng công, sửa tay có lưu vết \\
 \hline
 F12 & Nhân sự & Đơn nghỉ, đơn làm thêm, luồng duyệt, số dư phép \\
 \hline
@@ -291,10 +279,8 @@ F15 & Cổng nhân viên & Nhận thông báo đẩy, xem lại dữ liệu đã
 \subsection{Yêu cầu phi chức năng và ràng buộc}
 \label{section:3.1.3}
 
-Bảng~\ref{tab:yc_phi_chuc_nang} đặt các ràng buộc kiểm tra được. Phần lớn sinh ra từ
-phần cứng và từ chỗ người chấm công chỉ đứng trước máy 1--2~s. Kết quả đo nằm ở
-Chương~\ref{chapter:Experiment}. NF9 chưa có con số, vì đồ án chưa lập bảng giá linh
-kiện.
+Bảng~\ref{tab:yc_phi_chuc_nang} đặt các yêu cầu kiểm chứng được bằng phép đo. Phần lớn xuất phát từ giới hạn của phần cứng và từ việc
+người chấm công chỉ đứng trước máy 1--2~s. Kết quả đo nằm ở Chương~\ref{chapter:Experiment}.
 
 \begin{table}[!htb]
 \centering
@@ -309,13 +295,13 @@ NF1 & Độ trễ & Một lượt chạy ba mô hình không quá 360~ms \\
 \hline
 NF2 & Bộ nhớ & Đáy SRAM trống từ 24~KB trở lên khi chạy đủ tính năng; ba mô hình vừa khe 2,25~MB \\
 \hline
-NF3 & Độ chính xác & Phát hiện: AP từ 0,90 trở lên trên mặt từ 38~px. Lượng tử hóa không làm thước chính của mỗi nhánh sụt quá 1\%. Chống giả mạo chặn mọi khung giả của tập OV5640 \\
+NF3 & Độ chính xác & Phát hiện: AP từ 0,90 trở lên trên mặt từ 38~px. Lượng tử hóa không làm thước đo chính của mỗi nhánh giảm quá 1\%. Chống giả mạo chặn mọi khung giả của tập OV5640 \\
 \hline
 NF4 & Riêng tư & Ảnh khuôn mặt không rời máy chấm công; vector đặc trưng được mã hóa khi lưu trên máy chủ \\
 \hline
 NF5 & Bền dữ liệu & Không mất lượt chấm khi mất điện hay mất mạng; gửi lại nhiều lần cũng chỉ thành một bản ghi \\
 \hline
-NF6 & Bảo mật & Mã hóa đường truyền, mỗi máy một danh tính, phân quyền theo dòng dữ liệu, xác thực hai lớp cho vai bàn giấy \\
+NF6 & Bảo mật & Mã hóa đường truyền, mỗi máy một danh tính, phân quyền theo dòng dữ liệu, xác thực hai lớp cho vai nghiệp vụ \\
 \hline
 NF7 & Quy mô & Dùng được với 5.000 nhân viên: danh sách có tìm, lọc, phân trang, truy vấn không quét cả bảng \\
 \hline
@@ -329,13 +315,12 @@ NF9 & Chi phí & Máy chỉ dùng một vi điều khiển và các module bán 
 \section{Kiến trúc tổng thể}
 \label{section:3.2}
 
-Hệ thống gồm ba phần như Hình~\ref{fig:kien_truc}. Máy chấm công tự quyết định tại
-chỗ: nhận diện, mở thanh chắn và ghi lượt chấm mà không cần mạng (F1, F5). Máy chủ chạy
-trên một VPS bằng Docker Compose, giữ danh tính và nghiệp vụ. Người dùng làm việc qua
-ứng dụng Next.js triển khai trên Vercel, và trình duyệt gọi thẳng API qua REST và
-WebSocket. Mọi lưu lượng vào VPS đi qua Traefik, gồm cả cổng 8883 của MQTT. Máy nối
-vào EMQX, EMQX hỏi API xem JWT của máy có hợp lệ không, và API nhận bản tin qua một tài
-khoản dịch vụ của broker.
+Hệ thống gồm ba phần như Hình~\ref{fig:kien_truc}. Máy chấm công tự quyết định tại chỗ: nhận diện, mở thanh chắn và ghi lượt chấm mà
+không cần mạng (F1, F5). Máy chủ chạy trên một VPS bằng Docker Compose, quản lý danh tính và nghiệp vụ. Người dùng làm việc qua ứng dụng
+Next.js triển khai trên Vercel, và trình duyệt gọi trực tiếp API qua REST và WebSocket. Mọi lưu lượng vào VPS đi qua Traefik, gồm cả cổng
+8883 của MQTT. Máy chấm công kết nối tới EMQX, EMQX hỏi API xem JWT của máy có hợp lệ không, và API nhận bản tin qua một tài khoản dịch vụ
+của broker. Ảnh bản phát hành và tệp giọng đọc tên nằm trong MinIO, chỉ API truy cập được. Worker tổng hợp giọng nói chạy trên một máy có
+GPU bên ngoài VPS và chủ động gọi API, nhờ vậy máy đó không phải mở cổng nào.
 
 \begin{figure}[!htb]
 \centering
@@ -344,9 +329,10 @@ khoản dịch vụ của broker.
 \label{fig:kien_truc}
 \end{figure}
 
-Quyết định lớn nhất của phần này là ai giữ thứ gì, tóm tắt ở Bảng~\ref{tab:noi_giu}.
-Máy chủ giữ danh tính vì một người tồn tại trong công ty nhiều năm, còn mẫu khuôn mặt
-gắn với một máy cụ thể và mất khi máy hỏng. Máy không tự đặt mã nhân viên. Mã tăng dần làm hai máy cùng sinh mã 1 cho hai người, còn mã ở dải riêng vượt kiểu \texttt{Int} của máy chủ, khiến PostgreSQL từ chối bản ghi trong khi máy vẫn thấy broker đã nhận. Máy vì thế chỉ đăng ký người máy chủ đã giao.
+\begin{samepage}
+Quyết định thiết kế quan trọng nhất của phần này là nơi lưu từng loại dữ liệu, tóm tắt ở Bảng~\ref{tab:noi_giu}. Máy chủ quản lý danh tính
+vì hồ sơ của một người tồn tại trong công ty nhiều năm, còn mẫu khuôn mặt gắn với một máy cụ thể và mất khi máy hỏng. Máy không tự đặt mã nhân viên mà chỉ đăng ký người máy chủ đã giao. Nếu mỗi máy tự tăng mã, hai máy sẽ cùng sinh mã 1 cho hai người khác nhau.
+\par\end{samepage}
 
 \begin{table}[!htb]
 \centering
@@ -371,19 +357,18 @@ Ngưỡng nghiệp vụ & NVS của máy & Đổi được bằng lệnh \texttt
 \hline
 Chính sách lương & Máy chủ & Phiếu lương ghi dòng chính sách đã dùng \\
 \hline
+Giọng đọc tên & Máy chủ, trong MinIO & Bản sao trong flash của máy có người đó \\
+\hline
 \end{tabular}
 \end{table}
 
-Máy và máy chủ viết bằng hai ngôn ngữ nên dễ lệch hợp đồng. Thư mục
-\mbox{\texttt{contracts/}} là nguồn duy nhất của định dạng bản tin, bảng topic và phiên bản
-mô hình. Công cụ sinh mã phát ra kiểu C cho firmware và kiểu TypeScript cho backend,
-frontend, và CI chặn khi mã sinh ra lệch nguồn. Mã nguồn đặt trong một kho chung gồm
-\texttt{firmware}, \texttt{ml}, \texttt{backend}, \texttt{frontend}, \texttt{android},
-\mbox{\texttt{contracts}}, \texttt{deploy} và \texttt{hardware}.
+Máy chấm công và máy chủ viết bằng hai ngôn ngữ khác nhau và dễ lệch định dạng bản tin. Thư mục \mbox{\texttt{contracts/}} là nguồn duy
+nhất của định dạng bản tin, bảng topic và phiên bản mô hình. Công cụ sinh mã tạo kiểu C cho firmware và kiểu TypeScript cho backend,
+frontend, và CI báo lỗi khi mã sinh ra lệch với nguồn.
 
-Hình~\ref{fig:module_be} chia 27 module của backend thành sáu nhóm nghiệp vụ và một phần nền. Phụ thuộc chính đi theo dòng dữ liệu: lượt
-chấm của nhóm máy chấm công thành ngày công của nhóm thời gian, ngày công thành dòng của nhóm lương. Mọi nhóm phát sự kiện cho thông
-báo và realtime. Không module nào tự đọc biến môi trường hay mở kết nối riêng tới cơ sở dữ liệu, cả hai đều đi qua phần nền.
+Hình~\ref{fig:module_be} chia 28 module của backend thành sáu nhóm nghiệp vụ và một phần nền. Phụ thuộc chính đi theo dòng dữ liệu: lượt chấm
+của nhóm máy chấm công trở thành ngày công của nhóm thời gian, ngày công trở thành đầu vào của nhóm lương. Mọi nhóm phát sự kiện cho thông báo
+và cập nhật tức thời. Các module không tự đọc biến môi trường hay mở kết nối riêng tới cơ sở dữ liệu, cả hai đều đi qua phần nền.
 
 \begin{figure}[!htb]
 \centering
@@ -398,14 +383,10 @@ báo và realtime. Không module nào tự đọc biến môi trường hay mở
 \subsection{Sơ đồ khối và phân bổ bus}
 \label{section:3.3.1}
 
-Hình~\ref{fig:khoi_phan_cung} là sơ đồ khối của máy, linh kiện và lý do chọn đã nêu ở
-Bảng~\ref{tab:ngoai_vi}. Board ESP32-S3-CAM mang sẵn module N16R8 và camera OV5640, các
-module còn lại cắm lên một mạch đế. Camera chiếm 14 chân, màn hình 7 chân, và sau khi gán
-hết ngoại vi thì board không còn chân GPIO thường nào. Ba đường ít đổi trạng thái là reset
-cảm ứng, XSHUT của cảm biến khoảng cách và SD của bộ khuếch đại vì thế đi qua PCF8574.
-Chân của PCF8574 lên mức cao lúc cấp nguồn, nên nó chỉ nhận những việc mà mức cao lúc khởi
-động là vô hại: RST và XSHUT thả cao thì chip chạy, SD cao thì bộ khuếch đại thức nhưng
-chưa có dữ liệu I\textsuperscript{2}S. Bảng chân đầy đủ nằm ở Phụ lục~\ref{appendix:chan}.
+Hình~\ref{fig:khoi_phan_cung} là sơ đồ khối của máy; linh kiện và vai trò đã nêu ở Bảng~\ref{tab:ngoai_vi}. Board ESP32-S3-CAM có sẵn module
+N16R8 và camera OV5640, các module còn lại cắm lên một mạch đế. Camera dùng 14 chân, màn hình dùng 7 chân, và sau khi gán hết ngoại vi thì
+board không còn chân GPIO thường nào. Ba đường ít đổi trạng thái là reset cảm ứng, XSHUT của cảm biến khoảng cách và SD của bộ khuếch đại được chuyển sang bộ mở rộng PCF8574. Chân của PCF8574 lên mức cao khi cấp nguồn, và cả ba tín hiệu này đều vô hại ở mức cao: RST và XSHUT cho phép chip chạy, còn SD chỉ bật bộ khuếch đại khi chưa có dữ liệu I\textsuperscript{2}S. Bảng chân đầy đủ nằm ở
+Phụ lục~\ref{appendix:chan}.
 
 \begin{figure}[!htb]
 \centering
@@ -414,22 +395,15 @@ chưa có dữ liệu I\textsuperscript{2}S. Bảng chân đầy đủ nằm ở
 \label{fig:khoi_phan_cung}
 \end{figure}
 
-Bus I\textsuperscript{2}C chạy 400~kHz và do bốn thiết bị dùng chung. Mỗi đường có đúng một
-điện trở kéo lên: SDA dùng R1 4,7~k$\Omega$ trên mạch đế, SCL dùng điện trở có sẵn của
-module cảm ứng. GT911, VL53L1X và DS3231 đều đạt 400~kHz, nhưng datasheet của PCF8574 chỉ
-ghi tối đa 100~kHz~\cite{pcf8574}. Bài kiểm tra bus đạt 7/7 ca ở 400~kHz
-với đủ thiết bị, nên thiết kế giữ mức này. Đây là một điểm nằm ngoài đặc tả: kết quả đo
-chỉ nói về linh kiện đang dùng, đổi lô PCF8574 thì phải chạy lại bài kiểm tra.
+Bus I\textsuperscript{2}C chạy 400~kHz và do bốn thiết bị dùng chung. Mỗi đường có đúng một điện trở kéo lên: SDA dùng R1 4,7~k$\Omega$ trên
+mạch đế, SCL dùng điện trở có sẵn của module cảm ứng. GT911, VL53L1X và DS3231 đều đạt 400~kHz, còn datasheet của PCF8574 chỉ ghi tối đa
+100~kHz~\cite{pcf8574}. Bài kiểm tra bus với đủ thiết bị đạt 7/7 ca ở 400~kHz, và thiết kế giữ mức này. Khi thay PCF8574 bằng lô khác, bài kiểm tra phải chạy lại.
 
 \subsection{Nguồn điện}
 \label{section:3.3.2}
 
-Máy dùng hai đường 5~V chung mass, tóm tắt ở Bảng~\ref{tab:nguon}, lấy từ hai adapter hoặc từ
-khối pin ở Mục~\ref{section:4.2}. Hai đường tách nhau
-vì hai đỉnh dòng trùng nhau: máy phát tiếng đúng lúc mở thanh chắn. Đặt chung một đường
-thì đỉnh 1,34~A cộng 0,7~A của servo đủ kéo sụt áp và làm ESP32 khởi động lại. Đường 2
-không được là sạc dự phòng, vì sạc tự ngắt khi tải nhỏ mà servo đứng yên gần như không
-ăn dòng.
+Máy dùng hai đường 5~V chung mass, tóm tắt ở Bảng~\ref{tab:nguon}, lấy từ hai adapter hoặc từ khối pin ở Mục~\ref{section:4.2}. Máy phát tiếng đúng lúc mở thanh chắn, tức hai đỉnh dòng xảy ra cùng lúc. Nếu dùng chung một đường, đỉnh 1,34~A cộng 0,7~A của servo
+đủ làm sụt áp và khiến ESP32 khởi động lại. Đường 2 không dùng sạc dự phòng được: sạc tự ngắt khi tải nhỏ, mà servo đứng yên gần như không tiêu thụ dòng.
 
 \begin{table}[!htb]
 \centering
@@ -444,19 +418,24 @@ không được là sạc dự phòng, vì sạc tự ngắt khi tải nhỏ mà
 \hline
 Đường 2 & 5~V, từ 1~A & Servo SG90 & 150~mA & 700~mA \\
 \hline
-\texttt{+3V3\_LCD} & 3,3~V, từ đường 1 & Tấm màn hình & 100~mA & 150~mA \\
+\texttt{+3V3\_LCD} & 3,3~V, từ đường 1 & Module màn hình & 100~mA & 150~mA \\
 \hline
 \end{tabular}
 \end{table}
 
-Tấm màn hình có đường 3,3~V riêng qua module ổn áp U2. Dãy LED đèn nền không tự ổn áp nên
-độ sáng bám theo điện áp đặt vào, trong khi đường 3,3~V của board còn nuôi lõi 240~MHz và
-PSRAM. Chung đường đó thì gợn điện áp theo tải của chip đi thẳng vào dãy LED, và màn hình nhấp nháy thấy rõ trên nền trắng. Đất của màn hình cũng đóng lại ngay tại chân đất U2. Các tụ lọc gồm 1000~$\mu$F gần đầu vào, 470~$\mu$F gần bộ khuếch đại, gần servo và
-ở đầu vào U2, 100~$\mu$F ở đầu ra U2.
+Màn hình có đường 3,3~V riêng qua module ổn áp U2. Dãy LED đèn nền không có ổn áp, độ sáng thay đổi theo điện áp, trong khi đường 3,3~V của board còn cấp cho lõi 240~MHz và PSRAM. Nếu dùng chung, gợn điện áp theo tải của chip làm màn hình nhấp nháy, thấy rõ trên nền trắng. Mass của màn
+hình cũng nối về ngay tại chân mass của U2. Các tụ lọc gồm 1000~$\mu$F gần đầu vào, 470~$\mu$F gần bộ khuếch đại, gần servo và ở đầu vào U2,
+100~$\mu$F ở đầu ra U2.
 
-Hình~\ref{fig:nguon} vẽ cây nguồn. Board ESP32-S3-CAM và bộ khuếch đại nhận 5~V bằng hai nhánh
-riêng từ J10. U2 là tải duy nhất được mượn nhánh của tải khác, vì nó ăn 100~mA đều đặn, không có
-đỉnh để đẩy sang ai. Ba cảm biến I\textsuperscript{2}C và R1 vẫn ở đường 3,3~V của board.
+Hình~\ref{fig:nguon} vẽ cây nguồn. Board ESP32-S3-CAM và bộ khuếch đại nhận 5~V bằng hai nhánh riêng từ J10. U2 là tải duy nhất dùng chung nhánh với
+tải khác, vì nó tiêu thụ ổn định 100~mA và không có đỉnh dòng. Ba cảm biến I\textsuperscript{2}C và R1 dùng đường 3,3~V của board.
+
+\subsection{Sơ đồ nguyên lý và mạch in}
+\label{section:3.3.3}
+
+Mạch đế gom mọi kết nối của máy lên một board hai lớp. Hình~\ref{fig:nguyen_ly} là sơ đồ nguyên lý. U1 là board ESP32-S3-CAM, J3 là module màn hình
+kèm cảm ứng, J4 là VL53L1X, J5 và J13 là hai hàng chân của PCF8574, J6 là DS3231, J7 là MAX98357A, J9 là servo, còn J10 và J11 là hai đầu vào nguồn.
+J14 là các lỗ chờ cho khe thẻ nhớ của màn hình. Mạch đế chỉ dùng linh kiện xuyên lỗ, các module cắm qua đế để thay được ngay khi hỏng. Sơ đồ và mạch in được sinh bằng script từ bảng chân ở Phụ lục~\ref{appendix:chan}.
 
 \begin{figure}[!htb]
 \centering
@@ -465,30 +444,17 @@ riêng từ J10. U2 là tải duy nhất được mượn nhánh của tải kh�
 \label{fig:nguon}
 \end{figure}
 
-\subsection{Sơ đồ nguyên lý và mạch in}
-\label{section:3.3.3}
-
-Mạch đế mới dừng ở bản thiết kế, bản đang chạy lắp trên breadboard (Mục~\ref{section:4.2}).
-Hình~\ref{fig:nguyen_ly} là sơ đồ nguyên lý của mạch đế. U1 là board ESP32-S3-CAM, J3 là
-module màn hình kèm cảm ứng, J4 là VL53L1X, J5 và J13 là hai hàng chân của PCF8574, J6 là
-DS3231, J7 là MAX98357A, J9 là servo, còn J10 và J11 là hai đầu vào nguồn. J14 chừa sẵn lỗ
-cho khe thẻ nhớ của màn hình, chưa nối dây. Mạch đế không có linh kiện dán: mọi chân đều
-xuyên lỗ, các module cắm qua đế nên một module hỏng thì thay được ngay. Sơ đồ và mạch in
-được sinh bằng script từ bảng chân, nên bảng chân là nguồn duy nhất.
-
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth, trim=38 150 38 65, clip]{../../../hardware/export/kiosk_schematic_1eb1707.pdf}
+\includegraphics[width=\textwidth, trim=38 150 38 65, clip]{../../../hardware/export/kiosk_schematic_adf18f8.pdf}
 \caption{Sơ đồ nguyên lý mạch đế.}
 \label{fig:nguyen_ly}
 \end{figure}
 
-Hình~\ref{fig:mach_in} là mạch in. Mạch rộng 158~mm, cao 121~mm, hai lớp. Chiều cao đặt
-theo tấm màn hình 108,04~mm cộng chỗ cho tên chân ở hai đầu. Vùng nét đứt là chỗ thân
-module nằm: màn hình ở giữa, board ESP32-S3-CAM bên trái, hai đầu vào nguồn ở góc dưới bên
-phải. Dây nguồn rộng 1,0~mm đi mặt sau, dây tín hiệu 0,25~mm đi mặt trước, tổng cộng 46
-via. Via nguồn khoan 0,6~mm vì lỗ 0,4~mm chỉ chịu 0,87~A theo IPC-2221, dưới 0,91~A của via
-mass nặng nhất. Bản hiện tại đạt 0 lỗi ERC và 0 vi phạm DRC.
+Hình~\ref{fig:mach_in} là mạch in hai lớp, kích thước 158 $\times$ 121~mm. Chiều cao được xác định bởi module màn hình 108,04~mm cộng phần in tên chân ở
+hai đầu. Đường nét đứt là vị trí các module: màn hình ở giữa, board ESP32-S3-CAM bên trái, hai đầu vào nguồn ở góc dưới bên phải. Dây nguồn rộng
+1,0~mm đi ở mặt sau, dây tín hiệu 0,25~mm đi ở mặt trước, tổng cộng 46 via. Via nguồn khoan 0,6~mm vì lỗ 0,4~mm chỉ chịu 0,87~A theo IPC-2221, dưới
+0,91~A của via mass mang dòng lớn nhất. Bản thiết kế đạt 0 lỗi ERC và 0 vi phạm DRC.
 
 \begin{figure}[!htb]
 \centering
@@ -497,22 +463,15 @@ mass nặng nhất. Bản hiện tại đạt 0 lỗi ERC và 0 vi phạm DRC.
 \label{fig:mach_in}
 \end{figure}
 
-Sơ đồ nguyên lý chỉ khai được rằng mọi chân GND cùng một nút, còn đồng thì có điện trở:
-700~mA của servo chạy qua một đoạn đồng tạo hiệu điện thế trên đoạn đó, và MAX98357A khuếch
-đại nhấp nhô ấy ra loa. Việc đi dây vì thế có luật riêng: (i)~hai mass gặp nhau tại đúng
-một điểm cạnh hai đầu vào nguồn; (ii)~servo và bộ khuếch đại về thẳng đầu vào của mình;
-(iii)~board ESP32-S3-CAM và bộ khuếch đại nhận 5~V bằng hai nhánh song song, vì nối chuỗi
-thì đỉnh dòng của bộ khuếch đại chạy qua đoạn đồng nuôi chip; (iv)~tụ 470~$\mu$F đặt sát
-chân tải.
+Sơ đồ nguyên lý chỉ thể hiện rằng mọi chân GND thuộc cùng một nút, trong khi đường đồng thực tế có điện trở: dòng 700~mA của servo chạy qua một đoạn đồng
+tạo ra sụt áp, và MAX98357A khuếch đại sụt áp này thành tiếng ồn ở loa. Việc đi dây tuân theo bốn quy tắc: (i)~hai mass gặp nhau tại đúng một điểm
+cạnh hai đầu vào nguồn; (ii)~servo và bộ khuếch đại nối thẳng về đầu vào của mình; (iii)~board ESP32-S3-CAM và bộ khuếch đại nhận 5~V bằng hai nhánh song song, để đỉnh dòng của bộ khuếch đại không chạy qua đoạn đồng cấp cho chip; (iv)~tụ 470~$\mu$F đặt sát chân tải.
 
 \section{Thiết kế pipeline AI trên chip}
 \label{section:3.4}
 
-Pipeline xử lý từng khung theo Hình~\ref{fig:pipeline}, còn ba vùng ảnh của ba mô hình đã
-vẽ ở Hình~\ref{fig:vung_anh}. Bộ phát hiện chạy trên mỗi khung AI lấy được, 32,9~ms một
-lần. Hai mô hình sau tốn 73,3~ms và 246,4~ms nên chỉ chạy khi hộp mặt đã đứng yên qua 2 lần
-phát hiện với IoU từ 0,5 trở lên (NF1). Kết quả của các cổng được báo ra ngay sau bước
-phát hiện, trước hai mô hình chậm, qua một hàm quan sát. Nếu chỉ báo sau khi cả bước xong thì dòng Đang nhận diện gần như không bao giờ hiện, màn hình nhảy thẳng từ Lại gần hơn sang kết quả.
+Pipeline xử lý từng khung theo Hình~\ref{fig:pipeline}; ba vùng ảnh của ba mô hình đã vẽ ở Hình~\ref{fig:vung_anh}. Bộ phát hiện chạy trên mỗi khung mà task AI lấy được. Hai mô hình sau
+chỉ chạy khi hộp mặt đã ổn định qua 2 lần phát hiện với IoU từ 0,5 trở lên (NF1). Kết quả của các cổng được báo ngay sau bước phát hiện.
 
 \begin{figure}[!htb]
 \centering
@@ -521,38 +480,24 @@ phát hiện, trước hai mô hình chậm, qua một hàm quan sát. Nếu ch�
 \label{fig:pipeline}
 \end{figure}
 
-Bốn cổng hình học lọc mặt trước khi tốn thời gian cho hai mô hình sau: (i)~điểm phát hiện
-từ 0,35; (ii)~ít nhất một nửa diện tích hộp mặt nằm trong khung ngắm; (iii)~mặt rộng từ
-100~px trong khung; (iv)~ô vuông quanh mặt lọt trong khung. Cổng khung ngắm có mặt vì camera
-chụp 480 cột còn màn hình chỉ hiện 213 cột giữa. Thiếu cổng này thì mặt nằm ngoài màn hình
-vẫn giành được lượt của người đứng giữa khung, vì mặt mới được chọn theo cỡ lớn nhất. Mặt
-đang bám chỉ tính là rời khung khi phần nằm trong khung xuống dưới 25\%, nên người đứng lấp
-lửng ở mép không bị đóng mở lượt liên tục.
+Bốn cổng hình học lọc khuôn mặt trước khi chạy hai mô hình sau: (i)~điểm phát hiện từ 0,35; (ii)~ít nhất một nửa diện tích hộp mặt nằm trong khung ngắm;
+(iii)~mặt rộng từ 100~px trong khung; (iv)~ô vuông quanh mặt nằm trọn trong khung. Camera chụp 480 cột còn màn hình chỉ hiện 213 cột giữa. Nếu không có cổng khung ngắm, khuôn mặt nằm ngoài phần hiển thị vẫn có thể được chọn và chiếm lượt của người đứng giữa khung. Mặt đang theo dõi chỉ bị coi là rời khung khi phần nằm trong khung xuống dưới 25\%, tránh để lượt chấm bị đóng mở liên tục khi người dùng đứng sát mép.
 
-Máy bám một mặt chính. Mặt đang bám được giữ nếu lần phát hiện sau còn hộp trùng nó, nên
-người thứ hai to hơn bước vào không cướp lượt của người đang được xác thực. Bộ phát hiện trượt lẻ tẻ ngay cả trên mặt đứng yên. Máy chỉ bỏ mặt đang bám sau 2 lần trượt liên tiếp.
+Máy bám theo một mặt chính. Mặt đang bám được giữ nếu lần phát hiện sau còn hộp trùng với nó, nhờ đó người thứ hai bước vào không chiếm lượt của người đang được xác thực. Bộ phát hiện có thể bỏ sót ở một vài khung ngay cả khi mặt đứng yên. Máy chỉ bỏ mặt đang bám sau 2 lần trượt liên tiếp.
 
-Hai kết luận xấu có số lần thử khác nhau. Mặt thật thỉnh thoảng rơi dưới ngưỡng sống trên
-một khung đơn lẻ, nên máy thử 3 lần mới báo giả mạo, mỗi lần thử cách nhau 3 lần phát hiện.
-Không nhận ra thì thử 2 lần. Ba ngưỡng 0,35, 0,50 và 0,45 nằm trong tiêu đề gói mô hình nên
-đổi cùng mô hình, và không đưa lên dashboard, vì hạ ngưỡng nhận diện là cho người lạ mở
-thanh chắn. Các ngưỡng nghiệp vụ như cỡ mặt, tỉ lệ khung ngắm và thời gian chống trùng thì
-nằm ở NVS.
+Máy chỉ kết luận từ chối sau nhiều lần thử. Điểm sống của một mặt thật thỉnh thoảng xuống dưới ngưỡng ở một khung đơn lẻ. Máy thử 3 lần rồi mới báo giả mạo, mỗi lần cách nhau 3 lần phát hiện, còn trường hợp không nhận ra được thử 2 lần. Sau mô hình chống giả mạo, máy kiểm thêm độ nét bề mặt của khuôn mặt, do ảnh in đưa sát ống kính thường mờ và nhạt hơn mặt thật. Một khung phải đạt cả hai điều kiện mới sang bước nhận diện. Ba ngưỡng 0,35, 0,50 và 0,45 của ba mô hình nằm trong tiêu đề gói mô hình và thay đổi cùng mô hình. Chúng không chỉnh được từ dashboard, vì hạ ngưỡng nhận diện sẽ cho người lạ mở thanh chắn. Các ngưỡng vận hành
+như cỡ mặt, tỉ lệ khung ngắm và thời gian chống trùng nằm ở NVS.
 
-Đăng ký đi qua chính đường xác thực này. Chống giả mạo chạy trước nhận diện, nên ảnh giơ lên
-lúc đăng ký bị từ chối trước khi có vector đặc trưng và không mẫu giả nào vào được bảng. Máy
-đo góc quay bằng năm điểm mốc: chiếu vector từ trung điểm hai mắt tới mũi lên trục hai mắt.
-Mốc nhìn thẳng lấy trung bình của chính người đó, vì mốc thực lệch khoảng 0,06 so với 0, gần một phần ba ngưỡng quay 0,20. Nhờ phép đo này, người đứng yên
-không thể lấy đủ ba mẫu chính diện gần trùng nhau.
+Đăng ký khuôn mặt đi qua chính quy trình xác thực này. Ảnh đưa lên khi đăng ký cũng phải qua bước chống giả mạo trước khi có vector đặc trưng. Máy đo góc quay
+bằng năm điểm mốc, bằng cách chiếu vector từ trung điểm hai mắt tới mũi lên trục hai mắt. Mốc nhìn thẳng lấy theo giá trị trung bình của chính người đó, vốn lệch khoảng 0,06 so với 0, gần một phần ba ngưỡng quay 0,20. Nhờ phép đo này, người đứng yên không thể tạo đủ ba mẫu chính diện gần trùng nhau.
 
-Ba mô hình đóng chung một gói. Tiêu đề gói mang phiên bản, vị trí, sha256 và ba ngưỡng, và
-gói nằm ở một trong hai phân vùng \texttt{models\_0}, \texttt{models\_1}. Hậu xử lý gồm giải
-mã, NMS, căn chỉnh và chuẩn hóa viết bằng C++ trong \texttt{ai\_engine} và kiểm bằng bộ vector
-vàng do Python sinh ở \texttt{contracts/golden/}, nên hai phía không lệch nhau.
+Ba mô hình được đóng chung trong một gói. Tiêu đề gói chứa phiên bản, vị trí, sha256 và ba ngưỡng; gói nằm ở một trong hai phân vùng \texttt{models\_0},
+\texttt{models\_1}. Phần hậu xử lý gồm giải mã, NMS, căn chỉnh và chuẩn hóa được viết bằng C++ trong \texttt{ai\_engine} và kiểm bằng bộ vector chuẩn do Python
+sinh ở \texttt{contracts/golden/}, bảo đảm hai phía cho cùng kết quả.
 
-Hình~\ref{fig:kien_truc_mo_hinh} là kiến trúc ba mô hình ở mức khối. Cả ba dựng trên tích chập depthwise và tích chập 1$\times$1, đúng
-loại phép toán mà ESP-DL có kernel 8 bit. Nhận diện tốn nhiều phép tính nhất, 221,2 triệu MAC, vì nó giữ mặt ở 112$\times$112 tới bản đồ
-7$\times$7 cuối cùng. Phát hiện chỉ tốn 25,2 triệu MAC trên ảnh 160$\times$120, và việc giải mã hộp, NMS chạy bằng C++ sau mô hình.
+Hình~\ref{fig:kien_truc_mo_hinh} là kiến trúc ba mô hình ở mức khối. Cả ba dựa trên tích chập depthwise và tích chập 1$\times$1, là các phép toán ESP-DL có kernel
+8 bit. Nhận diện tốn nhiều phép tính nhất, 221,2 triệu phép nhân cộng (MAC), trên khuôn mặt 112$\times$112. Phát hiện chỉ tốn 25,2 triệu MAC trên ảnh 160$\times$120; phần giải mã
+hộp và NMS chạy bằng C++ sau mô hình.
 
 \begin{figure}[!htb]
 \centering
@@ -567,14 +512,11 @@ loại phép toán mà ESP-DL có kernel 8 bit. Nhận diện tốn nhiều phé
 \subsection{Phân tầng}
 \label{section:3.5.1}
 
-Firmware gồm 22 thành phần và \texttt{main}, chia tám tầng như Hình~\ref{fig:tang}. Luật
-chính là phụ thuộc chỉ đi xuống, không đi ngang, và CI chặn mọi phụ thuộc sai luật
-này. Đây là phân tầng nới: một tầng được gọi thẳng các tầng thấp hơn, không nhất thiết
-qua tầng liền kề, và \texttt{common} là cột dùng chung cho mọi tầng. \texttt{ui\_kiosk} và
-\texttt{svc\_attendance} không gọi nhau mà gặp qua hàng đợi do \texttt{main} nối. Driver và
-tầng mạng viết bằng C. Các thành phần \texttt{svc\_*}, \texttt{ai\_engine} và
-\texttt{ui\_kiosk} viết bằng C++, tắt ngoại lệ và RTTI, không cấp phát sau khi khởi động
-xong, và header công khai chỉ chứa cú pháp C.
+Firmware gồm 23 thành phần và \texttt{main}, chia thành tám tầng như Hình~\ref{fig:tang}. Quy tắc chính là phụ thuộc chỉ đi xuống, không đi ngang, và CI chặn mọi phụ
+thuộc sai quy tắc. Đây là phân tầng nới: một tầng được gọi trực tiếp các tầng thấp hơn, không nhất thiết qua tầng liền kề, và \texttt{common} là cột dùng chung cho mọi
+tầng. \texttt{ui\_kiosk} và \texttt{svc\_attendance} không gọi nhau mà trao đổi qua hàng đợi do \texttt{main} kết nối. Driver, tầng mạng và phần đồng bộ giọng nói viết bằng
+C. Các thành phần nghiệp vụ, \texttt{ai\_engine} và \texttt{ui\_kiosk} viết bằng C++, tắt ngoại lệ và RTTI, không cấp phát động sau khi khởi động xong, và header công khai
+chỉ chứa cú pháp C.
 
 \begin{figure}[!htb]
 \centering
@@ -586,10 +528,8 @@ xong, và header công khai chỉ chứa cú pháp C.
 \subsection{Task và đồng bộ}
 \label{section:3.5.2}
 
-Bảng~\ref{tab:task} liệt kê các task của ứng dụng. Lõi 1 chỉ chạy task AI: một lượt mô hình
-chiếm CPU liên tục, riêng nhận diện 246~ms, nên để chung thì giao diện đứng cả phần tư giây
-và Wi-Fi mất gói. Mọi ưu tiên đều dưới 18 để không chèn ngăn xếp Wi-Fi. Task có hạn cứng
-như camera, cảm biến, âm thanh đặt cao hơn giao diện và việc nền.
+Bảng~\ref{tab:task} liệt kê các task của ứng dụng. Lõi 1 chỉ chạy task AI. Một lượt mô hình chiếm CPU liên tục, riêng nhận diện 246~ms; nếu dùng chung lõi, giao diện sẽ ngừng phản hồi khoảng một phần tư giây và Wi-Fi mất gói. Mọi mức ưu tiên đều dưới 18 để không chiếm CPU của ngăn xếp Wi-Fi. Các task có hạn thời gian chặt như camera,
+cảm biến và âm thanh có ưu tiên cao hơn giao diện và việc nền.
 
 \begin{table}[!htb]
 \centering
@@ -604,7 +544,7 @@ như camera, cảm biến, âm thanh đặt cao hơn giao diện và việc nề
 \hline
 \texttt{tof} & 0 & 6 & Ngắt, hoặc 100~ms & Đọc khoảng cách, báo có người \\
 \hline
-\texttt{audio} & 0 & 6 & Chờ hàng đợi & Phát tiếng bíp \\
+\texttt{audio} & 0 & 6 & Chờ hàng đợi & Phát câu nói, ghép lời chào với tên \\
 \hline
 \texttt{touch} & 0 & 5 & Ngắt GT911 & Đọc điểm chạm \\
 \hline
@@ -616,7 +556,7 @@ như camera, cảm biến, âm thanh đặt cao hơn giao diện và việc nề
 \hline
 \texttt{mqtt} & 0 & 3 & Thư viện esp-mqtt & Gửi nhận qua TLS \\
 \hline
-\texttt{ota} & 0 & 3 & Lệnh, mốc đổi JWT & Tải bản cập nhật, xin và đổi JWT \\
+\texttt{ota} & 0 & 3 & Lệnh, mốc đổi JWT & Tải bản cập nhật, xin và đổi JWT, tải giọng đọc tên \\
 \hline
 \texttt{net} & 0 & 3 & Một lần lúc khởi động & Chờ Wi-Fi, nối broker, mở SNTP \\
 \hline
@@ -625,14 +565,11 @@ như camera, cảm biến, âm thanh đặt cao hơn giao diện và việc nề
 \end{tabular}
 \end{table}
 
-Khung camera đi tới AI qua hàng đợi độ sâu 1, và người gửi lấy khung cũ ra rồi mới gửi, nên
-AI luôn xử lý khung mới nhất và trễ không tích lũy. Khung không đi tới task giao diện:
-\texttt{cam} vẽ ngay tại chỗ nó đang cầm khung, còn \texttt{ui} chỉ đưa xuống một ảnh lớp
-phủ. Chỉ \texttt{cam} ghi vào panel, kể cả các màn phủ kín: panel không cần khóa và không có lượt bàn giao nào gây xé hình. Điểm chạm và phán quyết hiển thị là mức, người đọc chỉ cần giá trị mới nhất; hai thứ này đi bằng biến nguyên tử và ô chung có khóa ngắn.
+Khung camera được chuyển tới AI qua hàng đợi độ sâu 1, bên gửi lấy khung cũ ra trước khi gửi khung mới. AI luôn xử lý khung mới nhất và độ trễ không tích lũy. Khung
+không đi qua task giao diện: \texttt{cam} vẽ ngay khi đang giữ khung, còn \texttt{ui} chỉ cung cấp một ảnh lớp phủ. Chỉ \texttt{cam} được ghi vào màn hình, kể cả với các màn phủ kín. Màn hình nhờ vậy không cần khóa và không có lượt chuyển quyền ghi nào gây xé hình. Điểm chạm và kết quả hiển thị chỉ cần giá trị mới nhất và dùng biến nguyên tử cùng ô chung có khóa ngắn.
 
-Hình~\ref{fig:task} vẽ các task nối với nhau ra sao. Mỗi mũi tên liền là một hàng đợi, số trong ngoặc là mức ưu tiên. Task AI đứng một
-mình ở lõi 1 và chỉ nhận khung mới nhất. Kết quả của nó, tín hiệu có người từ ToF và lệnh từ máy chủ đều đổ về các task ở lõi 0 qua hàng
-đợi. Hai mũi tên đứt là điểm chạm và ảnh lớp phủ, đi qua ô chung vì người đọc chỉ cần giá trị mới nhất.
+Hình~\ref{fig:task} thể hiện quan hệ giữa các task. Mỗi mũi tên liền là một hàng đợi, số trong ngoặc là mức ưu tiên. Hình không vẽ task \texttt{net}, chỉ chạy một lần lúc khởi động, và hàng đợi \texttt{q\_event} nhận sự kiện từ bảy task. Task AI chạy một mình ở lõi 1 và chỉ nhận khung mới nhất.
+Kết quả của nó, tín hiệu có người từ cảm biến khoảng cách và lệnh từ máy chủ đều được chuyển tới các task ở lõi 0 qua hàng đợi. Hai mũi tên đứt là điểm chạm và ảnh lớp phủ, đi qua ô chung.
 
 \begin{figure}[!htb]
 \centering
@@ -641,8 +578,7 @@ mình ở lõi 1 và chỉ nhận khung mới nhất. Kết quả của nó, tí
 \label{fig:task}
 \end{figure}
 
-Bảng~\ref{tab:hang_doi} liệt kê các hàng đợi giữa các task, mũi tên chỉ từ bên gửi sang bên nhận. Hàng sâu nhất là
-\texttt{q\_roster}: 1.072 ô 576~B, tổng 617.472~B, lớn hơn cả 512~KB SRAM của chip, nên bộ đệm của nó nằm ở PSRAM.
+Bảng~\ref{tab:hang_doi} liệt kê các hàng đợi giữa các task; mũi tên chỉ từ bên gửi sang bên nhận. Hàng đợi lớn nhất là \texttt{q\_roster} với 1.072 ô 576~B, tổng 617.472~B. Hàng đợi này lớn hơn cả 512~KB SRAM của chip và có bộ đệm nằm ở PSRAM.
 
 \begin{table}[!htb]
 \centering
@@ -651,19 +587,19 @@ Bảng~\ref{tab:hang_doi} liệt kê các hàng đợi giữa các task, mũi t�
 \label{tab:hang_doi}
 \begin{tabular}{|L{2.6cm}|L{2.6cm}|L{3.7cm}|L{4.1cm}|}
 \hline
-\textbf{Hàng đợi} & \textbf{Số ô $\times$ cỡ ô} & \textbf{Gửi $\rightarrow$ nhận} & \textbf{Vì sao} \\
+\textbf{Hàng đợi} & \textbf{Số ô $\times$ cỡ ô} & \textbf{Gửi $\rightarrow$ nhận} & \textbf{Lý do} \\
 \hline
 \texttt{q\_frame\_ai} & $1\times4$~B & \texttt{cam} $\rightarrow$ \texttt{ai} & AI luôn nhận khung mới nhất, trễ không dồn \\
 \hline
 \texttt{q\_result} & $4\times156$~B & \texttt{ai} $\rightarrow$ \texttt{attend} & Tách suy luận khỏi nghiệp vụ \\
 \hline
-\texttt{q\_presence} & $2\times4$~B & \texttt{tof} $\rightarrow$ \texttt{attend} & Chỉ chở cạnh có người và hết người \\
+\texttt{q\_presence} & $2\times4$~B & \texttt{tof} $\rightarrow$ \texttt{attend} & Chỉ báo lúc có người và lúc hết người \\
 \hline
-\texttt{q\_audio} & $4\times4$~B & \texttt{attend}, \texttt{ui} $\rightarrow$ \texttt{audio} & Phát tiếng không chặn nghiệp vụ \\
+\texttt{q\_audio} & $4\times8$~B & \texttt{attend}, \texttt{ui} $\rightarrow$ \texttt{audio} & Phát tiếng không chặn nghiệp vụ \\
 \hline
 \texttt{q\_uplink} & $16\times48$~B & \texttt{attend} $\rightarrow$ \texttt{sync} & Chỉ là lời nhắc, bản ghi đã nằm trên flash \\
 \hline
-\texttt{q\_cmd} & $4\times160$~B & task esp-mqtt $\rightarrow$ \texttt{sync} & Callback MQTT không được chặn, đầy thì rơi lệnh và
+\texttt{q\_cmd} & $4\times160$~B & task esp-mqtt $\rightarrow$ \texttt{sync} & Callback MQTT không được chặn, đầy thì bỏ lệnh và
   ghi log \\
 \hline
 \texttt{q\_ota} & $1\times1.856$~B & task esp-mqtt $\rightarrow$ \texttt{ota} & Mỗi lúc chỉ cài một ảnh \\
@@ -676,11 +612,8 @@ Bảng~\ref{tab:hang_doi} liệt kê các hàng đợi giữa các task, mũi t�
 \end{tabular}
 \end{table}
 
-Bảng~\ref{tab:dong_bo} liệt kê các khóa, semaphore và ô chung. Bốn khóa \texttt{m\_facedb\_io}, \texttt{m\_facedb}, \texttt{m\_littlefs}, \texttt{m\_i2c}
-luôn lấy theo đúng thứ tự đó, và mọi lần chờ khóa đều có thời hạn. Ghi 576~KB bảng mẫu xuống
-flash mất 1,8--2,3~s, lâu hơn hạn 200~ms của lượt tra bảng. Giữ \texttt{m\_facedb} suốt phép
-ghi thì lượt tra hết hạn và mặt quen bị báo không nhận ra, nên phép ghi chạy dưới khóa riêng
-\texttt{m\_facedb\_io}. Ngắt chỉ gọi các hàm \texttt{FromISR} rồi nhường CPU.
+Bảng~\ref{tab:dong_bo} liệt kê các khóa, semaphore và ô chung. Bốn khóa \texttt{m\_facedb\_io}, \texttt{m\_facedb}, \texttt{m\_littlefs}, \texttt{m\_i2c} luôn được lấy theo đúng thứ
+tự đó, và mọi lần chờ khóa đều có thời hạn. Ghi 576~KB bảng mẫu xuống flash mất 1,8--2,3~s, lâu hơn hạn 200~ms của lượt tra bảng. Nếu giữ \texttt{m\_facedb} trong suốt phép ghi, lượt tra sẽ hết hạn và người đã đăng ký bị báo không nhận ra. Phép ghi do đó dùng khóa riêng \texttt{m\_facedb\_io}. Trình xử lý ngắt chỉ gọi các hàm \texttt{FromISR} rồi nhường CPU.
 
 \begin{table}[!htb]
 \centering
@@ -689,7 +622,7 @@ ghi thì lượt tra hết hạn và mặt quen bị báo không nhận ra, nên
 \label{tab:dong_bo}
 \begin{tabular}{|L{3.3cm}|L{2.5cm}|L{3.1cm}|L{4.1cm}|}
 \hline
-\textbf{Đối tượng} & \textbf{Kiểu} & \textbf{Bên dùng} & \textbf{Vì sao} \\
+\textbf{Đối tượng} & \textbf{Kiểu} & \textbf{Bên dùng} & \textbf{Lý do} \\
 \hline
 \texttt{m\_facedb\_io} & Mutex, chờ 4~s, riêng \texttt{ai} chờ 200~ms & \texttt{sync}, \texttt{ui}, \texttt{ai} & Xếp hàng các
   phép ghi bảng mẫu xuống flash \\
@@ -698,7 +631,7 @@ ghi thì lượt tra hết hạn và mặt quen bị báo không nhận ra, nên
 \hline
 \texttt{m\_littlefs} & Mutex, chờ 5~s & Mọi lời gọi \texttt{sys\_storage} & LittleFS không an toàn khi nhiều task cùng gọi \\
 \hline
-\texttt{m\_i2c} & Mutex, chờ 200~ms & Driver của bốn thiết bị I2C & GT911, VL53L1X, PCF8574, DS3231 chung một bus \\
+\texttt{m\_i2c} & Mutex, chờ 200~ms & Driver của bốn thiết bị I\textsuperscript{2}C & GT911, VL53L1X, PCF8574, DS3231 chung một bus \\
 \hline
 \texttt{m\_door} & Mutex, chờ 50~ms & \texttt{attend}, \texttt{sync}, \texttt{esp\_timer} & Lệnh mở và hẹn giờ tự đóng cùng
   sửa servo \\
@@ -717,19 +650,17 @@ ghi thì lượt tra hết hạn và mặt quen bị báo không nhận ra, nên
 \texttt{s\_bounce\_free} & Semaphore đếm, 2 suất & Callback \texttt{esp\_lcd} $\rightarrow$ \texttt{drv\_lcd} & Hai đệm bounce,
   mỗi đệm rỗi một suất \\
 \hline
-\texttt{eg\_system} & Nhóm sự kiện, 10 bit & Mọi task $\rightarrow$ \texttt{ui}, \texttt{sync}, \texttt{ota} & Mười cờ: Wi-Fi,
-  MQTT, giờ, AI, có người, vé JWT \\
+\texttt{eg\_system} & Nhóm sự kiện, 11 bit & Mọi task $\rightarrow$ \texttt{ui}, \texttt{sync}, \texttt{ota} & Mười một cờ: Wi-Fi,
+  MQTT, giờ, AI, có người, JWT, giọng nói \\
 \hline
 \texttt{s\_state} & Nhóm sự kiện & Handler Wi-Fi $\rightarrow$ \texttt{net} & \texttt{net\_wifi} ở tầng dưới không thấy
   \texttt{eg\_system} \\
 \hline
 \texttt{s\_touch} & Biến nguyên tử, 4~B & \texttt{touch} $\rightarrow$ \texttt{ui} & Điểm chạm là mức, chỉ cần giá trị mới nhất \\
 \hline
-\texttt{s\_offer} & Spinlock và ô 44~B & \texttt{attend} $\rightarrow$ \texttt{ui} & Phán quyết dài hơn một từ máy, chép trọn
-  dưới khóa \\
+\texttt{s\_offer} & Spinlock và ô 44~B & \texttt{attend} $\rightarrow$ \texttt{ui} & Kết quả dài hơn một từ máy, chép trọn dưới khóa \\
 \hline
-Bảy ô \texttt{Mailbox} & Spinlock và số thứ tự & \texttt{attend}, \texttt{sync}, \texttt{ota} $\rightarrow$ \texttt{ui} & Mạng,
-  vé, hàng chờ gửi: giao diện chỉ cần bản mới nhất \\
+Bảy ô \texttt{Mailbox} & Spinlock và số thứ tự & \texttt{attend}, \texttt{sync}, \texttt{ota} $\rightarrow$ \texttt{ui} & Mạng, JWT, số bản chờ gửi: giao diện chỉ cần bản mới nhất \\
 \hline
 \end{tabular}
 \end{table}
@@ -737,12 +668,9 @@ Bảy ô \texttt{Mailbox} & Spinlock và số thứ tự & \texttt{attend}, \tex
 \subsection{Máy trạng thái chấm công}
 \label{section:3.5.3}
 
-Nghiệp vụ ở máy là một bảng chuyển trạng thái nằm trong flash, gồm năm trạng thái ở
-Hình~\ref{fig:may_trang_thai}. Đồ án cố ý không dùng mẫu State: mẫu đó tốn năm lớp, năm bảng
-hàm ảo, và không cho nhìn toàn bộ sơ đồ ở một chỗ. Sự kiện không có trong bảng thì bị bỏ. Các
-đường từ \texttt{Idle} và \texttt{Cooldown} thẳng tới \texttt{Granted}, \texttt{Denied} cũng
-có mặt, để một phán quyết đến đúng lúc máy đang rảnh không bị nuốt; hình chỉ vẽ các đường
-chính.
+Nghiệp vụ trên máy được mô tả bằng một bảng chuyển trạng thái nằm trong flash, gồm năm trạng thái ở Hình~\ref{fig:may_trang_thai}. Đồ án không dùng mẫu thiết kế State vì mẫu này cần năm
+lớp với năm bảng hàm ảo và không cho thấy toàn bộ sơ đồ ở một nơi. Sự kiện không có trong bảng thì bị bỏ qua. Bảng còn có các đường từ \texttt{Idle} và \texttt{Cooldown} thẳng tới
+\texttt{Granted}, \texttt{Denied}, để không bỏ sót một kết quả đến đúng lúc máy đang rảnh; hình chỉ vẽ các đường chính.
 
 \begin{figure}[!htb]
 \centering
@@ -751,20 +679,13 @@ chính.
 \label{fig:may_trang_thai}
 \end{figure}
 
-Máy cấp quyền theo lần đến của một người. Thiếu luật này thì thanh chắn mở lại và loa kêu lại khoảng mỗi 4~s suốt lúc người đó còn đứng trước máy. Cùng người
-trong vòng 5 phút mà chưa rời đi thì máy im lặng: không mở thanh chắn, không ghi, không kêu.
-Đã rời khung ngắm rồi quay lại trong 5 phút thì thanh chắn vẫn mở nhưng không sinh bản ghi
-mới, vì người ta quét lại thường do thanh chắn chưa kịp mở. Người khác bước tới được cấp ngay
-mà không phải chờ thanh chắn của người trước đóng.
+Máy cấp quyền theo từng lần đến của một người. Nếu thiếu quy tắc này, thanh chắn sẽ mở lại và loa phát lại khoảng mỗi 4~s trong suốt thời gian người đó còn đứng trước máy. Với người đã
+chấm trong vòng 5 phút mà chưa rời đi, máy không phản hồi thêm. Với người đã rời khung ngắm rồi quay lại trong 5 phút, thường do chưa kịp đi qua, thanh chắn vẫn mở nhưng không sinh bản ghi mới. Người khác bước tới được xử lý ngay mà không phải chờ thanh chắn của người trước đóng lại.
 
 \subsection{Bộ nhớ và lưu trữ}
 \label{section:3.5.4}
 
-Bảng~\ref{tab:phan_vung} là bảng phân vùng 16~MB. Khe ứng dụng rộng 2,75~MB vì riêng thư viện ESP-DL
-thêm 858~KB, đưa ảnh firmware lên 2.679.488~B, không vừa khe 2~MB. Hai khe mô hình tách khỏi
-khe ứng dụng nên mô hình cập nhật được độc lập và có đường lùi riêng (F9). Phân vùng \texttt{storage} giữ
-một địa chỉ cố định qua mọi bảng phân vùng, nên đổi bảng không làm mất bảng mẫu và nhật ký lượt chấm. Bảng phân vùng
-không đi qua OTA được: đổi nó thì phải nạp lại qua USB.
+Bảng~\ref{tab:phan_vung} là bảng phân vùng 16~MB. Khe ứng dụng rộng 2,75~MB vì ảnh firmware bản phát hành, gồm cả thư viện ESP-DL, nặng 2.332.384~B và không vừa khe 2~MB. Hai khe mô hình tách khỏi khe ứng dụng để mô hình được cập nhật độc lập và có đường quay về riêng (F9). Phân vùng \texttt{storage} giữ một địa chỉ cố định qua mọi phiên bản của bảng phân vùng, đổi bảng không làm mất bảng mẫu và nhật ký lượt chấm. Riêng bảng phân vùng không cập nhật được qua OTA, muốn thay đổi phải nạp lại qua USB.
 
 \begin{table}[!htb]
 \centering
@@ -781,39 +702,27 @@ không đi qua OTA được: đổi nó thì phải nạp lại qua USB.
 \hline
 \texttt{models\_0}, \texttt{models\_1} & 2 $\times$ 2,25~MB & Hai khe gói mô hình, đọc qua mmap \\
 \hline
-\texttt{assets} & 1,5~MB & Âm thanh, chỉ đọc \\
+\texttt{assets} & 1,5~MB & Câu nói cố định bằng hai thứ tiếng, chỉ đọc \\
 \hline
-\texttt{storage} & 4~MB & LittleFS: bảng mẫu, nhật ký lượt chấm \\
+\texttt{storage} & 4~MB & LittleFS: bảng mẫu, nhật ký lượt chấm, giọng đọc tên \\
 \hline
-\texttt{coredump} & 64~KB & Bản chụp khi firmware sập \\
+\texttt{coredump} & 64~KB & Bản chụp bộ nhớ khi firmware gặp lỗi \\
 \hline
 \end{tabular}
 \end{table}
 
-Nhật ký lượt chấm chỉ ghi thêm, mỗi bản ghi 48~B có CRC32 (Phụ lục~\ref{appendix:ban_ghi}).
-Phân vùng 4~MB chứa khoảng 87.000 bản ghi, thừa cho vài tháng mất mạng. Nhật ký chia thành các
-tệp 256~KB, và tệp cũ chỉ bị xóa khi con trỏ gửi đã vượt qua nó. Bản ghi dở dang do mất điện bị
-cắt ở lần ghi sau, về đúng mốc 32 + $k \times$ 48 byte, vì để lại vài byte lẻ thì mọi bản ghi
-sau đó đọc sai.
+Nhật ký lượt chấm chỉ ghi thêm, mỗi bản ghi 48~B có CRC32 (Phụ lục~\ref{appendix:ban_ghi}). Khi bảng mẫu đầy và đang được ghi lại, phần còn lại của phân vùng 4~MB vẫn chứa được khoảng 63.000
+lượt chấm, tức hơn 90 ngày mất mạng với 333 người chấm hai lượt mỗi ngày. Nhật ký chia thành các tệp 256~KB, và tệp cũ chỉ bị xóa khi con trỏ gửi đã vượt qua. Bản ghi dở dang do mất điện được
+cắt ở lần ghi sau, về đúng mốc 32 + $k \times$ 48 byte, để các bản ghi tiếp theo không bị đọc lệch.
 
-Mã lượt \texttt{local\_id} ghép số lần khởi động với số thứ tự trong phiên. Một mã lặp sẽ bị máy
-chủ bỏ như bản trùng mà không báo gì, nên số lần khởi động giữ ở NVS và tệp \texttt{boot.bin}. Lúc
-khởi động, máy lấy số lớn nhất trong hai chỗ đó và bản ghi cuối của nhật ký rồi cộng một, và máy
-chủ còn trả lại mốc lớn nhất khi cấp JWT. Khe còn lại là máy mất NVS đúng lần đầu chạy firmware có
-\texttt{boot.bin} trong khi nhật ký đang rỗng: các lượt làm ra trước lần duyệt lại có thể trùng số
-đã gửi.
+Mã lượt \texttt{local\_id} ghép số lần khởi động với số thứ tự trong phiên. Một mã lặp sẽ bị máy chủ loại như bản trùng mà không có cảnh báo. Để tránh trường hợp này, số lần khởi động được lưu ở cả NVS và tệp \texttt{boot.bin}. Khi khởi động, máy lấy giá trị lớn nhất trong hai nơi đó và bản ghi cuối của nhật ký rồi cộng một, và máy chủ còn trả lại mốc lớn nhất khi cấp JWT.
 
-Bảng mẫu giữ tối đa 1.000 bản ghi 576~B, tức khoảng 333 người với ba mẫu mỗi người, nạp lên PSRAM
-để quét. Phép ghi đi qua tệp tạm rồi đổi tên, nên mất điện giữa chừng chỉ còn bản cũ hoặc bản mới,
-và CRC sai thì rơi về tệp \texttt{.bak}.
+Bảng mẫu chứa tối đa 1.000 bản ghi 576~B, tức khoảng 333 người với ba mẫu mỗi người, được nạp lên PSRAM để so khớp. Phép ghi đi qua tệp tạm rồi đổi tên như đã nêu ở Mục~\ref{section:2.5.1}, và khi CRC sai thì máy dùng tệp \texttt{.bak}.
 
 \subsection{Đường lượt chấm khi mất mạng}
 \label{section:3.5.5}
 
-Hình~\ref{fig:luot_cham} là đường đi của một lượt chấm, thiết kế cho NF5. Bản ghi xuống flash trước
-khi có ai biết tới nó, hàng đợi trong RAM chỉ là lời nhắc. Con trỏ đã gửi chỉ tiến sau khi broker
-trả PUBACK, nên mất điện giữa chừng làm gửi lại chứ không làm mất, và máy chủ bỏ bản trùng bằng ràng
-buộc unique. Đây là giao ít nhất một lần, có chủ ý. API nghe broker bằng một phiên bền và chỉ trả ack sau khi ghi xong. Lượt tới lúc API đang khởi động lại vì thế nằm chờ ở broker. Broker không lưu phiên xuống đĩa: chính EMQX khởi động lại thì mất những tin đang chờ, tối đa 10.000 tin mỗi phiên.
+Hình~\ref{fig:luot_cham} là đường đi của một lượt chấm, thiết kế cho NF5. Lượt chấm được ghi xuống flash trước tiên, hàng đợi trong RAM chỉ là lời nhắc. Con trỏ đã gửi chỉ tiến sau khi broker trả PUBACK. Mất điện giữa chừng dẫn tới gửi lại chứ không làm mất dữ liệu, và máy chủ loại bản trùng bằng ràng buộc unique. Đây là cơ chế giao ít nhất một lần. API nhận bản tin qua một phiên bền và chỉ xác nhận sau khi ghi xong. Lượt chấm tới lúc API đang khởi động lại được giữ trong RAM của broker, tối đa 10.000 bản tin mỗi phiên, và chỉ mất nếu chính EMQX cũng khởi động lại.
 
 \begin{figure}[!htb]
 \centering
@@ -822,37 +731,24 @@ buộc unique. Đây là giao ít nhất một lần, có chủ ý. API nghe bro
 \label{fig:luot_cham}
 \end{figure}
 
-Giờ của lượt chấm lấy từ DS3231 ngay lúc khởi động, rồi được header
-\texttt{Date} của API và sau cùng NTP đặt lại, theo thứ tự tin cậy tăng dần. Giờ không đến từ một đồng hồ đã từng được NTP đặt thì bản ghi bật cờ
-giờ chưa đồng bộ. Máy chủ không tin một mốc giờ vô lý: lượt mang giờ trước năm 2020 hoặc đi trước giờ
-nhận quá một ngày được lưu với cờ nghi vấn và chờ nhân sự sửa. Lượt cũ hơn 7 ngày hay rơi vào kỳ
-lương đã chốt thì chờ duyệt mới được tính.
+Giờ của lượt chấm lấy từ DS3231 ngay khi khởi động, sau đó được hiệu chỉnh bằng trường \texttt{Date} của API và cuối cùng là NTP, theo thứ tự tin cậy tăng dần. Nếu đồng hồ chưa từng được NTP đặt, bản
+ghi bật cờ giờ chưa đồng bộ. Máy chủ kiểm tra tính hợp lý của giờ: lượt có giờ trước năm 2020 hoặc vượt quá giờ nhận hơn một ngày được lưu với cờ nghi vấn và chờ nhân sự sửa. Lượt cũ hơn 7 ngày hoặc
+thuộc kỳ lương đã chốt phải được duyệt mới được tính.
 
 \subsection{Nghỉ, khởi động và cập nhật}
 \label{section:3.5.6}
 
-Máy có đúng hai mức (F4). Sau 60~s không có nguồn đánh thức nào, mô hình dừng, đèn nền tắt, màn hình
-và camera vào chế độ chờ. VL53L1X thấy người trong 700~mm hay một lần chạm đưa máy về mức thức. Đồ án
-bỏ mức giữa vì cho mô hình nghỉ sớm mà màn hình còn sáng là một vùng chết: người dùng thấy máy đang
-sống nhưng không mô hình nào nhìn khung hình, trong khi camera 120~mA và đèn nền 100~mA vẫn bật. Mức
-điện cắt được chưa đo trên board.
+Máy có hai mức hoạt động (F4). Sau 60~s không có nguồn đánh thức nào, mô hình dừng, đèn nền tắt, màn hình và camera vào chế độ chờ. Khi VL53L1X phát hiện người trong 700~mm hoặc khi màn hình được chạm,
+máy trở lại mức hoạt động. Đồ án không dùng mức trung gian. Nếu mô hình nghỉ trong khi màn hình còn sáng, người dùng thấy máy đang chạy nhưng không được nhận diện, mà camera 120~mA và đèn nền 100~mA vẫn tiêu thụ điện.
 
-Lúc khởi động, ngoại vi chia hai nhóm. Lưu trữ, màn hình, camera, servo mà hỏng thì dừng, vì không có
-chúng thì không chấm công được và cũng không báo được cho người dùng biết vì sao. Mô hình, cảm ứng,
-cảm biến, loa, Wi-Fi hỏng thì máy ghi lỗi và chạy tiếp ở mức suy giảm, và tầng trên phải hỏi trạng
-thái trước khi dùng.
+Khi khởi động, ngoại vi được chia thành hai nhóm. Nếu lưu trữ, màn hình, camera hoặc servo hỏng, máy dừng lại: thiếu chúng thì không chấm công được và cũng không báo lỗi được cho người dùng. Nếu mô
+hình, cảm ứng, cảm biến, loa hoặc Wi-Fi hỏng, máy ghi lỗi và tiếp tục chạy ở mức suy giảm; các tầng trên phải kiểm tra trạng thái trước khi dùng.
 
-Bản cập nhật đi bằng lệnh \texttt{down/ota} mang địa chỉ, cỡ và sha256. Địa chỉ là link ký riêng cho
-máy đó, hết hạn sau 24 giờ, và máy chỉ tải từ đúng gốc API đã biên dịch sẵn, vì sha256 đi cùng chính
-lời mời nên tự nó không chặn được một lời mời giả. Task OTA tải qua HTTPS, ghi vào khe không chạy,
-kiểm sha256 rồi đổi khe. Firmware mới phải tự xác nhận hoạt động ở lần khởi động đầu, nếu không
-bootloader quay về bản cũ (F9). Bản firmware do CI đưa lên khi số phiên bản tăng, bản mô hình do máy
-huấn luyện đưa lên, và người vận hành chỉ bấm chọn máy. Mô hình nhận diện mới đổi không gian vector,
-nên sau khi cập nhật mọi người phải đăng ký lại, và bước phát hành đòi xác nhận riêng cho trường hợp
-này.
+Bản cập nhật được gửi bằng lệnh \texttt{down/ota} mang địa chỉ, kích thước và sha256. Địa chỉ là liên kết ký riêng cho từng máy, hết hạn sau 24 giờ. Máy chỉ tải từ đúng địa chỉ gốc của API đã biên dịch sẵn, bởi sha256 đi cùng chính lời đề nghị và tự nó không chặn được một lời đề nghị giả. Task OTA tải qua HTTPS, ghi vào khe không chạy, kiểm sha256 rồi đổi khe. Firmware mới phải tự xác nhận hoạt động ở
+lần khởi động đầu, nếu không bootloader quay về bản cũ (F9).  Mô hình nhận diện mới làm thay đổi không gian vector. Sau khi cập nhật, mọi người phải đăng ký lại, và bước phát hành yêu cầu xác nhận riêng cho trường hợp này.
 
-Hình~\ref{fig:td_ota} là trình tự một lần cập nhật firmware. Máy chỉ xác nhận khe mới khi đã chạy đủ 30~s và mô hình đã nạp. Trước đó,
-mọi lần khởi động lại đều đưa máy về bản cũ, và máy báo việc quay về đúng một lần ở lần khởi động sau.
+Hình~\ref{fig:td_ota} là trình tự một lần cập nhật firmware. Máy chỉ xác nhận khe mới khi đã chạy đủ 30~s và mô hình đã nạp. Trước thời điểm đó, mọi lần khởi động lại đều đưa máy về bản cũ, và máy báo sự
+kiện này đúng một lần ở lần khởi động sau.
 
 \begin{figure}[!htb]
 \centering
@@ -861,18 +757,32 @@ mọi lần khởi động lại đều đưa máy về bản cũ, và máy báo
 \label{fig:td_ota}
 \end{figure}
 
+\subsection{Giọng nói của máy chấm công}
+\label{section:3.5.7}
+
+Máy nói khi một việc đã hoàn tất hoặc khi người dùng phải làm bước kế tiếp mà không nhìn được màn hình (F6). Khi mở thanh chắn, máy nói ``Xin chào'' kèm tên người vừa chấm; khi đăng ký khuôn mặt, máy đọc câu
+nhắc cho từng tư thế và báo khi đã lưu. Kết quả từ chối chỉ hiện trên màn hình. Máy đặt ở lối ra vào, và không nên đọc to lỗi của một người cho những người xung quanh nghe.
+
+Các câu cố định nằm trong phân vùng \texttt{assets}, gồm bảy câu tiếng Việt và sáu câu tiếng Anh. Tên người không thể chuẩn bị trước, và mô hình tổng hợp tiếng nói không chạy được trên ESP32-S3 hay trên VPS. Công việc được chia cho ba nơi như Hình~\ref{fig:td_giong}: (i)~worker trên máy có GPU chủ động hỏi API xem ai cần giọng, sinh tệp âm thanh, tự nghe lại và chỉ nộp bản được nghe ra đúng từng chữ; (ii)~máy
+chủ xác định người cần giọng từ dữ liệu đang có, tức người đang được gán vào ít nhất một máy mà chưa có tệp của đúng tên hiện tại, và lưu tệp trong MinIO; (iii)~máy chấm công tải tệp của những người nó đang
+giữ, xóa tệp của người đã rời, và ghép lời chào với tên khi mở thanh chắn. Khi chưa có tệp, máy nói ``Xin cảm ơn''; chấm công không phụ thuộc vào worker.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics{drawio/td_giong}
+\caption{Trình tự sinh và đồng bộ giọng đọc tên.}
+\label{fig:td_giong}
+\end{figure}
+
+Tệp giọng có thể tải lại và có mức ưu tiên thấp nhất trong flash. Chúng dùng tối đa 1~MB, khoảng 35 tên, và bị xóa khi nhật ký lượt chấm cần chỗ. Mỗi lần tải là một lần bắt tay TLS chiếm lõi 0 cùng camera và màn hình, do đó lượt đồng bộ chạy ở mức ưu tiên thấp nhất của hệ thống.
+
 \section{Thiết kế bản tin MQTT, cơ sở dữ liệu và API}
 \label{section:3.6}
 
 \subsection{Bản tin MQTT}
 \label{section:3.6.1}
 
-Tám topic ở Bảng~\ref{tab:topic} đều bắt đầu bằng \texttt{kiosk/\{deviceId\}/}. Mọi thứ máy gửi nằm
-dưới \texttt{up/}, mọi thứ máy nghe nằm dưới \texttt{down/}, kể cả Last Will, nên luật truy cập chỉ
-cần cho máy ghi nhánh \texttt{up/} và đọc nhánh \texttt{down/} của chính nó. Một JWT bị đọc trộm vì
-thế không ghi được lệnh giả lên \texttt{down/}. Tài khoản dịch vụ của backend làm ngược lại và bị
-cấm ghi lên \texttt{up/}, vì bản tin trên đó là lời khai của máy chấm công và trở thành bằng chứng ai
-có mặt lúc mấy giờ.
+Tám topic ở Bảng~\ref{tab:topic} đều bắt đầu bằng \texttt{kiosk/\{deviceId\}/}. Mọi bản tin máy gửi, kể cả Last Will, nằm dưới \texttt{up/}; mọi bản tin máy nhận nằm dưới \texttt{down/}. Luật truy cập chỉ cần cho máy ghi nhánh \texttt{up/} và đọc nhánh \texttt{down/} của chính nó, và một JWT bị lộ không ghi được lệnh giả lên \texttt{down/}. Tài khoản dịch vụ của backend có quyền ngược lại và không được ghi lên \texttt{up/}: bản tin trên nhánh này do máy chấm công khai báo và là bằng chứng ai có mặt vào lúc nào.
 
 \begin{table}[!htb]
 \centering
@@ -893,7 +803,7 @@ có mặt lúc mấy giờ.
 \hline
 \texttt{up/enroll} & 1 & Không & Mẫu vừa chụp tại máy \\
 \hline
-\texttt{down/cmd} & 1 & Không & \texttt{OPEN\_DOOR}, \texttt{REBOOT}, \texttt{SET\_CONFIG} \\
+\texttt{down/cmd} & 1 & Không & \texttt{OPEN\_DOOR}, \texttt{REBOOT}, \texttt{SET\_CONFIG}, \texttt{SYNC\_VOICES} và các lệnh vận hành khác \\
 \hline
 \texttt{down/enroll} & 1 & Không & Thêm hoặc xóa mẫu \\
 \hline
@@ -902,9 +812,8 @@ có mặt lúc mấy giờ.
 \end{tabular}
 \end{table}
 
-Bản tin là JSON theo lược đồ trong \texttt{contracts/schema/}. Bảng~\ref{tab:ban_tin} là các trường
-của bản tin lượt chấm. Không có trường nào chứa ảnh (NF4). \texttt{localId} là chuỗi vì số 64 bit
-vượt miền số nguyên chính xác của JSON ở phía người đọc.
+Bản tin là JSON theo lược đồ trong \texttt{contracts/schema/}. Bảng~\ref{tab:ban_tin} là các trường của bản tin lượt chấm. Không có trường nào chứa ảnh (NF4). Trường \texttt{localId} là chuỗi vì số 64 bit vượt miền
+số nguyên chính xác của JSON.
 
 \begin{table}[!htb]
 \centering
@@ -940,27 +849,23 @@ vượt miền số nguyên chính xác của JSON ở phía người đọc.
 \end{tabular}
 \end{table}
 
-Danh sách người trên máy hội tụ theo số phiên bản: máy mang số phiên bản danh sách trong nhịp sống,
-máy chủ thấy số cũ thì đẩy phần còn thiếu, kể cả các lượt xóa. Áp từng thay đổi thì một lệnh xóa gửi
-lúc máy mất mạng sẽ không bao giờ tới, và khuôn mặt người đã nghỉ việc vẫn mở được thanh chắn.
+Danh sách người trên máy được đồng bộ theo số phiên bản: máy gửi số phiên bản danh sách trong nhịp sống, máy chủ thấy số cũ thì gửi phần còn thiếu, kể cả các lượt xóa. Nếu chỉ gửi từng thay đổi, một lệnh xóa gửi
+lúc máy mất mạng sẽ không bao giờ tới, và người đã nghỉ việc vẫn mở được thanh chắn.
 
-Hình~\ref{fig:td_dang_ky} là trình tự đăng ký một khuôn mặt. Máy chỉ xóa cờ chưa báo của một mẫu khi broker trả PUBACK, nên mẫu chụp lúc
-mất mạng được gửi lại khi nối lại. Máy chủ giữ bản mã hóa và đẩy mẫu xuống các máy khác của người đó chạy cùng phiên bản mô hình; người đó không phải đứng chụp lại ở từng máy.
+Hình~\ref{fig:td_dang_ky} là trình tự đăng ký một khuôn mặt. Máy chỉ xóa cờ chưa báo của một mẫu khi broker trả PUBACK, và mẫu chụp lúc mất mạng được gửi lại khi kết nối trở lại. Máy chủ lưu bản mã hóa rồi gửi mẫu xuống các máy khác của người đó đang chạy cùng phiên bản mô hình, không cần đăng ký lại ở từng máy.
 
-\begin{figure}[!htbp]
+\begin{figure}[!htb]
 \centering
 \includegraphics{drawio/td_dang_ky}
 \caption{Trình tự đăng ký một khuôn mặt tại máy.}
 \label{fig:td_dang_ky}
 \end{figure}
 
-Vòng đời máy đi qua \texttt{PENDING}, \texttt{APPROVED}, \texttt{REVOKED}. Thu hồi ghi dòng, xóa cache
-của broker rồi đá phiên, theo đúng thứ tự đó. Phải đá phiên vì broker chỉ kiểm JWT lúc nối, nên không đá thì máy đã thu hồi vẫn gửi tin qua phiên cũ. Máy chủ còn chỉ nhận bản tin từ máy \texttt{APPROVED}, và phiên sót lại không ghi được gì.
+Vòng đời máy gồm ba trạng thái \texttt{PENDING}, \texttt{APPROVED}, \texttt{REVOKED}. Khi thu hồi, máy chủ ghi trạng thái, xóa cache của broker rồi ngắt phiên, theo đúng thứ tự đó. Broker chỉ kiểm JWT lúc kết nối; nếu không ngắt phiên, máy đã thu hồi vẫn gửi được tin qua phiên cũ.
 
-Hình~\ref{fig:td_duyet_may} là trình tự đưa một máy mới vào hệ thống. Trước khi được duyệt, máy nhận 202 ở mỗi lần hỏi và vẫn chấm công,
-giữ lượt trong flash. Broker không tự kiểm JWT mà hỏi API ở mỗi lần nối, nên máy đã bị thu hồi không nối lại được.
+Hình~\ref{fig:td_duyet_may} là trình tự đưa một máy mới vào hệ thống. Trước khi được duyệt, máy nhận mã 202 ở mỗi lần hỏi và vẫn chấm công, lưu lượt trong flash. Broker không tự kiểm JWT mà hỏi API ở mỗi lần kết nối, và máy đã bị thu hồi không kết nối lại được.
 
-\begin{figure}[!htbp]
+\begin{figure}[!htb]
 \centering
 \includegraphics{drawio/td_duyet_may}
 \caption{Trình tự duyệt một máy chấm công mới.}
@@ -970,10 +875,8 @@ giữ lượt trong flash. Broker không tự kiểm JWT mà hỏi API ở mỗi
 \subsection{Cơ sở dữ liệu}
 \label{section:3.6.2}
 
-Cơ sở dữ liệu có 60 bảng, 46 kiểu liệt kê và 102 migration. Hình~\ref{fig:er} vẽ các bảng lõi theo ký hiệu chân chim: đầu ba nhánh ở phía nhiều, hai vạch là đúng một,
-vòng tròn là có thể không có. Mọi
-phân hệ gắn vào \texttt{Employee} và không phân hệ nào giữ bản sao hồ sơ. Bên trái là phần máy chấm
-công và lượt chấm, ở giữa là tổ chức và thời gian, bên phải là lương.
+Cơ sở dữ liệu có 61 bảng, 47 kiểu liệt kê và 105 migration. Hình~\ref{fig:er} vẽ các bảng lõi theo ký hiệu chân chim: đầu ba nhánh ở phía nhiều, hai vạch là đúng một, vòng tròn là có thể không có. Mỗi ô ghi khóa ngoại (FK) và các cột chính, không ghi cột \texttt{id}.
+Mọi phân hệ gắn với \texttt{Employee} và không phân hệ nào giữ bản sao hồ sơ: cột bên trái là máy chấm công, lượt chấm và ca làm, hai cột bên phải là tổ chức, lương và đơn từ.
 
 \begin{figure}[!htb]
 \centering
@@ -982,24 +885,16 @@ công và lượt chấm, ở giữa là tổ chức và thời gian, bên phả
 \label{fig:er}
 \end{figure}
 
-Năm quyết định chi phối các bảng này: (i)~dữ liệu có thời hạn không bị sửa đè,
-\texttt{CompensationRecord} và \texttt{PayrollPolicy} mang ngày hiệu lực, tăng lương là thêm một dòng và phiếu tháng cũ vẫn tính được đúng; (ii)~lượt chấm thô tách khỏi ngày công,
-\texttt{AttendanceRecord} là sự kiện còn \texttt{AttendanceDay} là kết quả, mỗi người mỗi ngày một
-dòng; (iii)~phiếu lương chép lại những gì nó dựa vào, gồm tài khoản ngân hàng và dòng chính sách đã
-dùng, nên đổi hồ sơ về sau không đổi phiếu đã phát; (iv)~luật mà vi phạm là sai công hay sai tiền thì đặt thành ràng buộc của cơ sở dữ liệu, gồm
-ràng buộc unique trên cặp máy và mã lượt, ràng buộc loại trừ chặn đơn nghỉ chồng ngày, và \texttt{CHECK}
-cho số ngày phép và số tiền trên dòng phiếu; (v)~tiền lưu bằng số nguyên đồng, tỉ lệ lưu bằng phần vạn.
-\texttt{PayslipLine} giữ mỗi khoản một dòng, để câu hỏi như quý này trả bao nhiêu tiền tăng ca trả lời
-được bằng một phép gộp SQL.
+Năm quyết định thiết kế chi phối các bảng này: (i)~dữ liệu có thời hạn không bị ghi đè: \texttt{CompensationRecord} và \texttt{PayrollPolicy} mang ngày hiệu lực, tăng lương là thêm một dòng và phiếu tháng cũ vẫn tính được
+đúng; (ii)~lượt chấm thô tách khỏi ngày công: \texttt{AttendanceRecord} là sự kiện còn \texttt{AttendanceDay} là kết quả, mỗi người mỗi ngày một dòng; (iii)~phiếu lương lưu bản sao của dữ liệu nó dùng, gồm tài khoản ngân hàng và dòng chính sách, để thay đổi hồ sơ về sau không ảnh hưởng phiếu đã phát hành; (iv)~quy tắc mà vi phạm sẽ làm sai công hoặc sai tiền được đặt thành ràng buộc của cơ sở dữ liệu, gồm ràng buộc unique trên cặp máy và
+mã lượt, ràng buộc loại trừ chặn đơn nghỉ chồng ngày, và \texttt{CHECK} cho số ngày phép và số tiền trên dòng phiếu; (v)~tiền lưu bằng số nguyên đồng, tỉ lệ lưu bằng phần vạn.
 
 \subsection{API và phân quyền}
 \label{section:3.6.3}
 
-API theo kiểu REST, 260 đường trong 27 module, gom nhóm ở Bảng~\ref{tab:api}. Mọi đường có tài liệu
-Swagger và trả lỗi bằng mã, frontend mới đổi mã thành câu theo ngôn ngữ người dùng (NF8). Danh sách
-phân trang bằng con trỏ, và số đếm có trần để một phép đếm không quét cả bảng (NF7). Việc nặng như tính
-lương, dựng bảng công, gửi thông báo đi qua hàng đợi và phải chạy lại được mà không đổi kết quả.
-Trang đang mở nhận tin thay đổi qua Socket.IO, nên người dùng không phải tải lại.
+API theo kiểu REST gồm 266 route, chia nhóm ở Bảng~\ref{tab:api}; hai module \texttt{mqtt} và \texttt{realtime} không có route. Mọi route có tài liệu Swagger và trả lỗi bằng mã, frontend đổi mã thành câu theo ngôn ngữ của
+người dùng (NF8). Danh sách phân trang bằng con trỏ, và số đếm có giới hạn trên để phép đếm không quét cả bảng (NF7). Các việc nặng như tính lương, dựng bảng công, gửi thông báo chạy qua hàng đợi và chạy lại không làm đổi kết
+quả. Trang đang mở tự cập nhật qua Socket.IO.
 
 \begin{table}[!htb]
 \centering
@@ -1008,7 +903,7 @@ Trang đang mở nhận tin thay đổi qua Socket.IO, nên người dùng khôn
 \label{tab:api}
 \begin{tabular}{|L{3.8cm}|L{7.9cm}|c|}
 \hline
-\textbf{Nhóm} & \textbf{Module} & \textbf{Số đường} \\
+\textbf{Nhóm} & \textbf{Module} & \textbf{Số route} \\
 \hline
 Xác thực, tài khoản & \texttt{auth}, \texttt{users} & 23 \\
 \hline
@@ -1018,18 +913,18 @@ Thời gian & \texttt{attendance}, \texttt{timesheet}, \texttt{shifts}, \texttt{
 \hline
 Lương & \texttt{payroll}, \texttt{compensation}, \texttt{policy}, \texttt{disputes} & 52 \\
 \hline
-Máy chấm công & \texttt{devices}, \texttt{enrollment}, \texttt{models} & 32 \\
+Máy chấm công & \texttt{devices}, \texttt{enrollment}, \texttt{models}, \texttt{voices} & 38 \\
 \hline
 Báo cáo, tiện ích & \texttt{reports}, \texttt{notifications}, \texttt{search}, \texttt{audit}, \texttt{health} & 32 \\
 \hline
 \end{tabular}
 \end{table}
 
-Phân quyền tính tới từng dòng dữ liệu: cùng một đường API trả về tập dòng khác nhau theo người gọi
-(NF6). Bảng~\ref{tab:quyen} tóm tắt phạm vi của từng vai. Mọi đường đọc đi qua một dịch vụ phạm vi
-chung, và đường có mã đối tượng trả 404 khi đối tượng nằm ngoài phạm vi, để người dò không biết đối
-tượng có tồn tại hay không. Tài khoản nhân sự và lương có thể giới hạn theo pháp nhân. Không ai tự
-duyệt đơn hay tự sửa lương của mình, và mọi thao tác ghi để lại nhật ký.
+\begin{samepage}
+Phân quyền áp dụng tới từng dòng dữ liệu: cùng một route trả về các dòng khác nhau theo người gọi (NF6). Bảng~\ref{tab:quyen} tóm tắt phạm vi của từng vai. Mọi route đọc dữ liệu đi qua một dịch vụ phạm vi chung, và route có mã
+đối tượng trả 404 khi đối tượng nằm ngoài phạm vi, để không tiết lộ đối tượng có tồn tại hay không. Tài khoản nhân sự và kế toán lương có thể được giới hạn theo pháp nhân. Không ai được tự duyệt đơn hay tự sửa lương của mình, và
+mọi thao tác ghi đều để lại nhật ký.
+\par\end{samepage}
 
 \begin{table}[!htb]
 \centering
@@ -1040,11 +935,11 @@ duyệt đơn hay tự sửa lương của mình, và mọi thao tác ghi để 
 \hline
 \textbf{Vai} & \textbf{Thấy} & \textbf{Sửa} \\
 \hline
-\texttt{VIEWER} & Chỉ chính mình, vai mặc định & Không gì \\
+\texttt{VIEWER} & Chỉ chính mình, vai mặc định & Không có \\
 \hline
-\texttt{EMPLOYEE} & Hồ sơ, công, phép, phiếu của mình & Đơn của mình, vài ô liên lạc \\
+\texttt{EMPLOYEE} & Hồ sơ, công, phép, phiếu của mình & Đơn của mình, một số thông tin liên lạc \\
 \hline
-\texttt{MANAGER} & Thêm cây dưới quyền, không có lương và giấy tờ riêng & Duyệt đơn của cây \\
+\texttt{MANAGER} & Thêm người dưới quyền, không gồm lương và giấy tờ riêng & Duyệt đơn của người dưới quyền \\
 \hline
 \texttt{HR} & Toàn bộ hồ sơ, công, phép trong pháp nhân phụ trách & Hồ sơ, hợp đồng, phép, phân ca \\
 \hline
@@ -1061,10 +956,7 @@ duyệt đơn hay tự sửa lương của mình, và mọi thao tác ghi để 
 \subsection{Giao diện máy chấm công}
 \label{section:3.7.1}
 
-Máy có chín màn hình nối với nhau như Hình~\ref{fig:man_hinh}. Màn quét là màn chính và luôn có khung
-xem trước. Menu có đúng ba dòng Thêm người, Danh sách, Cài đặt, là ba việc người vận hành mở ra để làm,
-và Wi-Fi nằm trong Cài đặt. Màn hình không có nút xóa người hay chụp lại, vì menu không khóa và ai đứng
-trước máy cũng chạm được; hai việc đó chỉ làm từ dashboard bởi tài khoản đã qua xác thực hai lớp.
+Máy có chín màn hình liên kết như Hình~\ref{fig:man_hinh}. Màn quét là màn chính và luôn có khung xem trước. Menu có ba mục Thêm người, Danh sách và Cài đặt, trong đó Cài đặt gồm cả Wi-Fi. Menu không khóa và bất kỳ ai đứng trước máy cũng thao tác được. Xóa người hay chụp lại do đó chỉ thực hiện từ dashboard, bởi tài khoản đã qua xác thực hai lớp.
 
 \begin{figure}[!htb]
 \centering
@@ -1073,28 +965,18 @@ trước máy cũng chạm được; hai việc đó chỉ làm từ dashboard b
 \label{fig:man_hinh}
 \end{figure}
 
-Khi một màn của người vận hành đang mở, mô hình nghỉ và chấm công dừng hẳn, vì người thao tác đứng ngay
-trước camera và để chấm công chạy ngầm là chấm chính họ. Giá phải trả là không ai chấm công được ở máy đó
-trong lúc ấy, nên các màn này tự về màn quét sau 30~s không chạm.
+Người vận hành đứng ngay trước camera khi thao tác và có thể bị chấm nhầm. Khi một màn vận hành đang mở, mô hình dừng và máy tạm ngừng chấm công; màn đó tự quay về màn quét sau 30~s không có thao tác.
 
-Máy tự vẽ giao diện bằng một \texttt{Canvas}, không dùng thư viện LVGL. Màn hình chính là video xem trước,
-và thêm LVGL là có hai bộ vẽ cùng ghi một panel SPI. Vì vậy nút, danh sách, thanh trượt, bàn phím đều
-tự viết, và không có gì tự chặn chữ tràn khỏi panel 320~px, nên mọi màn bắt buộc vẽ qua tầng \texttt{theme}, giữ bảng màu, thang chữ, nấc giãn cách,
-và tầng \texttt{widgets}, giữ các phần tử lặp lại cùng phép xếp dọc. Chuỗi hiển thị khai bằng \texttt{enum class StrId}, và thiếu một bản dịch là lỗi biên dịch. Tiếng Việt là mặc định.
+Máy tự vẽ giao diện bằng một lớp \texttt{Canvas}; lý do không dùng LVGL đã nêu ở Mục~\ref{section:2.5.2}. Nút, danh sách, thanh trượt và bàn phím đều do đồ án tự viết. Mọi màn phải vẽ qua hai tầng dùng chung: \texttt{theme} giữ bảng
+màu, thang chữ và các nấc giãn cách, còn \texttt{widgets} giữ các phần tử lặp lại và phép xếp dọc, nhờ vậy chữ không tràn khỏi bề rộng 320~px. Chuỗi hiển thị khai báo bằng \texttt{enum class StrId}, thiếu một bản dịch là lỗi biên dịch. Tiếng Việt là ngôn ngữ mặc định.
 
-Khung ngắm vẽ theo chính cổng cỡ mặt của pipeline. Đường xem trước phóng khung camera lên panel với hệ số 1,502: cổng 100~px ứng với 150~px trên panel. Người ta lấp khung bằng cả cái đầu, mà tỉ lệ đầu trên mặt là 1,48, nên khung rộng 240 $\times$ 296~px: đầu lấp kín khung cho hộp mặt 108~px trong khung camera,
-dư 8~px trên cổng. Khung trắng khi chờ, hổ phách khi cần người dùng sửa, xanh dương khi pipeline đang làm
-việc, xanh lá khi đạt. Dòng nhắc dưới khung đi theo đúng các cổng: Đưa khuôn mặt vào khung, Lại gần hơn, Lùi
-lại một chút, Đang nhận diện. Kết quả đạt hiện thành thẻ 1,5~s. Máy chỉ phát tiếng khi một việc đã xong là
-mở thanh chắn hoặc giữ được một mẫu đăng ký, vì người đang quay đầu không đọc được màn hình.
+Khung ngắm được tính theo chính ngưỡng cỡ mặt của pipeline. Phần xem trước phóng khung camera lên màn hình với hệ số 1,502, tức ngưỡng 100~px ứng với 150~px trên màn hình. Người dùng thường đưa cả đầu vào khung, mà đầu rộng gấp 1,48 lần mặt. Với khung rộng 240 $\times$ 296~px, khi đầu vừa khung thì hộp mặt rộng 108~px trong khung camera, dư 8~px so với ngưỡng. Màu khung và dòng nhắc dưới khung đổi theo kết quả của từng cổng. Kết quả đạt hiện thành thẻ trong 1,5~s cùng lời chào bằng giọng nói (Mục~\ref{section:3.5.7}).
 
 \subsection{Giao diện web}
 \label{section:3.7.2}
 
-Web chia màn hình theo việc người ta đang làm, tránh một thanh bên hai mươi mục ngang hàng theo tên phân
-hệ. Việc cần làm nằm ở trang chủ và mang số đếm trên thanh bên, tra cứu nằm ở thanh
-bên chính, cấu hình nằm sau mục Thiết lập, còn báo cáo đứng riêng. Một bản Next.js phục vụ mọi vai với 46 trang,
-và trang chủ đổi theo vai như Bảng~\ref{tab:trang_chu}.
+Giao diện web được tổ chức theo công việc người dùng cần làm chứ không liệt kê theo tên phân hệ. Việc cần xử lý nằm ở trang chủ và có số đếm trên thanh bên, tra cứu nằm ở thanh bên chính, cấu hình nằm trong mục Thiết lập, còn báo cáo
+tách riêng. Một ứng dụng Next.js phục vụ mọi vai với 46 trang, và trang chủ thay đổi theo vai như Bảng~\ref{tab:trang_chu}.
 
 \begin{table}[!htb]
 \centering
@@ -1116,25 +998,13 @@ Kế toán lương & Tổng quan & Kỳ đang mở theo năm bước: chạy, so
 \end{tabular}
 \end{table}
 
-Mỗi trang gồm năm tầng từ trên xuống: thanh bên, thanh trên, thanh tab phụ, đầu trang, thân trang. Nội dung
-rộng tối đa 1.400~px. Ở các danh sách, cả dòng mở được bản ghi, bộ lọc nằm ngay trên bảng và giữ trong URL,
-số trên trang chủ bấm được và dẫn tới đúng danh sách có số đó. Hành động không đảo ngược được như chốt kỳ
-phải xác nhận, còn việc lặp lại nhiều như duyệt đơn thì không.
+Ở các danh sách, cả dòng mở được bản ghi, bộ lọc nằm ngay trên bảng, và số trên trang chủ dẫn tới đúng danh sách tương ứng. Hành động không đảo ngược được như chốt kỳ phải xác nhận, còn thao tác lặp lại nhiều như duyệt đơn thì không.
 
-Thiết kế giả định công nhân, nhân viên kho, lái xe, bảo vệ chỉ có điện thoại, nên cổng nhân viên dựng riêng
-cho màn hẹp (F14). Thanh bên đổi thành thanh tab dưới đáy với đúng năm ô: Trang của tôi, Lịch ca, Công của tôi,
-Đơn từ, Phiếu lương. Vai có thêm việc đổi ô cuối thành Thêm. Bảng đổi thành thẻ, bộ lọc đổi thành tấm trượt từ đáy, hành động chính neo ở đáy trong tầm ngón
-cái. Điện thoại cố ý không chấm công được: vị trí GPS giả được bằng phần mềm, và thêm đường đó là bỏ qua chống
-giả mạo và so mẫu khuôn mặt của máy chấm công.
+Công nhân, nhân viên kho, lái xe và bảo vệ thường chỉ có điện thoại. Cổng nhân viên được thiết kế riêng cho màn hình hẹp (F14). Thanh bên chuyển thành thanh tab dưới đáy, bảng chuyển thành thẻ, và hành động chính đặt ở đáy màn hình. Điện thoại không chấm công được, do vị trí GPS có thể bị giả bằng phần mềm.
 
-Mạng yếu được coi là trạng thái thường (F15). Dữ liệu đã xem nằm trong ngăn riêng của tài khoản và
-bị xóa khi đăng xuất, đơn gửi lúc mất mạng xếp hàng và báo rõ là đang chờ gửi. Trên Android, ứng
-dụng là một vỏ Trusted Web Activity~\cite{twa} mở đúng trang web đó, vì Chrome không cho PWA đã cài
-tô hai thanh hệ thống theo màu của ứng dụng.
+Giao diện coi mất mạng là tình huống bình thường (F15). Dữ liệu đã xem được lưu riêng theo tài khoản và xóa khi đăng xuất; đơn gửi lúc mất mạng được xếp hàng và hiển thị là đang chờ gửi. Trên Android, ứng dụng là một vỏ Trusted Web Activity~\cite{twa} mở đúng trang web đó.
 
-Chương này chốt 15 yêu cầu chức năng và 9 yêu cầu phi chức năng. Phần cứng là mạch đế 158 $\times$ 121~mm với
-hai đường 5~V. Firmware có 22 thành phần và \texttt{main} trên tám tầng, 11 task, lõi 1 dành riêng cho AI, và
-lượt chấm đi qua flash trước khi lên MQTT. Máy chủ có 60 bảng và 260 đường API.
-Chương~\ref{chapter:Implementation} trình bày cách hiện thực các thiết kế này.
+Chương này đã xác định 15 yêu cầu chức năng, 9 yêu cầu phi chức năng và thiết kế tương ứng cho mạch đế, firmware 11 task trên tám tầng,
+và máy chủ với 61 bảng, 266 route. Chương~\ref{chapter:Implementation} trình bày cách hiện thực các thiết kế này.
 
 \end{document}

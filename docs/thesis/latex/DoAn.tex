@@ -32,6 +32,7 @@
 
 \usepackage{listings}
 \usepackage{float}
+\usepackage{flafter} % Hình, bảng không đứng trước chỗ nhắc tới nó
 \usepackage{subcaption}
 \usepackage{xurl}
 \usepackage{setspace}
@@ -40,6 +41,7 @@
 \usepackage{tikz} % Vẽ sơ đồ
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}} % Cột bảng canh trái
+\setlength{\extrarowheight}{1.2pt} % Dấu tiếng Việt không chạm đường kẻ bảng
 \DeclareRobustCommand{\texttt}[1]{{\ttfamily\hyphenchar\font=-1 #1}} % Tên trong code không ngắt dòng ở giữa từ
 \setlength{\emergencystretch}{2em}
 
@@ -50,7 +52,7 @@
 \setcounter{biburlnumpenalty}{9000} % Cho phép xuống dòng trong URL
 \setcounter{biburlucpenalty}{9000}
 \setcounter{biburllcpenalty}{9000}
-\AtBeginBibliography{\setlength{\emergencystretch}{3em}}
+\AtBeginBibliography{\setlength{\emergencystretch}{3em}\setstretch{1.15}}
 
 \renewcommand\appendixname{PHỤ LỤC}
 \renewcommand\appendixpagename{PHỤ LỤC}
@@ -138,6 +140,11 @@
 \setlength{\parskip}{6pt} % Khoảng cách giữa hai đoạn
 \setlength{\parindent}{15pt} % Lùi đầu dòng
 
+% Không để một dòng lẻ của đoạn văn đứng riêng ở đầu hoặc cuối trang.
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
 % Khoảng cách hình, bảng với văn bản cố định và đồng nhất mọi nơi.
 \raggedbottom
 \setlength{\intextsep}{8pt}
@@ -145,6 +152,7 @@
 \setlength{\floatsep}{8pt}
 \setlength{\abovecaptionskip}{5pt}
 \setlength{\belowcaptionskip}{2pt}
+\AtBeginDocument{\setlength{\abovedisplayshortskip}{6pt}} % Công thức không dính dòng chữ ngắn phía trên
 
 % =========================== BODY ===============
 \begin{document}
@@ -190,16 +198,18 @@
 \addtocontents{toc}{\protect\thispagestyle{empty}}
 \tableofcontents
 \thispagestyle{empty}
-\cleardoublepage
-
-\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
-{\let\oldnumberline\numberline
-\renewcommand{\numberline}{Hình~\oldnumberline}
-\listoffigures}
 \newpage
 
+% Danh mục bảng nối ngay sau danh mục hình để không để trống nửa trang.
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+{\setstretch{1.15}\let\oldnumberline\numberline
+\renewcommand{\numberline}{Hình~\oldnumberline}
+\listoffigures}
+
+\vspace{32pt}
 \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
-{\let\oldnumberline\numberline
+{\setstretch{1.15}\let\clearpage\relax
+\let\oldnumberline\numberline
 \renewcommand{\numberline}{Bảng~\oldnumberline}
 \listoftables}
 
@@ -252,12 +262,15 @@
 \newpage
 \printbibliography[heading=bibintoc, title={TÀI LIỆU THAM KHẢO}]
 
-\appendixpage
+\newpage
+{\centering\bfseries PHỤ LỤC\par}
 \appendices
 \addappheadtotoc
+\renewcommand{\chaptermark}[1]{\markboth{PHỤ LỤC}{}}
 
+\titleclass{\chapter}{straight} % Các phụ lục nối nhau, không mỗi phụ lục một trang
 \titleformat{\chapter}[hang]{\centering\bfseries}{ \thechapter.\ }{0pt}{}[]
-\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+\titlespacing*{\chapter}{0pt}{6pt}{2pt}
 
 \titlecontents{chapter}
     [0.0cm] % left margin
