@@ -141,12 +141,12 @@ JACK2 = [("+5V", "+5V_R2"), ("GND", "GND")]
 # devkit with the panel's regulator under it, everything quiet, everything that moves current.
 PARTS = [
     ("U1", "ESP32-S3-CAM N16R8", DEVKIT_LEFT, DEVKIT_RIGHT, 48.0, 105.0),
-    ("U2", "AMS1117-3.3 - rail rieng cho LCD", REGULATOR, [], 48.0, 180.34),
+    ("U2", "AMS1117-3.3, LCD rail", REGULATOR, [], 48.0, 180.34),
     ("J3", "LCD 4.0in ST7796S + GT911", LCD, [], 112.0, 48.26),
-    ("J14", "LCD microSD - lo cho, chua noi day", SD, [], 112.0, 90.17),
+    ("J14", "LCD microSD, spare", SD, [], 112.0, 90.17),
     ("J4", "VL53L1X", TOF, [], 112.0, 121.92),
-    ("J5", "PCF8574 - de cam 4 chan nguon", EXPANDER_I2C, [], 112.0, 153.67),
-    ("J13", "PCF8574 - han day tu hang P", EXPANDER_IO, [], 112.0, 189.23),
+    ("J5", "PCF8574, power and I2C", EXPANDER_I2C, [], 112.0, 153.67),
+    ("J13", "PCF8574, port P", EXPANDER_IO, [], 112.0, 189.23),
     ("J6", "DS3231", RTC, [], 112.0, 227.33),
     ("J7", "MAX98357A", AMP, [], 182.0, 39.37),
     ("J9", "SG90 servo", SERVO, [], 182.0, 102.87),

@@ -821,7 +821,7 @@ hw-check: ## ERC and DRC into hardware/export/{erc,drc}.rpt, failing on any erro
 
 hw-export: ## Schematic PDF named after the last plan commit, layout SVG and top render, into hardware/export/
 	rm -f hardware/export/kiosk_schematic_*.pdf
-	"$(KICAD_CLI)" sch export pdf -o $(call kpath,hardware/export/kiosk_schematic_$(shell git log -1 --format=%h --abbrev=7 -- docs/KE_HOACH_face_attendance_esp32s3.md).pdf) \
+	"$(KICAD_CLI)" sch export pdf --no-background-color -o $(call kpath,hardware/export/kiosk_schematic_$(shell git log -1 --format=%h --abbrev=7 -- docs/KE_HOACH_face_attendance_esp32s3.md).pdf) \
 	  $(call kpath,$(HW_BOARD).kicad_sch)
 	"$(KICAD_CLI)" pcb export svg --layers F.Cu,B.Cu,Edge.Cuts,F.SilkS --page-size-mode 2 --exclude-drawing-sheet \
 	  -o $(call kpath,hardware/export/pcb_layout.svg) $(call kpath,$(HW_BOARD).kicad_pcb)
