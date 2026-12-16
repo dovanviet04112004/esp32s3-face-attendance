@@ -545,3 +545,23 @@ Cả ba dòng dựng từ cùng mã firmware, tức trạng thái sau commit `46
 - Ảnh `prod` dựng ngày 22/10 nặng 2.321.952 B; phần lớn hơn 2.480 B là mã thêm vào từ đó tới 0.9.13.
 
 Tái lập: `make fw-prod` rồi `stat -c %s firmware/build_prod/face_attendance.bin`.
+
+## 15. Bản `prod` 0.9.17 có giọng nói — heartbeat trên kiosk thật, 16/12
+
+Đọc (chỉ đọc) dòng `Device` trên server của kiosk đang chạy `prod` 0.9.17, heartbeat gửi lúc máy chạy được 4,5 phút.
+Cột giữa là hàng 4,5 phút của §13, bản `bench` chưa có `svc_voice`.
+
+| | 0.9.17 `prod` | §13, `bench` 22/10 | Đổi |
+|---|---:|---:|---:|
+| Đáy RAM nội từ lúc boot | **36.915 B** | 29.183 B | +7.732 B |
+| RAM nội trống | 56.047 B | 38.123 B | +17.924 B |
+| PSRAM trống | **1.242.820 B** | 1.788.464 B | −545.644 B |
+
+- PSRAM hụt thêm 545.644 B. Hai vùng của giọng nói chiếm phần lớn: vùng giữ câu nói 320 KiB (327.680 B) và vùng ghép
+  lời chào với tên 192 KiB (196.608 B), cộng lại 524.288 B.
+- Hai cột khác cả firmware lẫn profile, nên phần tăng của RAM nội không quy được cho riêng `prod` hay riêng mã mới.
+- 🔬 Một heartbeat ở 4,5 phút chưa phải đáy của cả ca làm: §13 cho thấy đáy còn tụt 508 B từ phút 4,5 tới phút 14,8.
+- Ảnh `prod` 0.9.17 nặng 2.332.384 B, còn trống 551.200 B (19 %) của khe 2.883.584 B; lớn hơn bản 0.9.13 ở §14 7.952 B.
+
+Tái lập: đọc `heapFreeBytes`, `heapMinFreeBytes`, `psramFreeBytes`, `bootedAt`, `healthAt` của dòng `Device` trên server;
+`make fw-prod` rồi `stat -c %s firmware/build_prod/face_attendance.bin`.
