@@ -7,7 +7,7 @@
     {\fbox{\parbox[c][#3][c]{#2}{\centering\footnotesize Ảnh chụp đặt ở đây:\\\texttt{\detokenize{#1}}}}}}
 
 Chương này trình bày cách hiện thực các thiết kế ở Chương~\ref{chapter:Design}, theo thứ tự môi trường, phần cứng, mô
-hình, firmware, backend, giao diện web và triển khai lên máy chủ.
+hình, firmware, backend, giao diện web và cuối cùng là triển khai lên máy chủ.
 
 \section{Môi trường triển khai}
 \label{section:4.1}
@@ -187,8 +187,7 @@ nạp, một bước kiểm tra đối chiếu các phép toán của mô hình 
 Mỗi nhánh đi theo chuỗi ở Hình~\ref{fig:chuoi_quant}, chia bốn bước. Mỗi bước có điều kiện riêng và phải đạt mới sang bước sau.
 
 Bước một kiểm tra rằng chip tính đúng như mô phỏng. Đồ án dựng một đồ thị thử rồi nạp lên board. Bước này đạt khi \texttt{model->test()} khớp ở cả
-đồ thị lẫn các bản cắt giữa đồ thị, và đồ thị khớp mô phỏng từng bit trên khung OV5640 thật. Nếu lệch, đồ án chia đôi dần các bản cắt tới phép
-toán đầu tiên bị lệch rồi sửa mô phỏng.
+đồ thị lẫn các bản cắt giữa đồ thị, và đồ thị khớp mô phỏng từng bit trên khung OV5640 thật. Nếu lệch, đồ án chia đôi dần các bản cắt tới phép toán đầu tiên bị lệch rồi sửa lại mô phỏng cho khớp.
 
 Bước hai tối ưu tốc độ theo vòng lặp: đo thời gian từng module trên board, dùng một công cụ phân tích gắn nhãn các đường chậm kèm bản vá tương ứng,
 rồi đo lại. Bản vá được giữ khi kết quả vẫn khớp từng bit và thời gian giảm. Vòng lặp dừng khi không còn đường chậm nào có bản vá.
@@ -330,7 +329,7 @@ chỉ một task giữ khung và không cần khóa. AI giữ khung trong suốt
 Dữ liệu duy nhất phải chép là bản đã cắt hoặc thu nhỏ, được ghi thẳng vào tensor vào của từng mô hình: 57,6~KB, 19,2~KB và 37,6~KB. \texttt{letterbox\_frame} thu cả khung về
 160$\times$120, \texttt{crop\_face} cắt vùng 2,7 lần hộp mặt từ khung gốc. \texttt{align\_face} tìm phép xoay, phóng đều và tịnh tiến từ năm điểm mốc bằng bình phương tối thiểu
 dạng đóng, rồi với từng điểm của ảnh đích 112$\times$112, tính ngược về khung gốc và nội suy song tuyến. Vector ra được chuẩn hóa về độ dài 1 rồi lượng tử lại về int8 với thang
-riêng từng vector. Phép so trong \texttt{svc\_facedb} dùng nhân vô hướng int8 viết bằng assembly PIE và chia cho bình phương độ dài đã tính sẵn của mẫu.
+riêng từng vector. Phép so trong \texttt{svc\_facedb} dùng nhân vô hướng int8 viết bằng assembly PIE rồi chia cho tích độ dài của hai vector; bình phương độ dài của mỗi mẫu được tính sẵn khi nạp bảng.
 
 \texttt{VisionPipeline} nhận bốn giao diện cho phát hiện, chống giả mạo, nhận diện và so khớp. Ứng dụng kiểm thử thay chúng bằng bốn bản giả đếm số lần gọi, chạy trên board mà
 không cần phân vùng mô hình, để kiểm đúng thứ tự ba mô hình cùng mọi nhánh thoát sớm.
@@ -513,7 +512,7 @@ và được thử lại khi trình duyệt báo có mạng, khi mở lại ứn
 \includegraphics[width=0.29\textwidth]{dt_cham_cong.png}
 \hspace{2mm}
 \includegraphics[width=0.29\textwidth]{dt_phieu_luong.png}
-\caption[Ba trang của cổng nhân viên trên điện thoại.]{Trang của quản lý, công của tôi và phiếu lương trên điện thoại, dữ liệu giả định.}
+\caption{Trang của quản lý, công của tôi và phiếu lương trên điện thoại, dữ liệu giả định.}
 \label{fig:dien_thoai}
 \end{figure}
 
