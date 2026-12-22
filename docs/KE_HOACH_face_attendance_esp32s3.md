@@ -2735,6 +2735,8 @@ esp32s3-face-attendance/
     │                 │                                           #   chốt kỳ, đối soát — §9.21.4
     │                 └ {antispoof,detection,recognition,rppg}/   # số theo nhánh; rppg: vì sao không dùng (§3)
     └── thesis/                                  # bản báo cáo ĐATN
+        ├── slide/Slide_bao_ve.pptx              # slide bảo vệ trên mẫu PowerPoint của trường, sửa thẳng bằng PowerPoint;
+        │                                        #   số và hình lấy từ quyển, sửa quyển thì sửa theo
         └── latex/                               # nguồn LaTeX của quyển, PDF dựng ở build/ ❌ gitignore
             └── Hinhve/                          # ảnh chụp, ảnh màn hình, sơ đồ
                 └── drawio/                      # nguồn duy nhất của mọi sơ đồ: <nhãn>.drawio cho \label{fig:<nhãn>},
