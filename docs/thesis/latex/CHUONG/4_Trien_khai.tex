@@ -6,7 +6,7 @@
     {\includegraphics[width=#2,height=#3,keepaspectratio]{#1}}%
     {\fbox{\parbox[c][#3][c]{#2}{\centering\footnotesize Ảnh chụp đặt ở đây:\\\texttt{\detokenize{#1}}}}}}
 
-Chương này trình bày cách hiện thực các thiết kế ở Chương~\ref{chapter:Design}, theo thứ tự môi trường, phần cứng, mô
+Chương này mô tả phần hiện thực của thiết kế ở Chương~\ref{chapter:Design}, theo thứ tự môi trường, phần cứng, mô
 hình, firmware, backend, giao diện web và cuối cùng là triển khai lên máy chủ.
 
 \section{Môi trường triển khai}
@@ -68,7 +68,7 @@ Chương~\ref{chapter:Experiment} được lấy trên chính board ESP32-S3-CAM
 \label{fig:ban_lap}
 \end{figure}
 
-Máy lấy hai đường 5~V của Bảng~\ref{tab:nguon} từ một khối pin nằm ngoài mạch đế, Hình~\ref{fig:khoi_pin}. Khối này gồm hai pin
+Máy lấy hai đường 5~V của Bảng~\ref{tab:nguon} từ một khối pin nằm ngoài mạch đế (Hình~\ref{fig:khoi_pin}). Khối này gồm hai pin
 18650 3,7~V 3.300~mAh mắc nối tiếp qua mạch bảo vệ 2S, một công tắc và hai module hạ áp MP1584EN, mỗi module cấp cho một đường.
 Hộp pin cho 8,3~V, hai module được chỉnh ở 5,11--5,12~V. Khối không có mạch sạc, pin được tháo ra sạc ngoài.
 
@@ -90,12 +90,12 @@ và cách xử lý.
 \label{section:4.3.1}
 
 \begin{samepage}
-Đồ án huấn luyện cả ba nhánh trên dữ liệu công khai và chọn bản đưa lên máy bằng thước đo trên chính máy. Nhánh phát hiện dùng bản
+Đồ án huấn luyện cả ba nhánh trên dữ liệu công khai và chọn bản đưa lên máy bằng thước đo sau lượng tử hóa. Nhánh phát hiện dùng bản
 huấn luyện từ đầu. Ở hai nhánh còn lại, bản khởi tạo từ trọng số tiền huấn luyện cho kết quả tốt hơn bản huấn luyện từ đầu trên cùng
 thước đo. Các bản chống giả mạo học trên CelebA-Spoof~\cite{celebaspoof}, có bản trộn thêm LCC-FASD~\cite{lccfasd} và
-SynthASpoof~\cite{synthaspoof}, đạt AUC 0,6473 trên khung OV5640 (Mục~\ref{section:5.8.3}). Bản nhận diện học trên MS1MV3, bản làm
-sạch của MS-Celeb-1M~\cite{ms1m}, đạt TAR 0,599 tại FAR $10^{-3}$ trên AgeDB-30 sau lượng tử hóa, so với 0,841 của bản khởi tạo từ
-trọng số FRBench. Từ điểm khởi tạo đó, đồ án huấn luyện tiếp nhánh nhận diện bằng QAT 2.000 bước trên đồ thị đã mô phỏng lượng tử, còn
+SynthASpoof~\cite{synthaspoof}, đạt AUC 0,6473--0,9449 trên 85 khung OV5640 đầu tiên, còn trọng số Minivision đạt 1,0000 (Mục~\ref{section:5.8.3}). Bản nhận diện học 10 epoch trên MS1MV3, bản làm
+sạch của MS-Celeb-1M, đạt TAR 0,599 tại FAR $10^{-3}$ trên AgeDB-30 sau lượng tử hóa, so với 0,841 của bản khởi tạo từ
+trọng số FRBench. Từ điểm khởi tạo đó, đồ án huấn luyện tiếp nhánh nhận diện bằng QAT 2.000 bước, còn
 nhánh chống giả mạo được chuyển về đúng đường ảnh của chip rồi qua thang lượng tử (Mục~\ref{section:4.3.3},
 Mục~\ref{section:4.3.4}). Bảng~\ref{tab:nguon_mo_hinh} ghi dữ liệu, điểm khởi tạo và giấy phép của từng nhánh. CelebA-Spoof, MS1MV3 và
 trọng số FRBench chỉ dùng cho nghiên cứu, muốn thương mại hóa phải huấn luyện lại trên dữ liệu có giấy phép phù hợp.
@@ -114,7 +114,7 @@ Lần ghi I\textsuperscript{2}C đầu bị NACK, chỉ sau khi rút điện c�
 \hline
 Ngắt VL53L1X đủ 20/20 lần nhưng lần đọc nào cũng chưa có dữ liệu & Cảm biến mặc định tích cực mức cao, driver bắt cạnh xuống nên đọc đúng lúc dữ liệu vừa bị xóa & Đặt tích cực mức thấp ngay trong hàm khởi tạo \\
 \hline
-Màn hình tối hẳn sau khi thêm một phép kiểm cảm ứng & Phép kiểm trả lỗi, \texttt{ESP\_ERROR\_CHECK} reset chip khoảng mỗi 150~ms & Chia ngoại vi thành nhóm dừng máy và nhóm chạy tiếp (Mục~\ref{section:3.5.6}) \\
+Màn hình tối hẳn sau khi thêm một phép kiểm cảm ứng & Phép kiểm trả lỗi, \texttt{ESP\_ERROR\_CHECK} reset chip cứ khoảng 150~ms một lần & Chia ngoại vi thành nhóm dừng máy và nhóm chạy tiếp (Mục~\ref{section:3.5.6}) \\
 \hline
 Màn hình sáng nhưng không có hình, mọi lệnh SPI báo thành công & Một chân SPI tiếp xúc kém. Bus ghi một chiều, firmware không phát hiện được & Vẽ ba màu đỏ, lục, lam để kiểm bằng mắt, rồi sửa chỗ tiếp xúc \\
 \hline
@@ -142,9 +142,9 @@ Loa rè khi màn hình đang vẽ xem trước, sạch khi màn hình đứng y�
 \hline
 Phát hiện & YuNet~\cite{yunet2023}, 300 epoch trên WIDER FACE~\cite{wider}: 12.880 ảnh, giữ 1.262 ảnh để đo & Chính bản huấn luyện từ đầu & Mã nguồn MIT \\
 \hline
-Chống giả mạo & MiniFASNet trên CelebA-Spoof, có bản thêm LCC-FASD, SynthASpoof; AUC 0,6473 trên khung OV5640 & Khởi tạo từ MiniFASNetV1SE của Minivision~\cite{minifas}, chuyển về đường ảnh của chip, cấu hình \texttt{int16\_top1} & Apache-2.0 \\
+Chống giả mạo & MiniFASNet trên CelebA-Spoof, có bản thêm LCC-FASD, SynthASpoof; AUC 0,6473--0,9449 trên khung OV5640 & Dùng trọng số MiniFASNetV1SE của Minivision~\cite{minifas}, chuyển về đường ảnh của chip, cấu hình \texttt{int16\_top1} & Apache-2.0 \\
 \hline
-Nhận diện & MobileFaceNet trên MS1MV3; TAR 0,599 trên AgeDB-30 sau lượng tử hóa & Khởi tạo từ MobileFaceNet-ECA của FRBench~\cite{frbench}, học trên MS-Celeb-1M; huấn luyện tiếp bằng QAT 2.000 bước & Mã nguồn MIT, trọng số chỉ dùng nghiên cứu \\
+Nhận diện & MobileFaceNet, 10 epoch trên MS1MV3; TAR 0,599 trên AgeDB-30 sau lượng tử hóa & Khởi tạo từ MobileFaceNet-ECA của FRBench~\cite{frbench}, học trên MS-Celeb-1M; huấn luyện tiếp bằng QAT 2.000 bước & Mã nguồn MIT, trọng số chỉ dùng nghiên cứu \\
 \hline
 \end{tabular}
 \end{table}
@@ -160,11 +160,11 @@ huấn luyện ghi vào một thư mục riêng mang ngày, mã commit và mã b
 Bản huấn luyện trong đồ án có 75.631 tham số, đầu vào 160$\times$120. Mô hình được huấn luyện 300 epoch trên RTX 3050 Laptop với batch 64,
 SGD Nesterov tốc độ học 0,02, lịch cosine có 3 epoch khởi động, EMA 0,999 và seed 42. Khó khăn nằm ở công thức lấy mẫu. Ở đầu vào
 160$\times$120, ảnh WIDER bị thu nhỏ với hệ số 0,156, trung vị cạnh mặt còn 2,9~px và 85,5\% số mặt nhỏ hơn một ô lưới bước 8. Tầng bước
-32 không nhận được mẫu dương nào, tức chỉ một trong ba đầu ra thật sự được huấn luyện.
+32 không nhận được mẫu dương nào và tầng bước 16 chỉ nhận 1,2\% số mặt, tức gần như chỉ một trong ba đầu ra được huấn luyện.
 
 Công thức lấy mẫu của đồ án xử lý vấn đề này bằng ba thay đổi: (i)~cắt vùng ngẫu nhiên tỉ lệ 0,3--1,0 rồi phóng về đầu vào, đưa trung vị lên
 13,6~px và phủ được dải kích thước mặt của máy; (ii)~bỏ mặt dưới 8~px sau khi cắt chứ không bỏ khỏi tập dữ liệu, để cùng một mặt vẫn được
-học khi rơi vào vùng cắt gần; (iii)~chia ba tầng ở các mốc 16 và 48~px, được 61,1\%, 33,6\% và 5,3\% số mặt. Bản FP32 chọn theo AP đạt
+học khi rơi vào vùng cắt gần; (iii)~chia ba tầng ở các mốc 16 và 48~px, được 61,1\%, 33,6\% và 5,3\% số mặt. Bản float chọn theo AP đạt
 0,9414 trên mặt từ 38~px, vượt mức 0,90 của NF3.
 
 \subsection{Chuyển trọng số tiền huấn luyện về chip}
@@ -177,7 +177,7 @@ hình sau khi chuyển nhận ảnh RGB thang 0--1, đúng như đường tiền
 \begin{samepage}
 Trọng số MobileFaceNet-ECA được nạp bằng \texttt{load\_state\_dict} ở chế độ chặt, giữ đúng tên thuộc tính của kho gốc. Điểm khác duy nhất là
 khối ECA. Bản gốc gọi \texttt{expand\_as} trước khi nhân, và ONNX ghi bước đó thành phép toán \texttt{Expand}. ESP-DL 3.3.11 không hỗ trợ phép
-toán này, đồ thị như vậy làm máy khởi động lặp. Phép nhân vốn tự mở rộng theo kênh, bỏ \texttt{expand\_as} không làm thay đổi kết quả. Trước khi
+toán này, đồ thị như vậy làm máy khởi động lại liên tục. Phép nhân vốn tự mở rộng theo kênh, bỏ \texttt{expand\_as} không làm thay đổi kết quả. Trước khi
 nạp, một bước kiểm tra đối chiếu các phép toán của mô hình với đúng bản ESP-DL đang dùng.
 \par\end{samepage}
 
@@ -196,7 +196,7 @@ Bước ba dựng đủ bốn bậc của thang ở Mục~\ref{section:2.4.2}, t
 chọn, chép tệp vào \texttt{firmware/models/} và khóa phiên bản trong \texttt{models.lock.json}.
 
 Mỗi phiên đo ghi đè firmware trên board. Đồ án lưu bootloader, bảng phân vùng, các khe firmware và mô hình trước khi đo rồi nạp trả sau khi xong. Riêng
-NVS không được lưu hay nạp lại, do một số lần khởi động cũ sẽ làm mã lượt bị lặp (Mục~\ref{section:3.5.4}).
+NVS không được lưu hay nạp lại, do số đếm khởi động cũ sẽ làm mã lượt bị lặp (Mục~\ref{section:3.5.4}).
 
 Bước hai tạo ra bảy phép toán tự viết ở Bảng~\ref{tab:phep_toan}. Mỗi phép toán là một cặp: bản vá Python thay một mẫu trên đồ thị khi xuất tệp
 \texttt{.espdl}, và module C++ trong \texttt{ai\_engine} đăng ký tên đó với ESP-DL rồi thực thi, phần tính nặng viết bằng lệnh PIE. Hai đầu khớp nhau
@@ -213,7 +213,7 @@ phiên bản esp-dl, các cặp này phải được kiểm tra lại.
 \hline
 \textbf{Phép toán} & \textbf{Đường chậm bị bỏ} & \textbf{Số đo} & \textbf{Nhánh} \\
 \hline
-\texttt{ConvSlices} & Tích chập 1$\times$1 có trọng số từ 64~KB đọc lại từ PSRAM ở mỗi điểm & Nhận diện 299,1 $\to$ 264,5~ms & Giả mạo, nhận diện \\
+\texttt{ConvSlices} & Tích chập 1$\times$1 có trọng số từ 64~KB đọc lại từ PSRAM ở mỗi điểm & Nhận diện 299,1 $\to$ 264,5~ms & Chống giả mạo, nhận diện \\
 \hline
 \texttt{ChannelConv} & Năm phép toán của khối ECA & 15 phép còn 0,7~ms & Nhận diện \\
 \hline
@@ -221,9 +221,9 @@ phiên bản esp-dl, các cặp này phải được kiểm tra lại.
 \hline
 \mbox{\texttt{PointwiseDepthwise}} & Tensor giữa 1$\times$1 và depthwise đi một vòng qua PSRAM & Nhanh hơn 5,0--5,5\% & Phát hiện \\
 \hline
-\texttt{MulAdd} & Tích của cổng ECA, SE ghi ra PSRAM rồi mới cộng & 12 phép 12,9~ms, trước đó 16,6~ms & Giả mạo, nhận diện \\
+\texttt{MulAdd} & Tích của cổng ECA, SE ghi ra PSRAM rồi mới cộng & 12 phép 16,6 $\to$ 12,9~ms & Chống giả mạo, nhận diện \\
 \hline
-\texttt{SpatialMean} & \texttt{ReduceMean} cộng bằng vòng C tổng quát & 3 phép trước đó 1,9~ms & Giả mạo \\
+\texttt{SpatialMean} & \texttt{ReduceMean} cộng bằng vòng C tổng quát & 3 phép 1,9 $\to$ 0,2~ms & Chống giả mạo \\
 \hline
 \texttt{ConvPRelu} & PReLU chạy riêng sau tích chập & Không đạt mức chất lượng & Không dùng \\
 \hline
@@ -232,7 +232,7 @@ phiên bản esp-dl, các cặp này phải được kiểm tra lại.
 
 Thang chọn cấu hình \texttt{mse+clip\_as\_relu} cho phát hiện, \texttt{int16\_top1} cho chống giả mạo và \texttt{qat} cho nhận diện. Cấu hình của nhánh nhận
 diện làm thay đổi vector đặc trưng, và mọi khuôn mặt phải đăng ký lại sau khi nạp. Kết quả từng bậc nằm ở Chương~\ref{chapter:Experiment}. Bản đối chứng
-TFLite Micro dùng cùng ba lần huấn luyện, lượng tử hóa sau huấn luyện và chạy bằng một profile riêng.
+TFLite Micro dùng cùng ba lần huấn luyện, lượng tử hóa sau huấn luyện và chạy bằng một bản dựng riêng.
 
 \subsection{Đưa mô hình lên chip}
 \label{section:4.3.5}
@@ -260,8 +260,8 @@ Nhận diện & 1.345,8 & 1.194,6 & 820,8 & 192 \\
 \end{tabular}
 \end{table}
 
-Cả ba mô hình dùng 3.574~KB PSRAM và không dùng RAM nội. Phần chênh so với tổng của bảng là hàng nghìn đối tượng nhỏ của ESP-DL, khoảng 73--89~KB mỗi mô hình.
-Theo mặc định, các đối tượng này chiếm 94~KB RAM nội, phần bộ nhớ mà Wi-Fi, TLS và DMA cần. Đồ án dùng một guard để chuyển chúng sang PSRAM trong lúc dựng.
+Cả ba mô hình dùng 3.574~KB PSRAM và không dùng RAM nội, tức SRAM của chip. Phần chênh so với tổng của bảng là hàng nghìn đối tượng nhỏ của ESP-DL, khoảng 78--94~KB mỗi mô hình.
+Theo mặc định, các đối tượng này chiếm 94~KB RAM nội, phần bộ nhớ mà Wi-Fi, TLS và DMA cần. Đồ án dùng một đối tượng C++ để chuyển chúng sang PSRAM trong lúc dựng.
 
 \section{Xây dựng firmware}
 \label{section:4.4}
@@ -303,7 +303,7 @@ sáng trên toàn cảnh. Khi trần nhà sáng, khuôn mặt bị tối và đi
 \texttt{drv\_camera\_expose}: hàm đo một phần tư giữa khung, mỗi lần chỉnh một phần tư khoảng còn thiếu rồi chờ hai khung cho cảm biến thích nghi. Thời gian phơi lấy
 theo bội 10~ms để không nhấp nháy dưới đèn 50~Hz, phần lẻ bù bằng gain 1--4 lần.
 
-Ghi một khung màn hình mất 31,7~ms ở SPI 80~MHz, lâu hơn chu kỳ quét 57~Hz của panel. Dòng quét đuổi kịp vị trí đang ghi, và ảnh động bị xé ngang. \texttt{drv\_lcd} xử lý
+Riêng việc đẩy một khung qua SPI 80~MHz đã mất 31,7~ms, lâu hơn chu kỳ quét của panel ở 57~Hz. Dòng quét đuổi kịp vị trí đang ghi, và ảnh động bị xé ngang. \texttt{drv\_lcd} xử lý
 hiện tượng này bằng hai cách. Thanh ghi \texttt{FRMCTR1} hạ tần số quét xuống 23,26~Hz, tức chu kỳ 42,98~ms, dài hơn thời gian ghi. Trước mỗi lượt ghi, driver đọc dòng
 quét qua chân SDO và chỉ bắt đầu khi bộ đếm ở đoạn 160--200, để vị trí ghi luôn đi trước ít nhất 7,2~ms. Lần đọc đầu ngay sau một lượt ghi luôn cho giá trị ngoài dải, và
 driver đọc lại tối đa 4 lần. Khi chưa có bước đọc lại, 616/1.260 khung bị ghi lệch nhịp.
@@ -316,7 +316,7 @@ SD khi không phát. Mọi lệnh tới PCF8574 và các thiết bị khác trê
 \label{section:4.4.3}
 
 Hình~\ref{fig:duong_khung} là đường đi của một khung. Hàng đợi chỉ chuyển con trỏ 4 byte; 300~KB điểm ảnh nằm nguyên ở vị trí DMA đã ghi và ba mô hình cùng đọc tại đó. Mỗi lúc
-chỉ một task giữ khung và không cần khóa. AI giữ khung trong suốt lượt chạy, tới khoảng 350~ms. Camera do đó cần 4 bộ đệm: một cho AI, một chờ trong hàng đợi, một cho
+chỉ một task giữ khung và không cần khóa. AI giữ khung trong suốt lượt chạy, tới khoảng 406~ms. Camera do đó cần 4 bộ đệm: một cho AI, một chờ trong hàng đợi, một cho
 \texttt{cam} đang vẽ, một cho cảm biến đang ghi. Với 3 bộ đệm, xem trước giảm từ 14,18~fps xuống 8,1~fps.
 
 \begin{figure}[!htb]
@@ -326,7 +326,7 @@ chỉ một task giữ khung và không cần khóa. AI giữ khung trong suốt
 \label{fig:duong_khung}
 \end{figure}
 
-Dữ liệu duy nhất phải chép là bản đã cắt hoặc thu nhỏ, được ghi thẳng vào tensor vào của từng mô hình: 57,6~KB, 19,2~KB và 37,6~KB. \texttt{letterbox\_frame} thu cả khung về
+Dữ liệu duy nhất phải chép là bản đã cắt hoặc thu nhỏ, được ghi thẳng vào tensor vào của từng mô hình: 57.600~B, 19.200~B và 37.632~B. \texttt{letterbox\_frame} thu cả khung về
 160$\times$120, \texttt{crop\_face} cắt vùng 2,7 lần hộp mặt từ khung gốc. \texttt{align\_face} tìm phép xoay, phóng đều và tịnh tiến từ năm điểm mốc bằng bình phương tối thiểu
 dạng đóng, rồi với từng điểm của ảnh đích 112$\times$112, tính ngược về khung gốc và nội suy song tuyến. Vector ra được chuẩn hóa về độ dài 1 rồi lượng tử lại về int8 với thang
 riêng từng vector. Phép so trong \texttt{svc\_facedb} dùng nhân vô hướng int8 viết bằng assembly PIE rồi chia cho tích độ dài của hai vector; bình phương độ dài của mỗi mẫu được tính sẵn khi nạp bảng.
@@ -341,7 +341,7 @@ Máy trạng thái ở Hình~\ref{fig:may_trang_thai} là một mảng \texttt{c
 \texttt{Denied} có đường tự lặp không làm đổi trạng thái, và \texttt{main} không suy ra được kết quả chỉ từ trạng thái. Hàm \texttt{svc\_attendance\_on\_vision} trả thẳng một trong
 bốn kết quả \texttt{GRANTED}, \texttt{ALREADY}, \texttt{REFUSED}, \texttt{NOTHING}, và màn hình hiển thị theo đó.
 
-Mỗi lượt chấm được ghi bằng \texttt{lfs\_file\_write} rồi \texttt{lfs\_file\_sync} ngay, mất 10--20~ms, sau đó mới đưa lời nhắc vào \texttt{q\_uplink}. Task \texttt{sync} đọc bản ghi ở
+Mỗi lượt chấm được ghi bằng \texttt{lfs\_file\_write} rồi \texttt{lfs\_file\_sync} ngay, sau đó mới đưa lời nhắc vào \texttt{q\_uplink}. Task \texttt{sync} đọc bản ghi ở
 con trỏ, dựng JSON bằng kiểu sinh từ hợp đồng, gửi QoS 1, chờ PUBACK rồi mới ghi \texttt{cursor.bin} theo hai pha. Bản ghi tạo ra khi máy chưa có giờ được cộng mốc khởi động trước khi
 gửi. Broker thường kết nối xong trước NTP, và con trỏ dừng lại chờ giờ tối đa mười phút.
 
@@ -361,7 +361,7 @@ khởi động lại. Nhịp sống mang cờ \texttt{onTrial} để dashboard p
 \label{section:4.4.6}
 
 Mỗi màn hình là một lớp con của \texttt{Screen}, và \texttt{ScreenManager} giữ chín đối tượng dựng sẵn khi khởi động. \texttt{ui} vẽ vào \texttt{Canvas}, một bản đồ 1 byte mỗi điểm mang chỉ số màu và
-độ phủ, rồi \texttt{cam} trộn bản đồ này vào từng dải 20 dòng ngay khi đẩy ra màn hình. Lớp phủ nhờ đó không tốn thêm lượt SPI hay lượt đọc PSRAM nào. Hai bản của lớp phủ được dùng luân phiên theo
+độ phủ, rồi \texttt{cam} trộn bản đồ này vào từng dải 20 dòng ngay khi đẩy ra màn hình. Lớp phủ nhờ đó không tốn thêm lượt ghi SPI nào và không phải quét lại cả khung. Hai bản của lớp phủ được dùng luân phiên theo
 quy tắc giữ chỗ: \texttt{ui} không được xóa bản mà \texttt{cam} đang đọc. Khi chưa có quy tắc này, 156/660 khung bị lỗi lúc chạm liên tục; sau khi áp dụng, 0/840 khung bị lỗi.
 
 Chữ lấy từ bảng glyph 4~bit sinh sẵn từ phông MiSans, với 109 chuỗi khai báo ở \texttt{StrId} bằng hai ngôn ngữ. Hình~\ref{fig:man_may} là màn quét và màn lấy mẫu. Màn lấy mẫu có ba vạch sáng dần theo
@@ -385,7 +385,7 @@ mười hai câu còn lại nhân bản giọng của chính câu đó. Với m�
 câu gốc nhất. Mọi tệp đều là WAV 16~kHz, 16 bit, một kênh.
 
 Với tên người, worker hỏi API 10~s một lần, sinh tối đa bốn bản cho mỗi tên và giữ bản đầu tiên mà Zipformer~\cite{zipformer} nghe ra khớp từng chữ. Bước nghe lại này có tác dụng thật: trong 18 bản thử, nó
-loại hai bản đọc sai thanh điệu, ``Lê Hùng'' thành ``Lê Hồng''. Sinh một bản mất 1,1--2,2~s trên RTX 3050 Laptop, nghe lại mất 13--30~ms trên CPU, và một tên 2--4 âm tiết nặng 18,6--33,6~KB.
+loại hai bản đọc sai vần, ``Lê Hùng'' thành ``Lê Hồng''. Sinh một bản mất 1,1--2,2~s trên RTX 3050 Laptop, nghe lại mất 13--30~ms trên CPU, và một tên 2--4 âm tiết nặng 18,6--33,6~KB.
 
 Trên máy, \texttt{svc\_voice} so danh sách của máy chủ với các tệp trong flash, tải tệp còn thiếu, kiểm sha256 rồi ghi qua \texttt{sys\_storage}. Khi mở thanh chắn, \texttt{audio} ghép lời chào với tên trong
 một vùng PSRAM 192~KB và phát trong một lần bật bộ khuếch đại. Phần lặng ở cuối lời chào và đầu tên được cắt bớt, hai phần nối bằng 60~ms lặng, để người dùng nghe như một câu liền.
@@ -394,7 +394,7 @@ một vùng PSRAM 192~KB và phát trong một lần bật bộ khuếch đại.
 \label{section:4.4.8}
 
 Firmware có 29 ứng dụng kiểm thử với tổng 271 ca Unity: 25 ứng dụng nằm trong từng thành phần và 4 ứng dụng chung \texttt{bench\_ai}, \texttt{bench\_mem}, \texttt{parity}, \texttt{soak}. Mỗi ứng dụng được nạp
-lên board và chạy bằng một kịch bản pytest. Bộ vector chuẩn ở \texttt{contracts/golden/} giữ cho hậu xử lý C++ khớp với bản Python. Kịch bản đếm cả số lần khởi động, do dòng tổng kết có thể báo đủ ca đạt trong
+lên board, 24 ứng dụng chạy bằng kịch bản pytest, năm ứng dụng còn lại đọc kết quả từ log. Bộ vector chuẩn ở \texttt{contracts/golden/} giữ cho hậu xử lý C++ khớp với bản Python. Kịch bản đếm cả số lần khởi động, do dòng tổng kết có thể báo đủ ca đạt trong
 khi trước đó máy đã khởi động lại vì lỗi.
 
 \section{Xây dựng backend và các phân hệ nhân sự}
@@ -403,7 +403,7 @@ khi trước đó máy đã khởi động lại vì lỗi.
 \subsection{Cấu trúc}
 \label{section:4.5.1}
 
-Backend là một ứng dụng NestJS~\cite{nestjs} gồm 28 module, nối PostgreSQL qua Prisma~\cite{prisma}. Phần dùng chung nằm ở \texttt{src/common/}, gồm guard xác thực và vai, \texttt{ScopeService}, interceptor ghi
+Backend là một ứng dụng NestJS gồm 28 module, nối PostgreSQL qua Prisma. Phần dùng chung nằm ở \texttt{src/common/}, gồm guard xác thực và vai, \texttt{ScopeService}, interceptor ghi
 nhật ký và phát tin thay đổi, cổng truy cập MinIO và bộ ghi CSV. Mọi biến môi trường được đọc ở một tệp \texttt{env.schema.ts} và kiểm bằng zod khi khởi động; thiếu một biến là ứng dụng dừng ngay. Mỗi route khai báo
 vai bằng \texttt{@Roles} hoặc \texttt{@CurrentViewer}. CI chặn route thiếu khai báo và mã lỗi thiếu câu ở một trong hai ngôn ngữ.
 
@@ -411,11 +411,11 @@ vai bằng \texttt{@Roles} hoặc \texttt{@CurrentViewer}. CI chặn route thi�
 \label{section:4.5.2}
 
 \texttt{MqttService} kết nối EMQX bằng client ID cố định với phiên bền, và tự kiểm soát lúc xác nhận: thư viện mqtt.js xác nhận ngay trong vòng đọc, còn đồ án hoãn tới khi xử lý xong. Bản tin của mỗi máy đi theo một
-làn riêng để giữ đúng thứ tự mà các máy không phải chờ nhau. Bản tin lỗi được thử lại với khoảng cách tăng từ 1~s tới 30~s; sau năm lần thì ghi log rồi xác nhận, để một bản tin hỏng không chặn cả hàng đợi.
+làn riêng để giữ đúng thứ tự mà các máy không phải chờ nhau. Bản tin lỗi được thử lại với khoảng cách tăng từ 1~s tới 30~s. Cơ sở dữ liệu ngừng thì thử tới khi có lại; còn lỗi của chính bản tin thì sau năm lần được ghi log rồi xác nhận, để không chặn cả hàng đợi.
 
 \texttt{AttendanceListener} so \texttt{deviceId} trong bản tin với topic, là phần broker đã xác thực. \texttt{AttendanceService.record} lần lượt kiểm tra máy còn hợp lệ, lượt chưa có, người đang được gán vào máy đó,
 giờ có nghi vấn không và có phải giữ lại chờ duyệt không. Khi hai lần giao tới cùng lúc và cùng qua phép đọc, ràng buộc unique ở cơ sở dữ liệu quyết định kết quả. Lượt của một ngày đã qua đưa ngày đó vào hàng dựng
-lại. Ghi xong, máy chủ phát tin cho dashboard qua Socket.IO~\cite{socketio}.
+lại. Ghi xong, máy chủ phát tin cho dashboard qua Socket.IO.
 
 \subsection{Ngày công, ca làm và giải trình công}
 \label{section:4.5.3}
@@ -429,13 +429,13 @@ Hình~\ref{fig:mot_ngay} là chuỗi xử lý một ngày công, từ lúc máy 
 \label{fig:mot_ngay}
 \end{figure}
 
-Việc dựng ngày công chạy lúc 00:30 theo múi giờ công ty cho ngày hôm trước. Hàm \texttt{dayOf} lấy lượt đầu và lượt cuối của ngày, tính phút làm, phút muộn sau ân hạn, phút về sớm và phút tăng ca so với ca của người
-đó. Ngày không có lượt được tra theo lịch: ngày lễ, cuối tuần, phép hoặc công tác đã duyệt, còn lại là vắng. Phút tăng ca chỉ được trả tiền khi có đơn đã duyệt. Nghỉ nửa ngày dời một đầu của ca về điểm giữa ca, ví dụ ca
-08:00--17:30 có điểm giữa 12:45. Ngày nhân sự đã sửa tay không bị dựng đè, và dòng ngày công lưu người sửa, lý do cùng số phút máy đo.
+Việc dựng ngày công chạy lúc 00:30 theo giờ công ty cho ngày hôm trước. Hàm \texttt{dayOf} lấy lượt đầu và lượt cuối của ngày, tính phút làm, phút muộn sau ân hạn, phút về sớm và phút làm thêm so với ca của người
+đó. Ngày không có lượt được tra theo lịch: ngày lễ, cuối tuần, phép hoặc công tác đã duyệt, còn lại là vắng. Phút làm thêm chỉ được trả tiền khi có đơn đã duyệt. Nghỉ nửa ngày dời một đầu của ca về điểm giữa ca, ví dụ ca
+08:00--17:30 có điểm giữa 12:45. Ngày đã sửa tay không bị ghi đè khi dựng lại, và dòng đó lưu người sửa, lý do cùng số phút máy đo.
 
-Ngày công bất thường tạo một việc cần xử lý cho chính người đó. Lúc 08:30, nhân viên nhận thông báo về lượt thiếu hoặc ngày vắng, còn quản lý nhận tóm tắt của nhóm mỗi 15 phút từ 5:00 tới 11:00. Nhân viên gửi đơn giải trình
+Ngày công bất thường tạo một việc cần xử lý cho chính người đó. Lúc 08:30, nhân viên nhận thông báo về lượt thiếu hoặc ngày vắng, còn quản lý nhận một bản tóm tắt của nhóm, 30 phút sau giờ vào của ca sớm nhất. Nhân viên gửi đơn giải trình
 công, là một \texttt{Request} loại \texttt{ATTENDANCE\_FIX} điền sẵn ngày đó, hoặc chọn không cần giải trình. Khi đơn được duyệt, \texttt{applyFix} sửa ngày công trong cùng giao dịch với lượt duyệt. Phiên bản hiện tại chưa hỗ
-trợ ca qua nửa đêm: ca có giờ ra không sau giờ vào bị từ chối với mã \texttt{SHIFT\_CROSSES\_MIDNIGHT}.
+trợ ca làm qua nửa đêm: ca có giờ ra không sau giờ vào bị từ chối với mã \texttt{SHIFT\_CROSSES\_MIDNIGHT}.
 
 \subsection{Nghỉ phép}
 \label{section:4.5.4}
@@ -447,23 +447,23 @@ ngày do ràng buộc loại trừ của PostgreSQL chặn. Mỗi đơn mang m�
 \label{section:4.5.5}
 
 Phép tính nằm trong một hàm thuần \texttt{calculate}, không truy cập cơ sở dữ liệu và kiểm thử được từng ca. Tiền là số nguyên lớn tính bằng đồng, tỉ lệ là phần vạn, ngày là phần trăm ngày. Thứ tự tính gồm: (i)~lương theo ngày
-công; (ii)~phụ cấp, tăng ca theo từng hệ số, phụ trội làm đêm; (iii)~bảo hiểm trên lương đóng bảo hiểm, có trần, và miễn đóng khi nghỉ không lương từ 14 ngày; (iv)~thu nhập tính thuế sau phần miễn, bảo hiểm và giảm trừ gia cảnh;
+công; (ii)~phụ cấp, làm thêm theo từng hệ số, phụ trội làm đêm; (iii)~bảo hiểm trên lương đóng bảo hiểm, có trần, và miễn đóng khi nghỉ không lương từ 14 ngày; (iv)~thu nhập tính thuế sau phần miễn, bảo hiểm và giảm trừ gia cảnh;
 (v)~thuế lũy tiến; (vi)~các khoản trừ khác như tạm ứng, rồi thực lĩnh. Phần âm không tạo lệnh chuyển tiền mà ghi thành dòng \texttt{CARRY\_OUT} và chuyển sang kỳ sau.
 
 Mọi tham số do luật quy định nằm ở \texttt{PayrollPolicy} và \texttt{TaxBracket} theo ngày hiệu lực. Bộ kiểm thử kiểm biểu thuế bằng hai cách độc lập: tính liên tục tại mọi ranh giới bậc, và khớp công thức rút gọn của từng bậc.
 
 Khi người dùng chạy kỳ lương, \texttt{execute} kiểm tra trước các điều kiện chắc chắn làm lượt chạy hỏng rồi xếp việc vào hàng đợi. \texttt{runNow} chia 500 người một lô, mỗi lô một giao dịch, để không có phiếu nào thiếu dòng. Khóa
-đặt trên dòng pháp nhân, dòng kỳ và dòng lượt để hai tài khoản thao tác cùng lúc không xung đột. Với tiền làm thêm giờ, hàm tính hiện miễn thuế phần trả cao hơn theo Thông tư 111/2013, chưa cập nhật mức miễn rộng hơn của Luật Thuế thu
+đặt trên dòng pháp nhân, dòng kỳ và dòng lượt để hai tài khoản thao tác cùng lúc không xung đột. Với tiền làm thêm giờ, hàm tính hiện miễn thuế phần trả cao hơn theo Thông tư 111/2013/TT-BTC, chưa cập nhật mức miễn rộng hơn của Luật Thuế thu
 nhập cá nhân 2025~\cite{luattncn2025}.
 
 \subsection{Quản lý máy chấm công và hàng đợi}
 \label{section:4.5.6}
 
-Module \texttt{devices} quản lý vòng đời máy, nhận nhịp sống, ghi độ lệch đồng hồ và gửi lệnh qua \texttt{down/cmd} kèm thời hạn. Module \texttt{enrollment} quản lý cặp máy, người và đẩy danh sách xuống theo số phiên bản. Module
+Module \texttt{devices} quản lý vòng đời máy, nhận nhịp sống, ghi độ lệch đồng hồ và gửi lệnh qua \texttt{down/cmd} kèm thời hạn. Module \texttt{enrollment} quản lý cặp máy và người, đẩy danh sách xuống theo số phiên bản. Module
 \texttt{models} nhận bản phát hành qua \texttt{POST /releases}, tính sha256 trong lúc nhận rồi lưu vào MinIO, và tìm đường cập nhật ngắn nhất từ phiên bản máy đang chạy tới bản mới nhất của cả firmware lẫn mô hình, theo các khai báo
 \texttt{minFwVersion} và \texttt{requiresModels}. Module \texttt{voices} xác định người cần giọng đọc tên, nhận tệp từ worker và báo các máy liên quan bằng lệnh \texttt{SYNC\_VOICES}.
 
-Việc nền đi qua sáu hàng đợi BullMQ~\cite{bullmq}: \texttt{report}, \texttt{notify}, \texttt{payroll}, \texttt{timesheet}, \texttt{people}, \texttt{leave}, gồm 31 loại việc. Mọi lịch lặp dùng múi giờ công ty, và dựng lại một ngày không có
+Việc nền đi qua sáu hàng đợi BullMQ: \texttt{report}, \texttt{notify}, \texttt{payroll}, \texttt{timesheet}, \texttt{people}, \texttt{leave}, gồm 31 loại việc. Mọi lịch lặp dùng múi giờ công ty, và dựng lại một ngày không có
 thay đổi thì không ghi thêm dòng nào. Thông báo tách tin của một người khỏi việc của cả nhóm: ba nhân sự cùng nhận một đơn, khi một người duyệt xong thì việc được đóng cho cả ba.
 
 \section{Xây dựng dashboard, cổng nhân viên và ứng dụng Android}
@@ -472,7 +472,7 @@ thay đổi thì không ghi thêm dòng nào. Thông báo tách tin của một 
 \subsection{Dashboard}
 \label{section:4.6.1}
 
-Frontend là một ứng dụng Next.js~\cite{nextjs} dùng App Router với 46 trang nằm dưới tiền tố ngôn ngữ, giao diện dựng bằng Kumo~\cite{kumo}. Dữ liệu đi qua TanStack Query~\cite{tanstack}, và trang đang mở tự cập nhật khi máy chủ báo có thay đổi.
+Frontend là một ứng dụng Next.js dùng App Router với 46 trang nằm dưới tiền tố ngôn ngữ, giao diện dựng bằng Kumo. Dữ liệu đi qua TanStack Query, và trang đang mở tự cập nhật khi máy chủ báo có thay đổi.
 Chuỗi hiển thị dùng next-intl với 3.009 khóa mỗi ngôn ngữ, thiếu một khóa là lỗi biên dịch.
 
 Các ảnh dưới đây chụp từ môi trường thử với một công ty giả định 5.006 nhân viên, tên người được sinh ngẫu nhiên. Hình~\ref{fig:web_duyet} là hộp chờ duyệt, mỗi dòng có đủ thông tin để ra quyết định, gồm số dư sau khi duyệt và thời gian đã
@@ -494,7 +494,7 @@ chờ. Hình~\ref{fig:web_luong} là một kỳ lương đã trả với 4.767 p
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.88\textwidth]{web_may_cham_cong.png}
+\includegraphics[width=0.88\textwidth, trim=0 360 0 0, clip]{web_may_cham_cong.png}
 \caption{Danh sách máy chấm công, dữ liệu giả định.}
 \label{fig:web_may}
 \end{figure}
@@ -502,8 +502,8 @@ chờ. Hình~\ref{fig:web_luong} là một kỳ lương đã trả với 4.767 p
 \subsection{Cổng nhân viên}
 \label{section:4.6.2}
 
-Cổng nhân viên là chính ứng dụng web ở bề ngang hẹp, Hình~\ref{fig:dien_thoai}. Bảng chuyển thành thẻ, và ứng dụng cài được như một PWA. Đơn gửi lúc mất mạng nằm trong IndexedDB
-và được thử lại khi trình duyệt báo có mạng, khi mở lại ứng dụng, và định kỳ trong lúc ứng dụng mở.  Thông báo đẩy đi qua Web Push~\cite{webpush} với khóa VAPID, khóa riêng chỉ nằm trên VPS.
+Cổng nhân viên là chính ứng dụng web ở bề ngang hẹp (Hình~\ref{fig:dien_thoai}). Bảng chuyển thành thẻ, và ứng dụng cài được như một PWA. Đơn gửi lúc mất mạng nằm trong IndexedDB
+và được thử lại khi trình duyệt báo có mạng, khi mở lại ứng dụng, và định kỳ trong lúc ứng dụng mở.  Thông báo đẩy đi qua Web Push với khóa VAPID, khóa riêng chỉ nằm trên VPS.
 
 \begin{figure}[!htb]
 \centering
@@ -519,7 +519,7 @@ và được thử lại khi trình duyệt báo có mạng, khi mở lại ứn
 \subsection{Ứng dụng Android}
 \label{section:4.6.3}
 
-Ứng dụng Android là vỏ Trusted Web Activity~\cite{twa} theo thiết kế ở Mục~\ref{section:3.7.2}, dựng bằng công cụ Bubblewrap. Tệp \texttt{assetlinks.json} trên miền web chứa dấu SHA-256 của khóa ký; thiếu tệp này, Chrome sẽ hiện thanh địa chỉ. Tệp APK được phát hành qua GitHub Releases, còn iPhone dùng bản PWA.
+Ứng dụng Android là vỏ Trusted Web Activity theo thiết kế ở Mục~\ref{section:3.7.2}, dựng bằng công cụ Bubblewrap. Tệp \texttt{assetlinks.json} trên miền web chứa dấu SHA-256 của khóa ký; thiếu tệp này, Chrome sẽ hiện thanh địa chỉ. Tệp APK được phát hành qua GitHub Releases, còn iPhone dùng bản PWA.
 
 \section{Triển khai Docker và CI/CD}
 \label{section:4.7}
@@ -527,15 +527,15 @@ và được thử lại khi trình duyệt báo có mạng, khi mở lại ứn
 \subsection{Dịch vụ trên VPS}
 \label{section:4.7.1}
 
-Máy chủ chạy bằng Docker Compose~\cite{compose} gồm Traefik~\cite{traefik}, API, PostgreSQL, Redis, EMQX, MinIO và một container sao lưu. Frontend được build trên Vercel dưới tên miền \texttt{app.cckiosk.io.vn}. API nằm ở \texttt{api.cckiosk.io.vn}.
+Máy chủ chạy bằng Docker Compose gồm Traefik, API, PostgreSQL, Redis, EMQX, MinIO và một container sao lưu. Frontend được build trên Vercel dưới tên miền \texttt{app.cckiosk.io.vn}. API nằm ở \texttt{api.cckiosk.io.vn}.
 
-Cấu hình mặc định của EMQX cho phép mọi kết nối. Tệp \texttt{emqx.conf} của đồ án bật xác thực hai tầng, tầng đầu cho tài khoản dịch vụ, tầng sau hỏi route \texttt{POST /mqtt/auth} của API~\cite{emqxhttp}, cùng ACL theo tên đăng nhập và chứng thư do CA riêng ký. Route này
+Cấu hình mặc định của EMQX cho phép mọi kết nối. Tệp \texttt{emqx.conf} của đồ án bật xác thực hai tầng, tầng đầu cho tài khoản dịch vụ, tầng sau hỏi route \texttt{POST /mqtt/auth} của API~\cite{emqxhttp}, cùng ACL theo tên đăng nhập và chứng chỉ do CA riêng ký. Route này
 không mở ra internet. Bản tin retained được ghi xuống đĩa để trạng thái của các máy đang tắt vẫn còn sau khi broker khởi động lại.
 
 \subsection{Tích hợp và triển khai liên tục}
 \label{section:4.7.2}
 
-Bảng~\ref{tab:ci} liệt kê sáu workflow của GitHub Actions~\cite{ghactions}. Workflow \texttt{contracts} chạy ở mọi lần push và kiểm tra các khối không lệch nhau, kể cả sơ đồ nguyên lý so với bảng chân.
+Bảng~\ref{tab:ci} liệt kê sáu workflow của GitHub Actions. Workflow \texttt{contracts} chạy ở mọi lần push và kiểm tra các khối không lệch nhau, kể cả sơ đồ nguyên lý so với bảng chân.
 
 \begin{table}[!htb]
 \centering
@@ -581,11 +581,11 @@ Firmware và mô hình có quy trình riêng. Firmware được CI dựng và ph
 \subsection{Sao lưu}
 \label{section:4.7.3}
 
-Mỗi đêm, container sao lưu tạo một bản logic, một bản logic riêng cho mẫu khuôn mặt và một bản gốc vật lý, còn PostgreSQL đẩy WAL liên tục với \texttt{archive\_timeout} 5 phút. Bản gốc vật lý cùng WAL cho phép khôi phục tới một thời điểm bất kỳ.
+Mỗi đêm, container sao lưu tạo một bản logic, một bản logic riêng cho mẫu khuôn mặt và một bản sao vật lý, còn PostgreSQL đẩy WAL liên tục với \texttt{archive\_timeout} 5 phút. Bản sao vật lý cùng WAL cho phép khôi phục tới một thời điểm bất kỳ.
 Tệp được nén rồi mã hóa bằng khóa công khai của \texttt{age} trước khi ghi xuống đĩa, và cứ 5 phút lại được chép sang một bucket ngoài máy có khóa chống xóa 5 ngày.
-API gửi email cho quản trị khi bản sao lưu cũ quá 26 giờ. Khi phải khôi phục, hệ thống mất tối đa 5 phút dữ liệu trong 7 ngày gần nhất.
+API gửi email cho quản trị khi bản sao lưu cũ quá 26 giờ. Thiết kế này cho phép lùi về mọi thời điểm trong 7 ngày gần nhất và mất tối đa khoảng 5 phút dữ liệu.
 
-Chương này đã trình bày cách hiện thực các khối ở Chương~\ref{chapter:Design}: mạch đế và máy chấm công chạy firmware 0.9.17 với 29 ứng dụng kiểm thử, ba mô hình trên ESP-DL với bảy phép toán tự viết, backend 28 module trên VPS, 46 trang web và ứng
+Chương này đã trình bày cách hiện thực các khối ở Chương~\ref{chapter:Design}: mạch đế và máy chấm công chạy firmware 0.9.17 với 29 ứng dụng kiểm thử, ba mô hình trên ESP-DL với sáu trong bảy phép toán tự viết, backend 28 module trên VPS, 46 trang web và ứng
 dụng Android. Chương~\ref{chapter:Experiment} đo các phần trên và đối chiếu với yêu cầu đã đặt.
 
 \end{document}

@@ -22,18 +22,18 @@ nhưng đặt ra hai vấn đề khác.
 Vấn đề đầu tiên là giả mạo. Nếu máy chỉ so khớp khuôn mặt, một tấm ảnh in hay một đoạn
 video phát trên điện thoại cũng có thể chấm công thay cho người trong ảnh. Cách tấn công
 này gọi là tấn công trình diện, được mô tả trong bộ tiêu chuẩn ISO/IEC
-30107~\cite{iso30107}, và phát hiện khuôn mặt giả đã trở thành một hướng nghiên cứu riêng
+30107, và phát hiện khuôn mặt giả đã trở thành một hướng nghiên cứu riêng
 của thị giác máy tính~\cite{yu2023fas}.
 
 Vấn đề còn lại là quyền riêng tư. Dữ liệu sinh trắc học nằm trong danh mục dữ liệu cá
-nhân nhạy cảm của Nghị định 356/2025/NĐ-CP~\cite{nd3562025}, và Luật Bảo vệ dữ liệu cá
+nhân nhạy cảm của Nghị định 356/2025/NĐ-CP, và Luật Bảo vệ dữ liệu cá
 nhân có hiệu lực từ ngày 01/01/2026 có một điều riêng cho loại dữ liệu
 này~\cite{luat912025}. Nếu ảnh khuôn mặt được gửi về máy chủ để nhận diện, doanh nghiệp
 phải bảo vệ dữ liệu này cả trên đường truyền lẫn tại nơi lưu trữ. Nếu máy chấm công tự
 nhận diện, ảnh không cần rời khỏi máy.
 
 Mô hình học sâu cho khuôn mặt thường chạy trên máy tính nhúng có hệ điều hành đầy đủ hoặc bộ tăng tốc riêng, với giá mỗi máy cao hơn nhiều so với một vi điều khiển. TinyML nghiên
-cứu cách chạy mô hình học máy trên vi điều khiển~\cite{warden2019,david2021}. Đồ án chọn
+cứu cách chạy mô hình học máy trên vi điều khiển~\cite{david2021}. Đồ án chọn
 ESP32-S3, có hai lõi Xtensa LX7 tốc độ tối đa 240~MHz, 512~KB SRAM và tập lệnh vector dùng
 cho tính toán mạng nơ-ron~\cite{esp32s3}. Khó khăn chính là ba mô hình phát hiện, chống giả
 mạo và nhận diện khuôn mặt sau khi lượng tử hóa vẫn nặng 2.116~KB, hơn bốn lần SRAM của
@@ -91,9 +91,9 @@ trên điện thoại. Các giao diện dùng chung một API và cập nhật n
 
 Đồ án có bốn đóng góp chính: (i)~đưa trọn chuỗi phát hiện, chống giả mạo và nhận diện khuôn
 mặt lên một vi điều khiển và đo trên board thật, với các phép toán tự viết cho ESP-DL giảm
-25,0\% thời gian mà không đổi kết quả; (ii)~chọn mô hình và cấu hình lượng tử bằng thước đo
-trên ảnh do chính camera OV5640 của máy chụp; (iii)~đường dữ liệu giữ được lượt chấm khi mất
-mạng hoặc mất điện; (iv)~một hệ thống hoàn chỉnh gồm mạch đế, firmware, hệ quản trị nhân sự
+25,0\% thời gian mà không đổi kết quả; (ii)~chọn cấu hình lượng tử theo quy tắc cố định và
+chọn mô hình chống giả mạo trên ảnh do chính camera OV5640 của máy chụp; (iii)~đường dữ liệu
+được thiết kế để không mất lượt chấm khi mất mạng hoặc mất điện; (iv)~một hệ thống hoàn chỉnh gồm mạch đế, firmware, hệ quản trị nhân sự
 chạy trên máy chủ thật và ứng dụng cho nhân viên.
 
 \section{Bố cục đồ án}
@@ -113,6 +113,6 @@ Chương~\ref{chapter:Experiment} đo độ trễ, bộ nhớ và độ chính x
 sánh ESP-DL với TFLite Micro, đánh giá chống giả mạo, tỉ lệ FAR và FRR, kiểm thử
 backend, kiểm thử tải và kiểm thử toàn hệ thống, rồi tổng hợp các giải pháp và
 đóng góp nổi bật.
-Phần Kết luận tóm tắt kết quả đạt được và đề xuất hướng phát triển.
+Phần Kết luận nêu kết quả, các hạn chế còn lại và hướng phát triển.
 
 \end{document}

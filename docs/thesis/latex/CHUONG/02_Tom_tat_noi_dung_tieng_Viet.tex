@@ -11,16 +11,16 @@ phát hiện, chống giả mạo và nhận diện sau lượng tử hóa vẫn
 một hệ thống chấm công hoàn chỉnh gồm máy chấm công trên ESP32-S3 với mạch đế tự thiết kế, máy chủ quản trị nhân sự và
 cổng nhân viên trên điện thoại.
 
-Máy chấm công chạy YuNet do đồ án huấn luyện từ đầu, cùng MiniFASNetV1SE và MobileFaceNet-ECA khởi tạo từ trọng số tiền
-huấn luyện, trên thư viện ESP-DL. Mỗi nhánh đi qua một thang lượng tử hóa bốn bậc, và cấu hình được chọn bằng thước đo của
-chính máy. Các phép toán tự viết bằng lệnh vector của chip giảm 25,0\% thời gian một lượt ba mô hình mà đầu ra không đổi một bit.
-Bản triển khai mất 353,6~ms lúc rảnh và 406,2~ms khi có xem trước, nhanh hơn TFLite Micro 10,51 lần. Máy báo kết quả bằng màn hình và giọng nói, gọi tên người vừa chấm công. Lượt chấm được ghi xuống flash rồi mới
+Máy chấm công chạy YuNet do đồ án huấn luyện từ đầu, cùng MiniFASNetV1SE và MobileFaceNet-ECA dùng trọng số tiền
+huấn luyện, trên thư viện ESP-DL. Mỗi nhánh đi qua một thang lượng tử hóa bốn bậc, và cấu hình được chọn theo quy tắc
+cố định. Riêng các phép toán tự viết bằng lệnh vector của chip giảm 25,0\% thời gian một lượt ba mô hình mà đầu ra không đổi một bit.
+Bản triển khai mất 353,6~ms lúc rảnh, nhanh hơn TFLite Micro 10,51 lần, và 406,2~ms khi có xem trước. Máy báo kết quả bằng màn hình và giọng nói, gọi tên người vừa chấm công. Lượt chấm được ghi xuống flash rồi mới
 gửi qua MQTT, và máy chủ loại bản trùng bằng ràng buộc unique, nên mất mạng không làm mất lượt chấm. Máy chủ tính từ lượt
 chấm tới ngày công, nghỉ phép và phiếu lương, kèm dashboard web, PWA và ứng dụng Android.
 
 Bộ phát hiện đạt AP 0,9544 trên mặt từ 38~px. Trên 128 khung chụp bằng camera OV5640 của máy, bước chống giả mạo chặn
-66/66 khung giả, gồm màn hình điện thoại và ảnh in, và giữ 59/62 mặt thật. Backend qua 982/982 ca kiểm thử e2e. Hạn chế
-chính là nhận diện giảm 3,7\% TAR sau lượng tử hóa, chưa đo FAR và FRR với nhiều người, và máy chủ 1 vCPU mới đáp ứng được
+66/66 khung giả, gồm màn hình điện thoại và ảnh in, và giữ 59/62 mặt thật. Backend đạt 982/982 ca kiểm thử đầu cuối. Các
+hạn chế chính gồm nhận diện giảm 3,7\% TAR sau lượng tử hóa, chưa đo FAR và FRR với nhiều người, và máy chủ 1 vCPU mới đáp ứng được
 10 phiên đồng thời với dữ liệu 5.000 nhân viên.
 \vspace{1cm}
 \begin{flushright}

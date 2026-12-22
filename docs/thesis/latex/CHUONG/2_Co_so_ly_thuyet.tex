@@ -1,8 +1,8 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-Chương này trình bày cơ sở lý thuyết và các công nghệ được sử dụng trong đồ án. Mỗi phần nêu yêu
-cầu của hệ thống đối với công nghệ đó và lý do loại các phương án khác. Nội dung lần lượt gồm các
+Chương này trình bày cơ sở lý thuyết và các công nghệ được sử dụng trong đồ án. Với các lựa
+chọn chính, chương nêu yêu cầu của hệ thống và lý do loại các phương án khác. Nội dung lần lượt gồm các
 giải pháp chấm công, vi điều khiển và ba mô hình khuôn mặt, lượng tử hóa, nền tảng nhúng, máy chủ
 và nghiệp vụ tính lương. Cuối chương là phần so sánh với các công trình liên quan.
 
@@ -42,7 +42,7 @@ liệu có quy định riêng trong Luật Bảo vệ dữ liệu cá nhân~\cit
 
 Nhóm xử lý ngay trong máy tránh được cả hai nhược điểm trên, và các máy thương mại đã thực hiện được
 trên phần cứng mạnh hơn nhiều. Máy Hikvision DS-K1T343MFX chạy Linux trên CPU 800~MHz với 512~MB RAM
-và 4~GB bộ nhớ, lưu tối đa 1.500 khuôn mặt, có chống giả mạo và được hãng công bố thời gian nhận
+và 4~GB bộ nhớ lưu trữ, chứa tối đa 1.500 khuôn mặt, có chống giả mạo và được hãng công bố thời gian nhận
 diện dưới 0,2~s~\cite{hikvision}. Máy chấm công của đồ án chỉ có 512~KB SRAM và 8~MB PSRAM, tức RAM
 ít hơn khoảng 60 lần, và một lượt qua ba mô hình mất 406,2~ms. Do khoảng cách phần cứng này, các mục
 tiếp theo trình bày kỹ về bộ nhớ và lượng tử hóa.
@@ -51,15 +51,11 @@ tiếp theo trình bày kỹ về bộ nhớ và lượng tử hóa.
 \label{section:2.2}
 
 TinyML là hướng chạy mô hình học máy trên vi điều khiển, nơi bộ nhớ chỉ từ vài chục KB tới vài MB và
-chương trình chạy không có hệ điều hành đầy đủ~\cite{warden2019,david2021}. Bộ đo chuẩn MLPerf Tiny
-dùng bốn mô hình đại diện: nhận từ khóa 52,5~KB, phân loại ảnh 96~KB, phát hiện bất thường 270~KB và
-phát hiện người trên ảnh 96$\times$96 với 325~KB~\cite{mlperftiny}. Ba mô hình của đồ án có tổng kích
-thước 2.116~KB, hơn sáu lần mô hình lớn nhất của bộ đo đó, và chạy nối tiếp nhau trên mỗi khuôn mặt.
-
-MCUNet giải quyết bài toán bộ nhớ bằng cách thiết kế lại mạng cho vừa SRAM, và đạt trên 70\% top-1
-ImageNet trên vi điều khiển thương mại~\cite{mcunet}. Đồ án chọn hướng khác vì module ESP32-S3 có
-thêm PSRAM: giữ các kiến trúc đã được kiểm chứng, đặt tensor và trọng số ở bộ nhớ ngoài, rồi tối ưu
-cách truy cập bộ nhớ đó.
+chương trình chạy không có hệ điều hành đầy đủ~\cite{david2021}. Ba mô hình của
+đồ án có tổng kích thước 2.116~KB, gấp bốn lần SRAM của chip, và chạy nối tiếp nhau trên mỗi khuôn mặt.
+Một cách giải là thiết kế lại mạng cho vừa SRAM. Đồ án chọn cách khác vì module ESP32-S3 có thêm PSRAM:
+giữ các kiến trúc đã được kiểm chứng, đặt tensor và trọng số ở bộ nhớ ngoài, rồi tối ưu cách truy cập bộ
+nhớ đó.
 
 \subsection{Các tầng bộ nhớ của ESP32-S3}
 \label{section:2.2.1}
@@ -78,8 +74,8 @@ SRAM trống thấp nhất là 28.675~B. Riêng tensor của ba mô hình đã c
 \end{figure}
 
 PSRAM dùng tám đường dữ liệu, flash dùng bốn đường, cùng ở 80~MHz; hai bộ nhớ này dùng chung bộ điều
-khiển ngoài và bộ đệm dữ liệu 64~KB. Ảnh hưởng của cấu trúc đó thể hiện rõ trong kết quả đo. Cùng một
-phép tích chập depthwise tốn 0,9--1,0 chu kỳ cho mỗi phép nhân-cộng khi tensor đọc từ PSRAM, nhưng chỉ
+khiển bộ nhớ ngoài và bộ đệm dữ liệu 64~KB. Ảnh hưởng của cấu trúc đó thể hiện rõ trong kết quả đo. Cùng một
+phép tích chập depthwise tốn 0,9--1,0 chu kỳ cho mỗi phép nhân cộng khi tensor đọc từ PSRAM, nhưng chỉ
 0,6--0,7 chu kỳ khi tensor nằm gọn trong bộ đệm. Khi lõi 0 đẩy khung camera ra màn hình, lõi 1 cũng
 chậm lại do tranh chấp bus: một lượt ba mô hình tăng từ 353,6~ms lên 406,2~ms, tức 14,9\%. Đồ án cũng chấp nhận dùng thêm PSRAM để chép trọng số ra khỏi flash lúc khởi động, đổi lại mô hình chạy nhanh hơn 3--25\% so với đọc thẳng từ flash.
 
@@ -90,12 +86,12 @@ chậm lại do tranh chấp bus: một lượt ba mô hình tăng từ 353,6~ms
 là bộ thông dịch: ứng dụng cấp một vùng nhớ liền gọi là arena, bộ thông dịch cấp phát mọi tensor trong
 đó lúc khởi tạo rồi gọi kernel, tức hàm tính của từng phép toán~\cite{david2021}. Trên ESP32-S3, các
 kernel này do thư viện esp-nn cung cấp và được viết bằng lệnh vector. ESP-DL là thư viện của Espressif,
-chạy tệp \texttt{.espdl} do công cụ ESP-PPQ lượng tử hóa và xuất ra~\cite{espdl,espppq,espdlquant}.
+chạy tệp \texttt{.espdl} do công cụ ESP-PPQ lượng tử hóa và xuất ra~\cite{espdl}.
 
 Cả hai dựa trên phần mở rộng lệnh PIE của ESP32-S3, gồm tám thanh ghi vector 128 bit và bộ cộng dồn
-QACC. QACC có 16 ô 20 bit khi xử lý số 8 bit, 8 ô 40 bit khi xử lý số 16 bit~\cite{esp32s3trm}. Một lệnh nhân-cộng nhờ vậy xử lý được 16 số 8 bit hoặc 8 số 16 bit. Khác biệt giữa hai thư viện bắt nguồn từ đây.
+QACC. QACC có 16 ô 20 bit khi xử lý số 8 bit, 8 ô 40 bit khi xử lý số 16 bit~\cite{esp32s3trm}. Một lệnh nhân cộng nhờ vậy xử lý được 16 số 8 bit hoặc 8 số 16 bit. Khác biệt giữa hai thư viện bắt nguồn từ đây.
 TFLM dùng luật lượng tử của TFLite, có zero point ở activation (Mục~\ref{section:2.4}). Kernel tích chập
-1$\times$1 của esp-nn 1.3.2 mở rộng đầu vào lên 16 bit, cộng zero point rồi nhân bằng lệnh 16 bit, và phần lớn kernel depthwise cũng vậy. Chỉ một số kernel khác tính trước phần zero point để nhân ở 8 bit. ESP-DL đặt zero point bằng 0 và giữ nguyên đầu vào 8 bit. Bảng~\ref{tab:hai_thu_vien} so sánh hai
+1$\times$1 của esp-nn 1.3.2 mở rộng đầu vào lên 16 bit, trừ zero point rồi nhân bằng lệnh 16 bit, và phần lớn kernel depthwise cũng vậy. Chỉ một số kernel khác tính trước phần zero point để nhân ở 8 bit. ESP-DL đặt zero point bằng 0 và giữ nguyên đầu vào 8 bit. Bảng~\ref{tab:hai_thu_vien} so sánh hai
 thư viện trên cùng ba mô hình, với 50 lượt đo sau 3 lượt chạy khởi động.
 
 \begin{table}[!htb]
@@ -136,7 +132,7 @@ OTA phải tăng từ 2~MB lên 2,75~MB, và PSRAM dùng thêm 2.416~KB. Bản T
 Chương~\ref{chapter:Experiment}.
 \par\end{samepage}
 
-Hệ số 10,51 lần ở Bảng~\ref{tab:hai_thu_vien} gồm phần của thư viện và phần tối ưu của đồ án. Hai bên chạy cùng kiến trúc và cùng trọng số FP32,
+Hệ số 10,51 lần tính từ Bảng~\ref{tab:hai_thu_vien} gồm phần của thư viện và phần tối ưu của đồ án. Hai bên chạy cùng kiến trúc và cùng trọng số,
 nhưng trên TFLM, 66 lớp PReLU phải dùng kernel C tham chiếu do esp-nn không hỗ trợ. ESP-DL nguyên bản mất 451,9~ms khi ba mô hình chạy nối nhau,
 tức nhanh hơn khoảng 8,2 lần, và chuỗi tối ưu của đồ án (Mục~\ref{section:2.4.3}) nâng hệ số này lên 10,51 lần.
 
@@ -166,26 +162,26 @@ hiện.
 \subsection{Phát hiện khuôn mặt}
 \label{section:2.3.1}
 
-Bộ phát hiện chạy trên mọi khung camera khi máy hoạt động và phải là mô hình nhanh nhất trong chuỗi. Nó còn phải trả về năm điểm mốc gồm hai mắt, đầu mũi và hai khóe miệng: mô hình nhận diện chỉ nhận ảnh đã căn chỉnh theo năm điểm này, và không khâu nào khác trong chuỗi cung cấp được chúng.
+Bộ phát hiện chạy liên tục trên khung camera khi máy hoạt động và phải là mô hình nhanh nhất trong chuỗi. Nó còn phải trả về năm điểm mốc gồm hai mắt, đầu mũi và hai khóe miệng: mô hình nhận diện chỉ nhận ảnh đã căn chỉnh theo năm điểm này, và không khâu nào khác trong chuỗi cung cấp được chúng.
 Bảng~\ref{tab:phat_hien} tóm tắt các ứng viên đã xét. Bản nano của YOLO-face bị loại vì giấy phép AGPL-3.0
 ràng buộc cả firmware dùng nó.
 
 \begin{table}[!htb]
 \centering
 \small
-\caption{Các bộ phát hiện đã xét, AP là số công bố, đồ án không đo lại.}
+\caption{Các bộ phát hiện đã xét.}
 \label{tab:phat_hien}
-\begin{tabular}{|L{3.6cm}|L{2.2cm}|L{3.6cm}|L{3.8cm}|}
+\begin{tabular}{|L{4.6cm}|L{2.4cm}|L{6.6cm}|}
 \hline
-\textbf{Mô hình} & \textbf{Đầu ra} & \textbf{AP Easy/Medium/Hard} & \textbf{Kết luận} \\
+\textbf{Mô hình} & \textbf{Đầu ra} & \textbf{Kết luận} \\
 \hline
-YuNet~\cite{yunet2023,opencvzoo} & Hộp, 5 điểm & 0,884/0,866/0,750 & Chọn, 75.856 tham số \\
+YuNet~\cite{yunet2023} & Hộp, 5 điểm & Chọn, đủ năm điểm mốc và chỉ có 75.856 tham số \\
 \hline
-ULFG~\cite{ulfg} & Chỉ hộp & 0,77--0,79/0,67--0,70/ 0,40--0,44 & Loại, thiếu điểm mốc \\
+ULFG & Chỉ hộp & Loại, thiếu điểm mốc \\
 \hline
-RetinaFace-MobileNet0.25~\cite{retinaface} & Hộp, 5 điểm & Không so & Loại, nặng hơn YuNet \\
+RetinaFace-MobileNet0.25 & Hộp, 5 điểm & Loại, nặng hơn YuNet \\
 \hline
-BlazeFace~\cite{blazeface} & Hộp, 6 điểm & Không so & Loại, thiết kế cho camera trước của điện thoại \\
+BlazeFace & Hộp, 6 điểm & Loại, thiết kế cho camera trước của điện thoại \\
 \hline
 \end{tabular}
 \end{table}
@@ -194,15 +190,15 @@ YuNet là bộ phát hiện không dùng anchor, với 75.856 tham số~\cite{yu
 cậy, hộp và điểm mốc; firmware giải mã các bản đồ này rồi loại hộp trùng bằng NMS. Phần hậu xử lý viết bằng
 C++ và được kiểm chứng khớp với bản Python trên từng ca kiểm thử.
 
-Các số ở Bảng~\ref{tab:phat_hien} đo trên ảnh gốc của WIDER FACE~\cite{wider}, khác xa điểm vận hành của máy chấm công. Ở đầu vào 160$\times$120 mà đồ án dùng, cạnh mặt trung vị của tập Hard chỉ còn 3,1~px và AP Hard giảm còn 0,1515. Trên máy, người dùng đứng cách camera 0,25--0,42~m và mặt rộng khoảng 113~px
-trong khung, tức 38~px ở đầu vào YuNet. Thước đo phù hợp với bài toán này là AP trên các mặt từ 38~px trở lên, đạt 0,9544 sau lượng tử hóa. Cả ba mức của WIDER FACE được báo cáo ở Chương~\ref{chapter:Experiment}.
+Độ chính xác công bố của YuNet đo trên ảnh gốc của WIDER FACE~\cite{wider}, khác xa điểm vận hành của máy chấm công. Ở đầu vào 160$\times$120 mà đồ án dùng, cạnh mặt trung vị của tập Hard chỉ còn 3,1~px và AP Hard giảm còn 0,1515. Trên máy, người dùng đứng cách camera 0,25--0,42~m và mặt rộng từ 113~px
+trong khung, tức từ 38~px ở đầu vào YuNet. Thước đo phù hợp là AP trên các mặt từ 38~px trở lên, đạt 0,9544 sau lượng tử hóa. Cả ba mức của WIDER FACE nằm ở Chương~\ref{chapter:Experiment}.
 
 \subsection{Chống giả mạo}
 \label{section:2.3.2}
 
 Tấn công trình diện là đưa vật giả ra trước cảm biến. Đồ án xét ảnh in và ảnh hoặc video phát trên màn hình.
 Kết quả được báo cáo theo công thức~\eqref{eq:apcer}, là cách đo của tiêu chuẩn ISO/IEC
-30107-3~\cite{yu2023fas}: APCER là tỉ lệ mẫu giả lọt qua, BPCER là tỉ lệ mặt thật bị từ chối nhầm, và ACER là
+30107-3, dẫn theo~\cite{yu2023fas}: APCER là tỉ lệ mẫu giả lọt qua, BPCER là tỉ lệ mặt thật bị từ chối nhầm, và ACER là
 trung bình của hai tỉ lệ đó.
 \begin{equation}
 \mathrm{APCER} = \frac{N_{\text{giả lọt}}}{N_{\text{giả}}}, \quad
@@ -217,7 +213,7 @@ nhiều khung khai thác chuyển động hoặc nhịp tim qua màu da, gọi l
 MiniFASNet là họ mạng của Minivision, có khoảng 0,41--0,44 triệu tham số, đọc ảnh 80$\times$80 và phân ba lớp;
 khi huấn luyện có thêm nhánh phụ học phổ Fourier~\cite{minifas}. Bản V1SE có 431.958 tham số và ba khối
 Squeeze-and-Excitation (SE). Khối SE gộp mỗi kênh về một giá trị, cho qua hai lớp kết nối đầy đủ có thắt nút, rồi
-dùng kết quả làm trọng số nhân lại vào từng kênh~\cite{senet}, như công thức~\eqref{eq:se}, trong đó $\mathbf{z}$
+dùng kết quả làm trọng số nhân lại vào từng kênh, như công thức~\eqref{eq:se}, trong đó $\mathbf{z}$
 là vector trung bình các kênh, $\delta$ là ReLU, $\sigma$ là sigmoid, $\mathbf{W}_1$ giảm số chiều và
 $\mathbf{W}_2$ trả lại số chiều ban đầu.
 \begin{equation}
@@ -226,10 +222,10 @@ $\mathbf{W}_2$ trả lại số chiều ban đầu.
 \end{equation}
 
 Khó khăn lớn nhất của bài toán là lệch miền: mô hình học trên một bộ camera và kiểu tấn công thường kém đi trên
-miền chưa gặp~\cite{yu2023fas}. Đồ án đã huấn luyện MiniFASNet từ đầu trên các tập công khai, nhưng bản này chỉ đạt
-AUC 0,6473 trên 85 khung OV5640. Mô hình học dấu vết chụp lại như vân moiré và vân giấy. Ở cự ly làm việc, ống kính OV5640 không phân giải được lưới điểm ảnh của màn hình, và ảnh thẻ trên điện thoại hiện ra mịn, sáng đều như ảnh gốc.
+miền chưa gặp~\cite{yu2023fas}. Đồ án đã huấn luyện MiniFASNet từ đầu trên các tập công khai, nhưng bản đầu tiên đưa lên máy chỉ đạt
+AUC 0,6473 trên 85 khung OV5640, và bản tốt nhất đạt 0,9449. Nguyên nhân đo được là độ nét bề mặt: trong tập huấn luyện, ảnh giả nét hơn mặt thật, còn trên OV5640 thì ngược lại (Mục~\ref{section:5.8.3}).
 
-Từ kết quả đó, đồ án khởi tạo nhánh này bằng trọng số tiền huấn luyện của V1SE và cho mô hình đọc vùng cắt rộng 2,7 lần hộp mặt, đúng cấu hình khi trọng số được huấn luyện. Vùng rộng chứa viền máy, tay cầm và mép màn hình, là nơi mang tín
+Từ kết quả đó, đồ án dùng trọng số tiền huấn luyện của V1SE và cho mô hình đọc vùng cắt rộng 2,7 lần hộp mặt. Trọng số gốc học ở vùng 4,0 lần, nhưng ô vuông bị kẹp theo khung 480$\times$320 nên hai cỡ gần như trùng nhau. Vùng rộng chứa viền điện thoại, tay cầm và mép màn hình, là nơi mang tín
 hiệu phân biệt: bản MiniFASNetV2 cùng kho trọng số, đánh giá trên 85 khung OV5640, đạt AUC 1,0000 ở vùng 2,7$\times$
 và 0,9241 ở vùng sát mặt 1,0$\times$.
 
@@ -251,15 +247,15 @@ công thức~\eqref{eq:se} nhưng bỏ phần thắt nút và thay bằng tích 
 \begin{figure}[!htb]
 \centering
 \includegraphics{drawio/se_eca}
-\caption{Khối SE và khối ECA~\cite{senet,ecanet}.}
+\caption{Khối SE và khối ECA~\cite{ecanet}.}
 \label{fig:se_eca}
 \end{figure}
 
-Nhánh này khởi tạo từ trọng số tiền huấn luyện của FRBench, học trên MS-Celeb-1M~\cite{ms1m} bằng hàm mất mát
+Nhánh này khởi tạo từ trọng số tiền huấn luyện của FRBench, học trên MS-Celeb-1M bằng hàm mất mát
 ArcFace~\cite{arcface}, công thức~\eqref{eq:arcface}. Trong đó $\theta_j$ là góc giữa vector đặc trưng và tâm lớp $j$,
 $y$ là lớp đúng, $s$ là hệ số tỉ lệ và $m$ là biên góc; bài báo gốc dùng $s = 64$, $m = 0{,}5$. Cộng $m$ vào góc của lớp
 đúng buộc mạng đẩy các lớp xa nhau trên mặt cầu. Khi chạy, máy bỏ lớp phân loại và chỉ so góc giữa hai vector. Ở cùng
-mức lượng tử hóa sau huấn luyện, bản khởi tạo từ trọng số này tốt hơn bản đồ án huấn luyện từ đầu: TAR tại FAR $10^{-3}$
+mức lượng tử hóa sau huấn luyện, bản khởi tạo từ trọng số này tốt hơn bản đồ án huấn luyện từ đầu trong 10 epoch: TAR tại FAR $10^{-3}$
 trên AgeDB-30~\cite{agedb} đạt 0,841 so với 0,599. Đồ án huấn luyện tiếp bản này bằng QAT (Mục~\ref{section:2.4.2}) trước
 khi đưa lên chip. MS-Celeb-1M chỉ dành cho nghiên cứu, muốn thương mại hóa phải huấn luyện lại trên dữ liệu khác.
 \begin{equation}
@@ -292,7 +288,7 @@ Ngưỡng $\tau = 0{,}45$ được chọn trên 18.998 cặp khác người củ
 nhất đạt 0,383. Trên 29.640.749 cặp khác người của LFW~\cite{lfw}, có 46 cặp vượt ngưỡng, tức $1{,}55\cdot10^{-6}$ mỗi phép
 so. Loại các cặp nghi trùng người do lỗi nhãn thì còn 20 cặp. Với 100 người đăng ký, xác suất một người lạ bị nhận nhầm trong
 một lượt khoảng 0,04\%, cận trên 95\% là 0,119\% nếu tính cả 46 cặp. Ở cùng ngưỡng, 93,5\% cặp cùng người của LFW được chấp
-nhận, còn ở CFP-FP~\cite{cfp}, nơi một ảnh trong cặp nghiêng gần hết, tỉ lệ này là 30,9\%. Mục~\ref{section:5.5} trình bày chi tiết phép đo.
+nhận, còn ở CFP-FP~\cite{cfp}, nơi một ảnh trong cặp chụp mặt nhìn nghiêng, tỉ lệ này là 30,9\%. Mục~\ref{section:5.5} trình bày chi tiết phép đo.
 
 \section{Lượng tử hóa mô hình}
 \label{section:2.4}
@@ -310,9 +306,9 @@ r = S\,(q - Z)
 \label{eq:affine}
 \end{equation}
 
-TFLite dùng công thức này với trọng số $Z = 0$ theo từng kênh, còn activation có $Z$ tùy ý theo từng tensor. Activation thường lệch về một phía, và zero point lấy lại được gần một bit độ phân giải~\cite{litertquant}. Một phép tích chập khi
+TFLite dùng công thức này với trọng số $Z = 0$ theo từng kênh, còn activation có $Z$ tùy ý theo từng tensor. Activation thường lệch về một phía, và zero point lấy lại được gần một bit độ phân giải. Một phép tích chập khi
 đó có dạng~\eqref{eq:conv}. Số hạng chứa $Z_x$ tách ra được thành hằng số, nhưng
-kernel 1$\times$1 của esp-nn cộng $Z_x$ vào đầu vào trước khi nhân và phải mở rộng lên 16 bit như đã nêu. Tổng tích lũy sau đó đổi về thang đầu ra bằng hệ số
+kernel 1$\times$1 của esp-nn trừ $Z_x$ khỏi đầu vào trước khi nhân và phải mở rộng lên 16 bit như đã nêu. Tổng tích lũy sau đó đổi về thang đầu ra bằng hệ số
 $M = S_x S_w / S_y$, thực hiện bằng một phép nhân số nguyên và một phép dịch
 bit~\cite{jacob2018}.
 \begin{equation}
@@ -321,13 +317,13 @@ y = S_x S_w \sum_i (q_{x,i} - Z_x)\, q_{w,i}
 \end{equation}
 
 ESP-DL trên ESP32-S3 dùng luật hẹp hơn: đối xứng, mỗi tensor một số mũ, bước lượng
-tử là lũy thừa của 2~\cite{espdlquant}, như công thức~\eqref{eq:pow2}.
+tử là lũy thừa của 2~\cite{espdl}, như công thức~\eqref{eq:pow2}.
 \begin{equation}
 r = 2^{e}\,q, \quad q \in [-128,\ 127]
 \label{eq:pow2}
 \end{equation}
 
-Với luật này, $M = 2^{e_x + e_w - e_y}$ và phép đổi thang chỉ còn là dịch bit. Đầu vào cũng giữ nguyên 8 bit do không có zero point. Đổi lại, độ chính xác giảm. Với activation lệch về phía dương, nửa âm của lưới đối xứng gần như bỏ trống và bước lượng tử thô gần gấp đôi, như Hình~\ref{fig:hai_luat}. Bước lũy thừa 2 chỉ chọn được theo bội 2, có thể mất thêm gần một bit so
+Với luật này, $M = 2^{e_x + e_w - e_y}$ và phép đổi thang chỉ còn là dịch bit. Đầu vào cũng giữ nguyên 8 bit do không có zero point. Đổi lại, độ chính xác giảm. Với activation lệch về phía dương, nửa âm của lưới đối xứng gần như bỏ trống và bước lượng tử thô gần gấp đôi, như Hình~\ref{fig:hai_luat}. Bước lũy thừa 2 chỉ chọn được theo nấc gấp đôi, có thể mất thêm gần một bit so
 với bước thực. Ngoài ra, cả tensor dùng chung một số mũ khiến kênh có dải nhỏ bị làm tròn về 0 khi đứng cạnh kênh có dải lớn~\cite{nagel2019}. Lượng tử theo kênh của TFLite không gặp vấn đề này.
 
 \begin{figure}[!htb]
@@ -343,18 +339,18 @@ với bước thực. Ngoài ra, cả tensor dùng chung một số mũ khiến 
 Cân bằng lớp dùng tính chất $f(cx) = c\,f(x)$ với $c > 0$ của ReLU và PReLU: chia trọng số kênh $i$ của lớp trước cho $c_i$ và
 nhân đầu vào tương ứng của lớp sau với $c_i$ thì hàm mạng không đổi, nhưng dải giá trị của các kênh gần nhau
 hơn~\cite{nagel2019}. Trên ESP-DL bước này là bắt buộc: nếu bỏ qua, mô hình chống giả mạo chỉ giữ được 40/62 mặt thật. Trên TFLite thì ngược lại. Trọng số đã lượng tử theo kênh và không cần cân bằng, trong khi phép cân bằng làm dải activation của một lớp tăng 3,1 lần,
-khiến EER của MiniFASNetV2-SE tăng 53\% dù hàm FP32 không đổi. Sửa bias đi kèm để bù sai số trung bình do làm tròn trọng số ở từng
+khiến EER của MiniFASNetV2-SE tăng 53\% dù đầu ra của mô hình float không đổi. Sửa bias đi kèm để bù sai số trung bình do phép làm tròn trọng số gây ra ở từng
 kênh đầu ra~\cite{nagel2019}.
 
 Dải của activation không nằm trong mô hình mà phải ước lượng trên ảnh mẫu, gọi là hiệu chuẩn. Đồ án thử bốn cách: min-max lấy trọn dải và nhạy với giá trị ngoại lai, percentile cắt phần đuôi, MSE chọn dải cho sai số bình phương nhỏ nhất, KL chọn dải giữ phân bố
-gần bản gốc nhất~\cite{wu2020,nagel2021}. Không cách nào tốt nhất ở cả ba nhánh: phát hiện tốt nhất với MSE, nhận diện tốt nhất với
+gần bản gốc nhất. Không cách nào tốt nhất ở cả ba nhánh: phát hiện tốt nhất với MSE, nhận diện tốt nhất với
 KL.
 
 Lớp nhạy nhất có thể giữ ở 16 bit cho cả trọng số lẫn activation; độ nhạy xếp hạng theo SNR từng lớp do ESP-PPQ đo. Cấu hình
-\texttt{int16\_top1} của nhánh chống giả mạo có đúng một lớp như vậy, tốn thêm khoảng 16~ms, đổi lại AUC tăng 0,002.
+\texttt{int16\_top1} của nhánh chống giả mạo có đúng một lớp như vậy, tốn thêm khoảng 16~ms, đổi lại AUC cao hơn 0,002 so với cấu hình 8 bit tốt nhất đạt mức chấp nhận.
 
-Huấn luyện có lượng tử (QAT) học tiếp tham số trên đồ thị đã mô phỏng lượng tử~\cite{jacob2018}. Phép làm tròn $Q$ có đạo hàm bằng 0 gần như khắp nơi. Khi lan truyền ngược, nó được coi như hàm đồng nhất để gradient đi qua được, theo công thức~\eqref{eq:ste}; kỹ thuật này gọi là ước lượng đi thẳng~\cite{bengio2013}. Đây là bậc cải thiện rõ nhất cho mô hình nhận diện: TAR tại FAR $10^{-3}$ trên
-CFP-FP của bản FP32 là 0,830, tốt nhất sau hiệu chuẩn là 0,775, và sau 2.000 bước QAT đạt 0,799.
+Huấn luyện có mô phỏng lượng tử (QAT) học tiếp tham số trên đồ thị đã mô phỏng lượng tử~\cite{jacob2018}. Phép làm tròn $Q$ có đạo hàm bằng 0 gần như khắp nơi. Khi lan truyền ngược, nó được coi như hàm đồng nhất để gradient đi qua được, theo công thức~\eqref{eq:ste}; kỹ thuật này gọi là ước lượng đi thẳng. Đây là bậc cải thiện rõ nhất cho mô hình nhận diện: TAR tại FAR $10^{-3}$ trên
+CFP-FP của mô hình float là 0,830, tốt nhất sau hiệu chuẩn là 0,775, và sau 2.000 bước QAT đạt 0,799.
 \begin{equation}
 \frac{\partial L}{\partial r} \approx \frac{\partial L}{\partial Q(r)}
 \label{eq:ste}
@@ -370,12 +366,12 @@ khớp mô phỏng từng bit ở tensor int8. Kết quả từng bậc nằm �
 
 Sau lượng tử hóa, thời gian chạy phụ thuộc vào cách đồ thị đi qua bộ nhớ. ESP-DL còn nhiều đường xử lý chậm: tensor trung gian ghi ra
 PSRAM rồi đọc lại, số kênh không phải bội của 16 phải chạy đường không căn, và ReLU6 đứng riêng đọc ghi lại cả tensor. Đồ án can thiệp
-ở hai đầu của chuỗi trong Hình~\ref{fig:chuoi_quant}, bắt đầu từ mô hình PyTorch~\cite{pytorch}. Phía Python, bước xuất tệp
+ở hai đầu của chuỗi trong Hình~\ref{fig:chuoi_quant}, bắt đầu từ mô hình PyTorch. Phía Python, bước xuất tệp
 \texttt{.espdl} viết lại đồ thị của ESP-PPQ. Phía firmware, thành phần \texttt{ai\_engine} đăng ký thêm các phép toán ESP-DL không có,
 phần tính toán viết bằng lệnh PIE. Hai đầu đi thành cặp: một mẫu trên đồ thị được thay bằng một phép toán mới, và phép toán đó cho đúng
 kết quả của kernel ESP-DL với ít lượt đọc ghi PSRAM hơn.
 
-Kỹ thuật chính là gộp phép toán và chia dải. Trong khối bottleneck ngược của MobileNetV2~\cite{mobilenetv2}, tích chập 1$\times$1 mở rộng
+Kỹ thuật chính là gộp phép toán và chia dải. Trong khối bottleneck ngược của MobileNetV2, tích chập 1$\times$1 mở rộng
 ghi ra một tensor lớn rồi depthwise đọc lại tensor đó. Phép toán \texttt{PointwiseDepthwise} của đồ án tính từng dải hàng vào một vùng đệm
 nằm gọn trong bộ đệm dữ liệu 64~KB rồi chạy depthwise ngay trên vùng đệm, nhờ đó tensor trung gian không phải ghi ra PSRAM. Cách chia dải không làm thay đổi kết quả. Tích chập 1$\times$1 có trọng số lớn hơn bộ đệm được chia theo kênh ra thành từng lát. Tích chập đầu trên
 ảnh RGB có 3 kênh, không khớp bội 16 mà lệnh vector cần. Đồ án xếp trọng số 3$\times$3$\times$3 thành vector 27 phần tử đệm lên 32 và viết một kernel riêng đọc thẳng ba hàng ảnh.
@@ -387,18 +383,18 @@ nằm gọn trong bộ đệm dữ liệu 64~KB rồi chạy depthwise ngay trê
 \label{fig:chuoi_quant}
 \end{figure}
 
-Các bản vá chia hai loại. Bản vá xuất giữ nguyên từng số nguyên của đồ thị, có kiểm thử so đầu ra khi có và không có bản vá, và được bật cho
+Các bản vá chia hai loại. Bản vá giữ nguyên số nguyên không đổi đầu ra của đồ thị, có kiểm thử so đầu ra khi có và không có bản vá, và được bật cho
 mọi cấu hình. Bản vá làm tròn làm thay đổi kết quả: gộp PReLU vào tích chập khiến nhánh âm làm tròn xuống thay cho làm tròn gần nhất. Cấu hình dùng loại này phải được đánh giá lại qua thang. Đo riêng từng mô hình rồi cộng, một lượt ba mô hình giảm từ 444,8~ms xuống 333,8~ms với
-riêng bản vá xuất, và 251,6~ms khi thêm bản vá làm tròn. Bản vá làm tròn làm độ chính xác của nhánh chống giả mạo và nhận diện giảm quá mức chấp nhận. Cấu hình cuối chỉ dùng loại này ở nhánh phát hiện và chạy trong 349,3~ms. Cách thực hiện nằm ở
+riêng loại thứ nhất, và 251,6~ms khi thêm bản vá làm tròn. Bản vá làm tròn làm độ chính xác của nhánh chống giả mạo và nhận diện giảm quá mức chấp nhận. Cấu hình cuối chỉ dùng loại này ở nhánh phát hiện, cho các lớp ReLU6, và chạy trong 349,3~ms. Cách thực hiện nằm ở
 Chương~\ref{chapter:Implementation}, kết quả nằm ở Chương~\ref{chapter:Experiment}.
 
 \subsection{Chưng cất tri thức và cắt tỉa}
 \label{section:2.4.4}
 
-Hai hướng nén khác đã được xét nhưng không dùng trong bản triển khai. Chưng cất tri thức huấn luyện mạng nhỏ mô phỏng đầu ra của mạng
-lớn~\cite{hinton2015}. Ở nhánh chống giả mạo, mạng thầy CDCN++~\cite{cdcn} cho ACER 0,2087 trên cùng tập kiểm tra, kém hơn 0,1184 của chính mạng trò, và chưng cất không có lợi. Đồ án cũng thử chưng cất từ trọng số MiniFASNet tiền huấn luyện ra một bản trò rộng 32 kênh. Bản này nhanh hơn 347~ms trên TFLM nhưng không chặn được ảnh in khi thử trực tiếp và bị loại.
+Hai hướng nén khác đã được xét nhưng không dùng để thu nhỏ mạng. Chưng cất tri thức huấn luyện mạng nhỏ mô phỏng đầu ra của mạng
+lớn; đồ án chỉ dùng cách này ở bậc QAT, với mạng thầy là chính mô hình float. Ở nhánh chống giả mạo, mạng thầy CDCN++ cho ACER 0,2087 trên tập kiểm tra CelebA-Spoof, kém hơn 0,1159 của chính mạng trò, và chưng cất không có lợi. Đồ án cũng thử chưng cất từ trọng số MiniFASNet tiền huấn luyện ra một bản trò rộng 32 kênh. Bản này nhanh hơn bản gốc 347~ms trên TFLM nhưng không chặn được ảnh in khi thử trực tiếp và bị loại.
 
-Cắt tỉa loại bỏ kênh hoặc trọng số ít quan trọng~\cite{liu2017}. Vi điều khiển không có kernel cho ma trận thưa, chỉ cắt theo kênh mới giảm được thời gian chạy. Trọng số tiền huấn luyện lại có số kênh cố định, muốn cắt phải huấn luyện lại. Đồ án không dùng bước này.
+Cắt tỉa loại bỏ kênh hoặc trọng số ít quan trọng. Vi điều khiển không có kernel cho ma trận thưa, chỉ cắt theo kênh mới giảm được thời gian chạy. Trọng số tiền huấn luyện lại có số kênh cố định, muốn cắt phải huấn luyện lại. Đồ án không dùng bước này.
 
 \section{Nền tảng nhúng và truyền thông IoT}
 \label{section:2.5}
@@ -411,20 +407,20 @@ Firmware viết trên ESP-IDF v6.0.2 với bản FreeRTOS hỗ trợ đa xử l�
 
 Flash 16~MB được chia theo bảng phân vùng. Hai khe ứng dụng 2,75~MB và hai khe mô hình 2,25~MB cho phép cập nhật firmware và mô hình độc lập qua
 OTA. ESP-IDF ghi bản mới vào khe không chạy, cập nhật \texttt{otadata}, và nếu bản mới không tự xác nhận hoạt động ở lần khởi động đầu thì
-bootloader quay về bản cũ~\cite{espidfota}. Bảng phân vùng không thay đổi được qua OTA, do đó kích thước các khe phải được chốt trước khi triển khai.
+bootloader quay về bản cũ. Bảng phân vùng không thay đổi được qua OTA, do đó kích thước các khe phải được chốt trước khi triển khai.
 
 Dữ liệu ghi thường xuyên nằm trên LittleFS, phân vùng 4~MB. LittleFS chịu được mất điện đột ngột nhờ ghi kiểu copy-on-write, có cân bằng hao mòn và giới hạn trên về RAM~\cite{littlefs}. Bảng mẫu khuôn mặt, nhật ký lượt chấm và các tệp giọng đọc tên đều nằm ở đây. Mỗi lượt chấm là một
-bản ghi 48~B được đồng bộ xuống flash ngay, mất khoảng 10--20~ms, để không mất dữ liệu khi cúp điện. Bảng mẫu được ghi ra tệp tạm rồi đổi tên, mất điện giữa chừng chỉ để lại bản cũ hoặc bản mới. Cấu hình và JWT của máy lưu ở NVS, còn các câu nói cố định lưu ở SPIFFS. Driver camera, màn
+bản ghi 48~B được đồng bộ xuống flash ngay, chấp nhận ghi chậm hơn để không mất dữ liệu khi cúp điện. Bảng mẫu được ghi ra tệp tạm rồi đổi tên, mất điện giữa chừng chỉ để lại bản cũ hoặc bản mới. Cấu hình và JWT của máy lưu ở NVS, còn các câu nói cố định lưu ở SPIFFS. Driver camera, màn
 hình, cảm ứng và ứng dụng MQTT dùng các thành phần có sẵn của Espressif, TLS dùng mbedTLS.
 
 \subsection{Camera, ngoại vi và mạch đế}
 \label{section:2.5.2}
 
 OV5640 là cảm biến 5 megapixel cỡ 1/4 inch~\cite{ov5640}. Đồ án dùng khung 480$\times$320 RGB565 nặng 300~KB với xung XCLK 27~MHz, đạt 14,19 khung
-mỗi giây. Khung VGA tăng tầm nhận diện lên 0,56~m nhưng gấp đôi số điểm ảnh phải đọc, làm tốc độ giảm xuống dưới mức tối thiểu 12 khung mỗi giây mà
-đồ án đặt ra.
+mỗi giây. Khung VGA tăng tầm nhận diện lên 0,56~m nhưng gấp đôi số điểm ảnh phải đọc, làm tốc độ giảm xuống dưới 12 khung mỗi
+giây.
 
-VL53L1X đo khoảng cách bằng thời gian bay của tia laser 940~nm, tới 4~m, qua I\textsuperscript{2}C~\cite{vl53l1x}. Máy chấm công dùng cảm biến này để
+VL53L1X đo khoảng cách bằng thời gian bay của tia laser 940~nm, tới 4~m, qua I\textsuperscript{2}C. Máy chấm công dùng cảm biến này để
 phát hiện người lại gần. Sau 60~s không có dấu hiệu của người, mô hình dừng, camera vào chế độ chờ, màn hình tắt, và cảm biến là nguồn đánh thức. Chế độ
 đo ngắn có tầm 1,3~m, đủ cho khoảng cách làm việc và chống nhiễu ánh sáng tốt nhất. Bảng~\ref{tab:ngoai_vi} liệt kê linh kiện của máy. Sơ đồ khối, sơ đồ
 nguyên lý và mạch in nằm ở Chương~\ref{chapter:Design}, phần lắp ráp nằm ở Chương~\ref{chapter:Implementation}.
@@ -432,29 +428,29 @@ nguyên lý và mạch in nằm ở Chương~\ref{chapter:Design}, phần lắp 
 \begin{table}[!htb]
 \centering
 \small
-\caption{Linh kiện của máy chấm công, thông số theo datasheet.}
+\caption{Linh kiện của máy chấm công, thông số theo datasheet của hãng.}
 \label{tab:ngoai_vi}
 \begin{tabular}{|L{3.4cm}|L{1.7cm}|L{4.5cm}|L{3.6cm}|}
 \hline
 \textbf{Linh kiện} & \textbf{Giao tiếp} & \textbf{Thông số chính} & \textbf{Vai trò} \\
 \hline
-ESP32-S3-WROOM-1 N16R8~\cite{wroom} & Wi-Fi 2,4~GHz & Flash 16~MB, PSRAM octal 8~MB & Bộ xử lý, nằm trên board ESP32-S3-CAM \\
+ESP32-S3-WROOM-1 N16R8 & Wi-Fi 2,4~GHz & Flash 16~MB, PSRAM octal 8~MB & Bộ xử lý, nằm trên board ESP32-S3-CAM \\
 \hline
 OV5640~\cite{ov5640} & DVP, SCCB & 5 megapixel, cỡ 1/4 inch & Camera \\
 \hline
-ST7796S~\cite{st7796s} & SPI & 320$\times$480, 262K màu, có bộ nhớ khung & Màn hình 4 inch \\
+ST7796S & SPI & 320$\times$480, 262K màu, có bộ nhớ khung & Màn hình 4 inch \\
 \hline
-GT911~\cite{gt911} & I\textsuperscript{2}C & Cảm ứng điện dung 5 điểm, 100~Hz & Thao tác trên màn hình \\
+GT911 & I\textsuperscript{2}C & Cảm ứng điện dung 5 điểm, 100~Hz & Thao tác trên màn hình \\
 \hline
-VL53L1X~\cite{vl53l1x} & I\textsuperscript{2}C & Laser 940~nm, tới 4~m, tới 50~Hz & Biết có người, đánh thức máy \\
+VL53L1X & I\textsuperscript{2}C & Laser 940~nm, tới 4~m, tới 50~Hz & Biết có người, đánh thức máy \\
 \hline
-MAX98357A~\cite{max98357} & I\textsuperscript{2}S & Khuếch đại lớp D, 3,2~W vào 4~$\Omega$ ở 5~V & Phát câu nói khi mở thanh chắn và khi đăng ký mẫu \\
+MAX98357A & I\textsuperscript{2}S & Khuếch đại lớp D, 3,2~W vào 4~$\Omega$ ở 5~V & Phát câu nói khi mở thanh chắn và khi đăng ký mẫu \\
 \hline
-SG90~\cite{sg90} & PWM 50~Hz & Mô-men 1,8~kgf$\cdot$cm, quay khoảng 180° & Gạt thanh chắn \\
+SG90 & PWM 50~Hz & Mô-men 1,8~kgf$\cdot$cm, quay khoảng 180° & Gạt thanh chắn \\
 \hline
-PCF8574~\cite{pcf8574} & I\textsuperscript{2}C & 8 chân vào ra mở rộng & Thêm chân cho reset, tắt loa \\
+PCF8574 & I\textsuperscript{2}C & 8 chân vào ra mở rộng & Thêm chân cho reset, tắt loa \\
 \hline
-DS3231~\cite{ds3231} & I\textsuperscript{2}C & Sai số $\pm$2~ppm ở 0--40~°C, có pin dự phòng & Giữ giờ khi mất mạng và mất điện \\
+DS3231 & I\textsuperscript{2}C & Sai số $\pm$2~ppm ở 0--40~°C, có pin dự phòng & Giữ giờ khi mất mạng và mất điện \\
 \hline
 \end{tabular}
 \end{table}
@@ -464,7 +460,7 @@ Giao diện trên màn hình do firmware tự vẽ, không dùng LVGL. Màn hìn
 án phải tự viết bàn phím, danh sách và nút bấm.
 \par\end{samepage}
 
-Các module cắm trên một mạch đế hai lớp thiết kế bằng KiCad~\cite{kicad} và kiểm tra bằng ERC, DRC.
+Các module cắm trên một mạch đế hai lớp thiết kế bằng KiCad và kiểm tra bằng ERC, DRC.
 
 \subsection{MQTT, TLS và broker}
 \label{section:2.5.3}
@@ -504,11 +500,11 @@ lần máy kết nối lại. Định dạng bản tin và bảng topic không v
 frontend, và CI báo lỗi khi mã sinh ra lệch với nguồn.
 \par\end{samepage}
 
-Kết nối chạy trên TLS 1.2 qua cổng 8883~\cite{tls12}. Chứng chỉ CA được nhúng trong firmware, mật khẩu là JWT riêng của từng máy, và luật truy cập chỉ cho mỗi
+Kết nối chạy trên TLS 1.2 qua cổng 8883. Chứng chỉ CA được nhúng trong firmware, mật khẩu là JWT riêng của từng máy, và luật truy cập chỉ cho mỗi
 máy ghi nhánh \texttt{up/} và đọc nhánh \texttt{down/} của chính nó.
 
-Về broker, Mosquitto có đủ các cơ chế ở Bảng~\ref{tab:mqtt} và chỉ dùng khoảng 5~MB RAM so với 382~MB của EMQX. Đồ án vẫn chọn EMQX vì JWT của máy được đổi định
-kỳ. Mosquitto lưu mật khẩu trong tệp và phải nhận tín hiệu nạp lại khi tệp thay đổi~\cite{mosquitto}, tức backend phải điều khiển thêm một kênh riêng. EMQX hỏi
+Về broker, Mosquitto có đủ các cơ chế ở Bảng~\ref{tab:mqtt} và chỉ dùng khoảng 5~MB RAM, còn EMQX dùng 104~MB trên VPS. Đồ án vẫn chọn EMQX vì JWT của máy được đổi định
+kỳ. Mosquitto lưu mật khẩu trong tệp và phải nhận tín hiệu nạp lại khi tệp thay đổi, tức backend phải điều khiển thêm một kênh riêng. EMQX hỏi
 trực tiếp API của backend qua HTTP mỗi khi có máy kết nối~\cite{emqxhttp}, và đổi JWT không ảnh hưởng tới broker.
 
 \section{Công nghệ máy chủ và web}
@@ -525,57 +521,57 @@ Bảng~\ref{tab:may_chu} liệt kê các công nghệ phía máy chủ và giao 
 \hline
 \textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Dùng vào việc} \\
 \hline
-API & NestJS 12, TypeScript~\cite{nestjs} & 28 phân hệ, mỗi phân hệ một module \\
+API & NestJS 12, TypeScript & 28 phân hệ, mỗi phân hệ một module \\
 \hline
-Truy cập dữ liệu & Prisma 7~\cite{prisma} & Lược đồ khai báo, migration, truy vấn có kiểu \\
+Truy cập dữ liệu & Prisma 7 & Lược đồ khai báo, migration, truy vấn có kiểu \\
 \hline
-Cơ sở dữ liệu & PostgreSQL 16~\cite{pgconstraints} & Dữ liệu nghiệp vụ và các ràng buộc \\
+Cơ sở dữ liệu & PostgreSQL 16 & Dữ liệu nghiệp vụ và các ràng buộc \\
 \hline
-Kho tệp & MinIO~\cite{minio} & Ảnh bản phát hành và tệp giọng đọc tên \\
+Kho tệp & MinIO & Ảnh bản phát hành và tệp giọng đọc tên \\
 \hline
-Bộ đệm, hàng đợi & Redis 7, BullMQ 6~\cite{bullmq} & Cache, hạn mức, việc nền \\
+Bộ đệm, hàng đợi & Redis 7, BullMQ 6 & Cache, hạn mức, việc nền \\
 \hline
-Đẩy cập nhật & Socket.IO 4~\cite{socketio} & Làm mới các trang đang mở \\
+Đẩy cập nhật & Socket.IO 4 & Làm mới các trang đang mở \\
 \hline
-Xác thực & JWT~\cite{jwt}, scrypt~\cite{scrypt}, TOTP~\cite{totp} & Phiên đăng nhập, băm mật khẩu, xác thực hai lớp \\
+Xác thực & JWT, scrypt, TOTP & Phiên đăng nhập, băm mật khẩu, xác thực hai lớp \\
 \hline
-Giao diện web & Next.js 16, React 19~\cite{nextjs}, Kumo 2.14~\cite{kumo}, TailwindCSS 4 & Bảng điều khiển và cổng nhân viên dạng PWA \\
+Giao diện web & Next.js 16, React 19, Kumo 2.14, TailwindCSS 4 & Dashboard và cổng nhân viên dạng PWA \\
 \hline
-Dữ liệu ở trình duyệt & TanStack Query~\cite{tanstack} & Cache và đồng bộ dữ liệu máy chủ \\
+Dữ liệu ở trình duyệt & TanStack Query & Cache và đồng bộ dữ liệu máy chủ \\
 \hline
-Thông báo đẩy & Web Push~\cite{webpush} & Tin mới tới điện thoại khi ứng dụng đang đóng \\
+Thông báo đẩy & Web Push & Tin mới tới điện thoại khi ứng dụng đang đóng \\
 \hline
-Ứng dụng Android & Trusted Web Activity~\cite{twa} & Vỏ Android mở đúng trang web \\
+Ứng dụng Android & Trusted Web Activity & Vỏ Android mở đúng trang web \\
 \hline
-Triển khai & Docker Compose~\cite{compose}, Traefik v3~\cite{traefik} & Các dịch vụ chạy trên VPS \\
+Triển khai & Docker Compose, Traefik v3 & Các dịch vụ chạy trên VPS \\
 \hline
-CI/CD & GitHub Actions~\cite{ghactions}, Vercel & Kiểm thử, dựng và phát hành \\
+CI/CD & GitHub Actions, Vercel & Kiểm thử, dựng và phát hành \\
 \hline
 \end{tabular}
 \end{table}
 
-Hai ràng buộc của PostgreSQL bảo đảm những điều kiện mà mã ứng dụng không bảo đảm được khi hai yêu cầu chạy song song~\cite{pgconstraints}. Ràng buộc unique trên
+Hai ràng buộc của PostgreSQL bảo đảm những điều kiện mà mã ứng dụng không bảo đảm được khi hai yêu cầu chạy song song. Ràng buộc unique trên
 cặp máy và mã lượt chấm biến mỗi lần gửi lại thành thao tác không đổi dữ liệu, phù hợp với QoS 1. Ràng buộc loại trừ chặn hai đơn nghỉ trùng buổi, trường hợp mà phép kiểm trong mã sẽ cho qua khi hai yêu cầu tới cùng lúc.
 
-Redis giữ cache, hàng đợi và bộ đếm hạn mức. Mất một khóa cache chỉ làm chậm một yêu cầu, còn mất một việc trong hàng đợi là mất công việc thật. Mọi việc nền của BullMQ đều được thử lại~\cite{bullmqretry}, và chạy lại không làm đổi kết quả.
+Redis giữ cache, hàng đợi và bộ đếm hạn mức. Mất một khóa cache chỉ làm chậm một yêu cầu, còn mất một việc trong hàng đợi là mất công việc thật. Mọi việc nền của BullMQ đều được thử lại, và chạy lại không làm đổi kết quả.
 
-Mỗi loại người dùng có cơ chế xác thực riêng. Người dùng web nhận access JWT~\cite{jwt} có hiệu lực 15 phút và refresh token 7 ngày trong cookie httpOnly. Máy
-chấm công dùng JWT 90 ngày và tự đổi khi còn 7 ngày. Mật khẩu băm bằng scrypt~\cite{scrypt}. Ba vai quản trị, nhân sự và kế toán lương phải nhập thêm mã TOTP~\cite{totp} sáu số đổi mỗi 30~s. Khóa bí mật của TOTP và vector đặc trưng
+Mỗi loại người dùng có cơ chế xác thực riêng. Người dùng web nhận access JWT có hiệu lực 15 phút và refresh token 7 ngày trong cookie httpOnly. Máy
+chấm công dùng JWT 90 ngày và tự đổi khi còn 7 ngày. Mật khẩu băm bằng scrypt. Ba vai quản trị, nhân sự và kế toán lương phải nhập thêm mã TOTP sáu số đổi mỗi 30~s. Khóa bí mật của TOTP và vector đặc trưng
 đều được mã hóa bằng AES-256-GCM khi lưu trên máy chủ.
 
-Giao diện dùng Kumo, thư viện thành phần mã nguồn mở của Cloudflare~\cite{kumo}. Trên Android, đồ án bọc trang web trong một Trusted Web Activity~\cite{twa}, tức
+Giao diện dùng Kumo, thư viện thành phần mã nguồn mở của Cloudflare. Trên Android, đồ án bọc trang web trong một Trusted Web Activity, tức
 ứng dụng mở nội dung web toàn màn hình qua Chrome. Vỏ này không chứa mã nghiệp vụ, mọi thay đổi của web có hiệu lực ngay trong ứng dụng.
 
-Trong trình duyệt, TanStack Query~\cite{tanstack} giữ dữ liệu máy chủ, còn Socket.IO chỉ báo tài nguyên nào vừa đổi để xóa cache tương ứng. Service worker của PWA giữ dữ liệu đã xem theo từng tài khoản để mở được khi mất mạng, còn đơn gửi lúc mất mạng được xếp hàng và hiển thị
-là đang chờ. Thông báo đẩy đi qua dịch vụ đẩy của trình duyệt~\cite{webpush} và chỉ mang mã tham chiếu, không có tên hay số tiền.
+Trong trình duyệt, TanStack Query giữ dữ liệu máy chủ, còn Socket.IO chỉ báo tài nguyên nào vừa đổi để xóa cache tương ứng. Service worker của PWA giữ dữ liệu đã xem theo từng tài khoản để mở được khi mất mạng, còn đơn gửi lúc mất mạng được xếp hàng và hiển thị
+là đang chờ. Thông báo đẩy đi qua dịch vụ đẩy của trình duyệt và chỉ mang mã tham chiếu, không có tên hay số tiền.
 
 \begin{samepage}
-Backend và các dịch vụ chạy bằng Docker Compose~\cite{compose} trên một VPS, phía sau Traefik~\cite{traefik}, proxy ngược tự xin và gia hạn chứng chỉ TLS. Mỗi lần đẩy mã lên nhánh main, GitHub Actions~\cite{ghactions}
-chạy kiểm thử trước khi triển khai. Frontend được triển khai riêng trên Vercel.
+Backend và các dịch vụ chạy bằng Docker Compose trên VPS, phía sau Traefik, proxy ngược tự xin và gia hạn chứng chỉ TLS. Mỗi lần push lên main, GitHub Actions
+chạy kiểm thử trước khi triển khai. Frontend triển khai riêng trên Vercel.
 \par\end{samepage}
 
-Mô hình tổng hợp tiếng nói không chạy được trên vi điều khiển hay trên VPS, do đó giọng nói của máy chấm công được tạo trước ở ngoài máy. Một worker trên máy có GPU sinh
-giọng bằng KhanhTTS-OmniVoice~\cite{khanhtts}, rồi dùng mô hình nhận dạng tiếng nói Zipformer~\cite{zipformer} 30 triệu tham số nghe lại; chỉ tệp được nghe ra đúng từng chữ
+Mô hình tổng hợp tiếng nói không chạy được trên vi điều khiển hay trên VPS, nên giọng nói được tạo trước ở ngoài máy. Một worker trên máy có GPU sinh
+giọng bằng KhanhTTS-OmniVoice~\cite{khanhtts}, rồi dùng mô hình nhận dạng Zipformer~\cite{zipformer} 30 triệu tham số nghe lại; chỉ tệp nghe ra đúng từng chữ
 mới gửi xuống máy.
 
 \section{Nghiệp vụ chấm công, nghỉ phép và tính lương}
@@ -615,7 +611,7 @@ I = 9{,}5\% \cdot \min(B,\ 20R) + 1\% \cdot \min(B,\ 20V)
 Thuế thu nhập cá nhân tính theo công thức~\eqref{eq:tntt} và~\eqref{eq:thue}, với
 $T$ là thu nhập chịu thuế sau khi loại các khoản miễn, $D_0$ là giảm trừ bản thân,
 $D_1$ là giảm trừ mỗi người phụ thuộc, $n$ là số người phụ thuộc, và $t_k$, $M_k$ là
-thuế suất và mốc trên của bậc $k$ ở Bảng~\ref{tab:bieu_thue}, $M_0 = 0$. Thuế tính
+thuế suất và mốc trên của bậc $k$ ở Bảng~\ref{tab:bieu_thue}, $M_0 = 0$, $M_5 = \infty$. Thuế tính
 theo từng phần thu nhập rơi vào mỗi bậc, và biến đổi đại số cho công thức rút gọn ở cột
 cuối của bảng.
 \begin{equation}
@@ -657,23 +653,23 @@ có ngày hiệu lực: tính lại một kỳ cũ vẫn cho đúng kết quả 
 \small
 \caption{Các mức pháp lý dùng cho năm 2026.}
 \label{tab:phap_ly}
-\begin{tabular}{|L{5.0cm}|L{5.9cm}|L{2.7cm}|}
+\begin{tabular}{|L{4.2cm}|L{4.8cm}|L{4.6cm}|}
 \hline
 \textbf{Đại lượng} & \textbf{Giá trị} & \textbf{Văn bản} \\
 \hline
-Giảm trừ bản thân, người phụ thuộc & 15,5 triệu, 6,2 triệu đồng mỗi tháng & \cite{nq1102025} \\
+Giảm trừ bản thân, người phụ thuộc & 15,5 triệu, 6,2 triệu đồng mỗi tháng & Nghị quyết 110/2025/UBTVQH15 \\
 \hline
-Người lao động đóng BHXH, BHYT, BHTN & 8\%, 1,5\%, 1\% & \cite{luatbhxh2024,nd1882025,luatvieclam2025} \\
+Người lao động đóng BHXH, BHYT, BHTN & 8\%, 1,5\%, 1\% & Luật 41/2024/QH15~\cite{luatbhxh2024}, Nghị định 188/2025/NĐ-CP, Luật 74/2025/QH15 \\
 \hline
-Doanh nghiệp đóng BHXH, BHYT, BHTN & 17,5\%, 3\%, 1\% & \cite{luatbhxh2024,nd1882025,luatvieclam2025} \\
+Doanh nghiệp đóng BHXH, BHYT, BHTN & 17,5\% gồm 0,5\% tai nạn lao động, 3\%, 1\% & Như trên, thêm Nghị định 58/2020/NĐ-CP \\
 \hline
-Mức tham chiếu & 2.340.000 đồng, từ 01/07/2026 là 2.530.000 đồng & \cite{nd1612026} \\
+Mức tham chiếu, bằng lương cơ sở & 2.340.000 đồng, từ 01/07/2026 là 2.530.000 đồng & Nghị định 161/2026/NĐ-CP \\
 \hline
-Trần đóng BHXH, BHYT & 20 lần mức tham chiếu: 46,8 rồi 50,6 triệu đồng & \cite{luatbhxh2024} \\
+Trần đóng BHXH, BHYT & 20 lần mức tham chiếu: 46,8 rồi 50,6 triệu đồng & Luật 41/2024/QH15~\cite{luatbhxh2024} \\
 \hline
-Lương tối thiểu vùng I & 5.310.000 đồng & \cite{nd2932025} \\
+Lương tối thiểu vùng I & 5.310.000 đồng & Nghị định 293/2025/NĐ-CP \\
 \hline
-Trần đóng BHTN & 20 lần lương tối thiểu vùng & \cite{luatvieclam2025} \\
+Trần đóng BHTN & 20 lần lương tối thiểu vùng & Luật 74/2025/QH15 \\
 \hline
 \end{tabular}
 \end{table}
@@ -696,24 +692,21 @@ ESP-WHO~\cite{espwho} & ESP32-S3, ESP32-P4 & Trên chip & Không nêu & Không n
 \hline
 Gharib, Abusamra~\cite{gharib2024} & ESP32-CAM & Trên board & Không nêu & Không nêu & MySQL qua HTTP \\
 \hline
-Zainuddin và cộng sự~\cite{zainuddin2024} & ESP32-S3, có bàn tới Raspberry Pi 3B & Không nói rõ & Không nêu & Không nêu & Không nêu \\
-\hline
 Kumaran, Huong~\cite{kumaran2023} & Module camera ESP32, máy tính & Python, OpenCV, Dlib & Không nêu & 76,92\% & Tệp Excel \\
 \hline
-Đồ án & ESP32-S3, 8~MB PSRAM & Trên chip, ba mô hình & Có, một khung & Đo trên board & PostgreSQL, tính lương \\
+Đồ án & ESP32-S3, 8~MB PSRAM & Trên chip, ba mô hình & Có, một khung & 99,62\% trên LFW & PostgreSQL, tính lương \\
 \hline
 \end{tabular}
 \end{table}
 
-ESP-WHO của Espressif gần với đồ án nhất: đây là khung phát hiện và nhận diện khuôn mặt chạy trên ESP-DL, nhưng chưa phải hệ thống chấm công và không nêu chống giả mạo~\cite{espwho}.
-Gharib và Abusamra so ảnh chụp với ảnh lưu trong ESP32-CAM rồi gửi kết quả tới MySQL, không nêu độ chính xác~\cite{gharib2024}. Kumaran và Huong nhận diện bằng chương trình Python trên máy tính, đạt độ chính xác 76,92\% với người đeo khẩu trang~\cite{kumaran2023}. Zainuddin và cộng sự lập trình ESP32-S3 bằng ESP-IDF cho điểm danh, nhưng tóm tắt không nêu thiết bị nào chạy nhận
-diện~\cite{zainuddin2024}.
+ESP-WHO của Espressif gần với đồ án nhất: đây là bộ mã mẫu phát hiện và nhận diện khuôn mặt chạy trên ESP-DL, nhưng chưa phải hệ thống chấm công và không nêu chống giả mạo~\cite{espwho}.
+Gharib và Abusamra so ảnh chụp với ảnh lưu trong ESP32-CAM rồi gửi kết quả tới MySQL, không nêu độ chính xác~\cite{gharib2024}. Kumaran và Huong nhận diện bằng chương trình Python trên máy tính, đạt độ chính xác 76,92\% với người đeo khẩu trang~\cite{kumaran2023}.
 
 Trong các tài liệu tìm được, chưa có công trình nào trên ESP32 nêu chống giả mạo
 chạy trên chip, số đo cả chuỗi trên board, hay phần nhân sự đi từ lượt chấm tới
 phiếu lương.
 
-Các lựa chọn trong chương này chịu ràng buộc chung là bộ nhớ: SRAM chỉ còn 28.675~B lúc thấp nhất và dữ liệu lớn phải đặt ở PSRAM.
+Các lựa chọn trên máy chấm công chịu ràng buộc chung là bộ nhớ: SRAM chỉ còn 28.675~B lúc thấp nhất và dữ liệu lớn phải đặt ở PSRAM.
 Chương~\ref{chapter:Design} dựa trên ràng buộc này để phân tích yêu cầu và thiết kế hệ thống.
 
 \end{document}

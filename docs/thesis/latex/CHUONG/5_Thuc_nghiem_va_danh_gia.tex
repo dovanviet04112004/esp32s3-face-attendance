@@ -50,7 +50,7 @@ Tải xem trước & Lõi 0 chép 307.200~B mỗi 70~ms, mô hình ở lõi 1 \\
 
 Bảng~\ref{tab:tap_du_lieu} là các tập dữ liệu và thước đo của từng nhánh. Thước đo chính được dùng để chọn cấu hình lượng tử ở
 Mục~\ref{section:5.2.2}. Với phát hiện, đó là AP trên mặt từ 38~px: 38~px ở đầu vào 160$\times$120 ứng với cạnh 113~px trên khung
-480$\times$320, cỡ mặt mà nhận diện cần. Với nhận diện, đó là TAR tại FAR $10^{-3}$ trên CFP-FP. LFW đã bão hòa ở 0,99 và không còn phân biệt được các cấu hình.
+480$\times$320, cỡ mặt mà nhận diện không phải phóng to. Với nhận diện, đó là TAR tại FAR $10^{-3}$ trên CFP-FP. LFW đã bão hòa ở 0,99 và không còn phân biệt được các cấu hình.
 
 \begin{table}[!htb]
 \centering
@@ -67,13 +67,13 @@ Chống giả mạo & CelebA-Spoof~\cite{celebaspoof} & 39.072 mặt & AUC (chí
 \hline
 Chống giả mạo & Tập OV5640 & 62 khung thật, 25 khung màn hình, 41 khung ảnh in & Số mặt thật giữ, số khung giả chặn ở ngưỡng 0,5 \\
 \hline
-Chống giả mạo & LCC-FASD~\cite{lccfasd}, SynthASpoof~\cite{synthaspoof}, NUAA~\cite{nuaa}, Axon & Chỉ để tham khảo, không dùng để chọn cấu hình & AUC, EER \\
+Chống giả mạo & LCC-FASD~\cite{lccfasd}, SynthASpoof~\cite{synthaspoof}, NUAA, Axon & Chỉ để tham khảo, không dùng để chọn cấu hình & AUC, EER \\
 \hline
 Nhận diện & CFP-FP~\cite{cfp} & 7.000 cặp & TAR tại FAR $10^{-3}$ (chính), $10^{-4}$; accuracy \\
 \hline
 Nhận diện & LFW~\cite{lfw}, AgeDB-30~\cite{agedb} & 6.000 cặp mỗi tập & TAR tại FAR $10^{-3}$, $10^{-4}$; accuracy \\
 \hline
-Nhận diện & CFP-FF, CALFW~\cite{calfw}, CPLFW & 6.000--7.000 cặp mỗi tập & Số cặp khác người vượt ngưỡng, tỉ lệ cặp cùng người qua ngưỡng \\
+Nhận diện & CFP-FF, CALFW, CPLFW & 6.000--7.000 cặp mỗi tập & Số cặp khác người vượt ngưỡng, tỉ lệ cặp cùng người qua ngưỡng \\
 \hline
 \end{tabular}
 \end{table}
@@ -90,7 +90,7 @@ lượng tử được chọn trên 62 khung thật và 25 khung màn hình, cá
 \subsection{Độ trễ}
 \label{section:5.2.1}
 
-Bảng~\ref{tab:do_tre} là thời gian của ba mô hình trên ESP-DL với cấu hình lượng tử đã chọn. Lúc rảnh, p95 trùng với trung vị tới chữ số thập phân
+Bảng~\ref{tab:do_tre} là thời gian của ba mô hình trên ESP-DL với cấu hình lượng tử đã chọn. Lúc rảnh, phân vị thứ 95 (p95) trùng với trung vị tới chữ số thập phân
 thứ nhất và cột rảnh chỉ ghi một số. Một lượt là ba mô hình chạy nối nhau.
 
 \begin{table}[!htb]
@@ -114,7 +114,7 @@ Một lượt ba mô hình & 353,6 & 406,2 & 411,4 & +14,9\% \\
 \end{table}
 
 Lúc rảnh, một lượt mất 353,6~ms, thấp hơn mức 360~ms của NF1. Khi có tải xem trước, một lượt mất 406,2~ms. Đây mới là điều kiện của một lượt chấm thật, và
-NF1 chỉ đạt lúc rảnh. Phần chậm thêm đến từ bus PSRAM mà mô hình và đường xem trước dùng chung: khi chuyển mô hình sang lõi 0, thời gian vẫn là 404,1~ms. Với
+NF1 chỉ đạt lúc rảnh. Phần chậm thêm đến từ bus PSRAM mà mô hình và đường xem trước dùng chung. Nếu đặt ở lõi 0, mô hình phải nhường CPU cho task chép khung và cũng mất 404,1~ms. Với
 thời gian đứng trước máy 1--2~s, tốc độ này cho phép 2 tới 4 lượt, đủ cho các lần thử lại ở Mục~\ref{section:3.4}.
 
 Nhận diện chiếm 69,7\% thời gian một lượt lúc rảnh. Riêng bộ phát hiện chạy được 30,41 khung mỗi giây, gấp đôi tốc độ 14,19~fps của camera, còn hai mô hình
@@ -122,8 +122,8 @@ sau chỉ chạy khi có mặt qua các cổng. Đường xem trước giữ đ�
 
 Hình~\ref{fig:chuoi_toi_uu} tách thời gian theo từng mức tối ưu, đo riêng từng mô hình trên máy thật rồi cộng lại. Đồ thị chưa vá chạy kernel gốc của esp-dl và
 mất 444,8~ms. Các bản vá giữ nguyên số nguyên giảm thời gian xuống 333,8~ms, tức 25,0\%, mà kết quả không đổi một bit. Các bản vá làm tròn giảm tiếp xuống
-251,6~ms nhưng làm thay đổi kết quả, và không đạt mức chất lượng ở Mục~\ref{section:5.2.2} với nhánh chống giả mạo và nhận diện. Bộ triển khai mất 349,3~ms.
-Cách đo riêng từng mô hình này chênh 1,2\% so với 353,6~ms khi ba mô hình chạy nối nhau.
+251,6~ms nhưng làm thay đổi kết quả, và không đạt mức chất lượng ở Mục~\ref{section:5.2.2} với nhánh chống giả mạo và nhận diện. Bộ triển khai mất 349,3~ms do nhánh chống giả mạo có một lớp int16.
+Cách đo này chênh 1,2\% so với 353,6~ms khi ba mô hình chạy nối nhau.
 
 \begin{figure}[!htb]
 \centering
@@ -174,8 +174,8 @@ dùng bản vá làm tròn. Mức chấp nhận chung là thước đo chính gi
 lượng cao nhất, rồi đổi sang cấu hình nhanh hơn nếu chênh lệch không quá một bước phân giải của thước đo: 0,1 điểm AP ở phát hiện, 0,001 AUC ở chống giả mạo. Thời gian trên chip chỉ đo ở các cấu hình mà quy tắc cần so. Trong ba bảng, cấu hình đã chọn in nghiêng.
 
 Bảng~\ref{tab:thang_phat_hien} là thang của nhánh phát hiện. Mọi cấu hình đều đạt mức chấp nhận, cao nhất ở bậc 2 là \texttt{mse}. Biến thể đổi 18 lớp ReLU6 thành ReLU
-bão hòa ở đỉnh lưới int8 giữ nguyên AP tới chữ số thứ năm, nhanh hơn 0,23~ms và được chọn. Thêm lớp int16 không có lợi: \texttt{int16\_top1} chậm hơn 2,36~ms mà AP không
-tăng. QAT kéo đồ thị về sát mô hình float với AP 0,9488.
+bão hòa ở đỉnh lưới int8 giữ nguyên AP từ 38~px tới chữ số thứ năm, nhanh hơn 0,23~ms và được chọn. Thêm lớp int16 không có lợi: \texttt{int16\_top1} chậm hơn 2,36~ms mà AP không
+tăng. QAT đạt 0,9488, thấp hơn \texttt{mse}.
 
 \begin{table}[!htb]
 \centering
@@ -250,7 +250,7 @@ xuống khoảng 39,6~ms và AUC gần như không đổi, nhưng chỉ còn gi�
 
 Bảng~\ref{tab:thang_nhan_dien} là thang của nhánh nhận diện, với mức chấp nhận từ 0,822 trở lên. Không cách hiệu chuẩn nào giữ được CFP-FP, cao nhất là \texttt{kl} với 0,775,
 và đưa một tới tám lớp lên int16 cũng không cải thiện. QAT nâng TAR lên 0,799, còn thấp hơn mức chấp nhận 0,023. Đồ án chọn \texttt{qat}, cấu hình có chất lượng cao nhất;
-\texttt{qat+fused\_prelu} nhanh hơn 26,22~ms nhưng chỉ đạt 0,783. So với mô hình float, cấu hình này giảm 3,7\% ở CFP-FP và 5,1\% ở AgeDB-30, và máy có thể từ chối nhầm nhiều
+\texttt{qat+fused\_prelu} nhanh hơn 26,22~ms nhưng chỉ đạt 0,783. So với mô hình float, \texttt{qat} giảm 3,7\% ở CFP-FP và 5,1\% ở AgeDB-30, và máy có thể từ chối nhầm nhiều
 hơn với mặt nghiêng.
 
 \begin{table}[!htb]
@@ -316,7 +316,7 @@ nội là lượng trống thấp nhất kể từ lúc khởi động.
 \end{tabular}
 \end{table}
 
-Đáy 28.675~B cao hơn mức 24~KB của NF2 4.099~B. Ba tệp mô hình chiếm 2.115,8~KB trong khe 2,25~MB. Ảnh firmware bản \texttt{prod} nặng 2.332.384~B, còn trống 19\% của khe 2,75~MB. Bản
+Đáy 28.675~B dư 4.099~B so với mức 24~KB của NF2. Ba tệp mô hình chiếm 2.115,8~KB trong khe 2,25~MB. Tệp firmware bản \texttt{prod} nặng 2.332.384~B, còn trống 19\% của khe 2,75~MB. Bản
 0.9.17, sau khi có thêm câu nói và giọng đọc tên, báo đáy RAM nội 36.915~B và PSRAM trống 1.242.820~B sau 4,5 phút chạy ở profile \texttt{prod}. Phần PSRAM giảm thêm chủ yếu là vùng giữ
 câu nói 320~KB và vùng ghép câu 192~KB.
 
@@ -368,21 +368,21 @@ AP trên mặt từ 38~px đạt 0,9544, vượt mục tiêu 0,90 của NF3. M�
 medium, hard thấp do đầu vào 160$\times$120 thu ảnh WIDER FACE rộng khoảng 1.024~px với hệ số 0,156. Hai bản float và chip gần như trùng nhau ở ba mức này, tức phần mất đến từ độ phân giải.
 \par\end{samepage}
 
-Trên 87 khung mặt thật và màn hình của tập OV5640, khuôn mặt có điểm phát hiện thấp nhất 0,438 và trung vị 0,679, còn vật khác cao nhất 0,378. Ngưỡng 0,35 giữ đủ 87 mặt. Về năm điểm mốc, mô hình float phát hiện 113/114 mặt từ 38~px trên WIDER FACE với NMSE 5,46\%.
+Trên 87 khung mặt thật và màn hình của tập OV5640, khuôn mặt có điểm phát hiện thấp nhất 0,438 và trung vị 0,679, còn vật khác cao nhất 0,378. Ngưỡng 0,35 giữ đủ 87 mặt và để lọt đúng vật này, nó còn phải qua các cổng sau. Về năm điểm mốc, mô hình float phát hiện 113/114 mặt từ 38~px trên WIDER FACE với NME 5,46\%, vượt nhẹ mức 5\% đã đặt.
 
 \section{So sánh ESP-DL với TFLite Micro}
 \label{section:5.3}
 
-Bản đối chứng dùng cùng ba lần huấn luyện, chạy trên cùng board và cùng cấu hình đo. ESP-DL chạy đúng ba tệp đang triển khai. TFLite Micro chạy tệp \texttt{.tflite} lượng tử hóa sau huấn luyện ở
-hai bản build: một bản dùng kernel esp-nn tối ưu cho ESP32-S3, một bản dùng esp-nn viết bằng C để tách riêng phần tăng tốc của lệnh vector. Bảng~\ref{tab:so_thoi_gian} là thời gian của ba cấu hình, hệ số tính so với TFLite Micro + esp-nn.
+Bản đối chứng dùng cùng ba lần huấn luyện, trên cùng board và cùng cấu hình đo. ESP-DL chạy đúng ba tệp đang triển khai. TFLite Micro chạy tệp \texttt{.tflite} lượng tử hóa sau huấn luyện ở
+hai bản build: một bản dùng kernel esp-nn tối ưu cho ESP32-S3, một bản dùng esp-nn viết bằng C để tách phần tăng tốc của lệnh vector. Bảng~\ref{tab:so_thoi_gian} là thời gian của ba cấu hình, hệ số so với TFLite Micro + esp-nn.
 
 ESP-DL nhanh hơn TFLite Micro + esp-nn 10,51 lần và nhanh hơn bản C 48,83 lần. Nguyên nhân chính là luật lượng tử hóa. Activation của TFLite được lượng tử bất đối xứng, có zero point, buộc esp-nn nhân
-ở 16 bit; kênh lẻ phải dùng kernel C, và depthwise chép bộ lọc cùng đầu vào vào vùng đệm ở mỗi lượt. ESP-DL lượng tử đối xứng với thang lũy thừa 2 và nhân thẳng 8 bit bằng lệnh PIE. Phần còn lại đến từ
-các phép toán tự viết ở Bảng~\ref{tab:phep_toan}, đưa hiệu suất lên 3,38 MAC mỗi chu kỳ. Với TFLite Micro + esp-nn, một lượt mất tới 3,7~s.
+ở 16 bit; 66 lớp PReLU phải dùng kernel C tham chiếu, và depthwise chép cả bộ lọc lẫn đầu vào sang vùng đệm ở mỗi lượt. ESP-DL lượng tử đối xứng với thang lũy thừa 2 và nhân thẳng 8 bit bằng lệnh PIE. Phần còn lại đến từ
+các phép toán tự viết ở Bảng~\ref{tab:phep_toan}, đưa hiệu suất lên 3,38 MAC mỗi chu kỳ.
 
-Bảng~\ref{tab:so_tai_nguyen} là tài nguyên của ba cấu hình. Ảnh ứng dụng của ESP-DL lớn gấp 3,3 lần, trong đó thư viện esp-dl chiếm 598,1~KB và \texttt{ai\_engine} chiếm 218,8~KB. PSRAM lớn gấp 3,1 lần do
+Bảng~\ref{tab:so_tai_nguyen} là tài nguyên của ba cấu hình. Tệp ứng dụng của ESP-DL lớn gấp 3,3 lần, trong đó thư viện esp-dl chiếm 598,1~KB và \texttt{ai\_engine} chiếm 218,8~KB. PSRAM lớn gấp 3,1 lần do
 mỗi mô hình giữ khối nhớ riêng và trọng số được chép sang PSRAM, trong khi TFLite Micro dùng chung hai arena 186~KB và 972~KB và đọc trọng số từ flash. Dựng ba mô hình lâu gấp 3,0 lần nhưng chỉ xảy ra khi
-khởi động. ESP-DL cũng nhạy với tải hơn, chậm đi 14,9\% so với 4,0\%, do cả trọng số lẫn tensor nằm trên bus dùng chung với đường xem trước.
+khởi động. ESP-DL cũng nhạy với tải hơn, chậm đi 14,9\% so với 4,0\%: phần tính toán đã ngắn đi nhiều nên thời gian chờ bộ nhớ ngoài chiếm tỉ lệ lớn hơn.
 
 \begin{table}[!htb]
 \centering
@@ -417,7 +417,7 @@ MAC mỗi chu kỳ CPU, một lượt & 3,38 & 0,32 & 0,07 & \\
 \hline
 \textbf{Tài nguyên} & \textbf{ESP-DL} & \textbf{TFLM + esp-nn} & \textbf{TFLM bản C} \\
 \hline
-Ảnh ứng dụng \texttt{bench\_ai} (KB) & 1.283,4 & 386,5 & 360,9 \\
+Tệp ứng dụng \texttt{bench\_ai} (KB) & 1.283,4 & 386,5 & 360,9 \\
 \hline
 RAM tĩnh DIRAM (KB) & 84,3 & 68,9 & 68,9 \\
 \hline
@@ -436,8 +436,8 @@ Trọng số khi chạy nằm ở & PSRAM & Flash & Flash \\
 \end{tabular}
 \end{table}
 
-Bảng~\ref{tab:so_chinh_xac} so độ chính xác. Hai bản TFLite Micro chạy cùng một tệp và được gộp vào một cột. Tốc độ của ESP-DL không phải trả bằng độ chính xác: AP ở mặt từ 38~px cao hơn 0,0155, số mặt thật
-giữ được nhiều hơn 2, và thước đo chính của nhận diện bằng nhau. Riêng trên AgeDB-30, TAR của ESP-DL thấp hơn 0,046.
+Bảng~\ref{tab:so_chinh_xac} so độ chính xác. Hai bản TFLite Micro chạy cùng một tệp và được gộp vào một cột. ESP-DL nhanh hơn mà thước đo chính của phát hiện và nhận diện không giảm: AP ở mặt từ 38~px cao hơn 0,0155, TAR trên CFP-FP
+bằng nhau. Ở chống giả mạo, ESP-DL giữ thêm được 2 mặt thật còn AUC thấp hơn 0,001. Riêng trên AgeDB-30, TAR của ESP-DL thấp hơn 0,046.
 
 \begin{table}[!htb]
 \centering
@@ -473,9 +473,9 @@ Nhận diện & Accuracy LFW & 0,9962 & 0,9962 \\
 \end{tabular}
 \end{table}
 
-Để loại lỗi đo, đồ án đối chiếu chéo các bản: hai bản TFLite Micro cho CRC đầu ra trùng nhau ở cả ba mô hình, và điểm sống trên board trùng với TFLite trên máy tính tới sáu chữ số.
+Để loại lỗi đo, đồ án đối chiếu chéo: hai bản TFLite Micro cho CRC đầu ra trùng nhau ở cả ba mô hình, điểm sống trên board trùng với máy tính tới sáu chữ số.
 
-\section{Đánh giá chống giả mạo trên ảnh OV5640}
+\section{Đánh giá chống giả mạo trên khung OV5640}
 \label{section:5.4}
 
 Nhánh này dùng MiniFASNetV1SE với vùng cắt 2,7 lần hộp mặt và ngưỡng 0,5. Bảng~\ref{tab:gia_ov} là kết quả của mô hình trên 62 khung mặt thật và 25 khung màn hình, tính bằng đúng đường cắt và lấy mẫu của firmware.
@@ -511,9 +511,9 @@ Với ảnh in, riêng mô hình chặn được 23/41 khung. Kết hợp với 
 Kết quả trên có giới hạn của tập đo. Mô hình, cấu hình lượng tử và sàn độ nét đều được chọn trên các khung này, và phía ảnh in mới có một tấm, chụp trong một buổi. Sau các cổng hình học của firmware, tức mặt từ 100~px và ô
 vuông nằm trọn trong khung, còn lại 48 mặt thật và 29 khung giả; phần lớn khung màn hình bị loại ngay ở các cổng này do điện thoại đưa quá sát ống kính. Giấy in nét và tương phản cao vẫn có thể lọt: chân dung trên một tờ tiền qua được bước chống giả mạo ở 49/74 lần kiểm tra, dù sau đó không khớp nhân viên nào.
 
-Điểm của cùng một mặt thật dao động theo từng khung. Nhật ký của máy ghi bốn khung dưới ngưỡng ở mặt rộng 190--209~px, và lần thử kế tiếp đều qua, chậm nhất sau 1,12~s. Máy xử lý bằng cách thử 3 lần rồi mới báo giả mạo.
+Điểm của cùng một mặt thật dao động theo từng khung. Nhật ký của máy ghi bốn khung dưới ngưỡng trong ba lượt đứng, mặt có cạnh dài 190--209~px; lượt nào cũng qua ở lần thử sau, chậm nhất 1,12~s. Máy xử lý bằng cách thử 3 lần rồi mới báo giả mạo.
 
-Trên các tập công khai ở Bảng~\ref{tab:gia_cong_khai}, AUC thấp hơn do khác camera và kiểu tấn công. Ở ngưỡng 0,5 trên CelebA-Spoof, APCER là 0,3769 và BPCER là 0,1690. NUAA, tập ảnh in chụp bằng webcam, đạt AUC 0,9999. Axon
+Trên phần lớn các tập công khai ở Bảng~\ref{tab:gia_cong_khai}, AUC thấp hơn do khác camera và kiểu tấn công. Ở ngưỡng 0,5 trên CelebA-Spoof, APCER là 0,3769 và BPCER là 0,1690. NUAA, tập ảnh in chụp bằng webcam, đạt AUC 0,9999. Axon
 có mặt nạ 3D, nằm ngoài phạm vi của đồ án và chỉ được đưa vào để tham khảo.
 
 \begin{table}[!htb]
@@ -538,14 +538,14 @@ Axon & Có mặt nạ 3D & 0,7654 & 0,2847 \\
 \end{tabular}
 \end{table}
 
-\section{Đánh giá FAR và FRR với nhiều người}
+\section{Đánh giá FAR và FRR trên dữ liệu công khai}
 \label{section:5.5}
 
-Mục này đánh giá ngưỡng so khớp trên dữ liệu công khai rồi quy kết quả ra xác suất nhận nhầm của máy. Phép thử với nhiều người đứng trước máy chưa được thực hiện, và cuối mục nêu cách đo.
+Mục này đánh giá ngưỡng so khớp trên dữ liệu công khai rồi quy ra xác suất nhận nhầm của máy. Phép thử với nhiều người đứng trước máy chưa được thực hiện, và cuối mục nêu cách đo.
 
 \looseness=-1
-Ngưỡng 0,45 được đặt dựa trên 18.998 cặp khác người của sáu bộ dữ liệu chuẩn, chạy bằng mô phỏng của cấu hình \texttt{qat}. Theo Bảng~\ref{tab:nguong_khop}, từ 0,40 trở lên không còn cặp nào vượt ngưỡng, và cặp khác người cao
-nhất có điểm 0,383. Ngưỡng 0,45 cách cặp đó 0,067 và giữ 91,6--93,5\% cặp cùng người ở hai tập chính diện. Các tập lệch tuổi hay lệch tư thế thấp hơn hẳn, xuống 0,309 ở CFP-FP, nơi một ảnh nghiêng 90 độ.
+Ngưỡng 0,45 được đặt dựa trên 18.998 cặp khác người của sáu bộ dữ liệu chuẩn, chạy mô phỏng của cấu hình \texttt{qat}. Theo Bảng~\ref{tab:nguong_khop}, từ 0,40 trở lên không còn cặp nào vượt ngưỡng, và cặp khác người cao
+nhất có điểm 0,383. Ngưỡng 0,45 cách cặp đó 0,067 và giữ 91,6--93,5\% cặp cùng người ở hai tập chính diện. Các tập lệch tuổi hay tư thế thấp hơn hẳn, xuống 0,309 ở CFP-FP, nơi một ảnh chụp nghiêng.
 
 \begin{table}[!htb]
 \centering
@@ -571,9 +571,9 @@ nhất có điểm 0,383. Ngưỡng 0,45 cách cặp đó 0,067 và giữ 91,6--
 \end{tabular}
 \end{table}
 
-Với 18.998 cặp, cận trên của tỉ lệ mỗi phép so chỉ xuống tới khoảng $1{,}6\cdot10^{-4}$, chưa đủ cho máy so một với nhiều. Đồ án so thêm mọi cặp khác tên của LFW: 7.701 ảnh, 4.281 người, 29.640.749 cặp, gấp 1.560 lần phép đo
-trên. Bảng~\ref{tab:lfw_moi_cap} và Hình~\ref{fig:nguong_far} là kết quả, với cận trên tính theo Clopper-Pearson một phía. Từ 0,40 lên 0,45, tỉ lệ vượt ngưỡng giảm 3,7 lần mà cặp cùng người chỉ giảm 3,2 điểm phần trăm. Từ 0,45
-lên 0,50, tỉ lệ này chỉ giảm 1,4 lần trong khi cặp cùng người giảm 5,0 điểm phần trăm. Ngưỡng 0,45 nằm đúng ở điểm gãy đó.
+Với 18.998 cặp, cận trên của tỉ lệ mỗi phép so chỉ xuống tới khoảng $1{,}6\cdot10^{-4}$, chưa đủ cho máy so một với nhiều. Đồ án so thêm mọi cặp khác tên của LFW: 7.701 ảnh, 4.281 người, 29.640.749 cặp khác tên và 8.101 cặp cùng
+người. Bảng~\ref{tab:lfw_moi_cap} và Hình~\ref{fig:nguong_far} là kết quả, với cận trên tính theo Clopper-Pearson một phía. Từ 0,40 lên 0,45, tỉ lệ vượt ngưỡng giảm 3,7 lần mà cặp cùng người chỉ giảm 3,2 điểm phần trăm. Từ 0,45
+lên 0,50, tỉ lệ này chỉ giảm 1,4 lần trong khi cặp cùng người giảm 5,0 điểm phần trăm. Ngưỡng 0,45 nằm đúng ở điểm gãy của đường cong.
 
 \begin{table}[!htb]
 \centering
@@ -656,7 +656,7 @@ người.
 \label{tab:nguoi_la}
 \begin{tabular}{|c|c|c|c|}
 \hline
-\textbf{Người đăng ký} & \textbf{20 cặp} & \textbf{Cận 95\%, 20 cặp} & \textbf{Cận 95\%, 46 cặp} \\
+\textbf{Người đăng ký} & \textbf{Ước lượng, 20 cặp} & \textbf{Cận 95\%, 20 cặp} & \textbf{Cận 95\%, 46 cặp} \\
 \hline
 10 & 0,004\% & 0,006\% & 0,012\% \\
 \hline
@@ -675,10 +675,10 @@ luồng ba tư thế, cho mỗi người chấm nhiều lượt trong dải 0,25
 \section{Kiểm thử backend và kiểm thử tải}
 \label{section:5.6}
 
-\subsection{Kiểm thử e2e}
+\subsection{Kiểm thử đầu cuối}
 \label{section:5.6.1}
 
-Bộ e2e gồm 79 tệp với 982 ca, chạy đúng như trên CI: mã nguồn lấy mới, PostgreSQL 16, Redis 7, EMQX 6.3.1 và MinIO trong các container tạm. Trong đó 916 ca chạy song song, còn 66 ca phải chạy riêng do thay đổi trạng thái toàn cục. Toàn bộ
+Bộ kiểm thử đầu cuối (e2e) gồm 79 tệp với 982 ca, chạy đúng như trên CI: mã nguồn lấy mới, PostgreSQL 16, Redis 7, EMQX 6.3.1 và MinIO trong các container tạm. Trong đó 916 ca chạy song song, còn 66 ca phải chạy riêng do thay đổi trạng thái toàn cục. Toàn bộ
 982 ca đều đạt. Bảng~\ref{tab:e2e} chia các ca theo nhóm.
 
 \begin{table}[!htb]
@@ -709,7 +709,7 @@ Tổng & 982 & \\
 \end{tabular}
 \end{table}
 
-Về phân quyền, CI quét 266 route và không route nào thiếu khai báo vai. Các ca e2e kiểm rằng người ngoài phạm vi không đọc được dữ liệu, và quản lý xem được công của cấp dưới mà không xem được lương. Tám ca kiểm rằng không ai tự duyệt được đơn, khiếu nại hay hợp đồng của chính mình.
+Về phân quyền, CI quét 266 route và không route nào thiếu khai báo vai. Các ca e2e kiểm tra rằng người ngoài phạm vi không đọc được dữ liệu, quản lý xem được công mà không xem được lương của cấp dưới, và không ai tự duyệt được đơn của chính mình.
 
 Về tính công, các ca tập trung vào những tình huống dễ sai như đơn nghỉ được duyệt sau khi ngày công đã dựng, nghỉ nửa ngày, lượt chấm tới muộn và lượt có
 giờ sai lệch lớn. Về tính lương, 16 ca kiểm tra thuế lũy tiến theo từng bậc, trần đóng bảo hiểm, tạm ứng trừ sau thuế, và thu nhập trừ mọi khoản bằng đúng thực lĩnh.
@@ -720,20 +720,20 @@ hàm hậu xử lý C++ với bản Python: năm hàm khớp tuyệt đối ho�
 \subsection{Kiểm thử tải}
 \label{section:5.6.2}
 
-Dữ liệu quy mô được sinh tự động: 5.006 nhân viên, 456.149 lượt chấm, 1.094.193 dòng ngày công, 51.209 phiếu lương và 59.731 đơn. Phép đo chạy trên chính VPS đang triển khai, 1 vCPU Xeon 2,1~GHz và 2~GB RAM, với một bộ dịch vụ riêng đặt cạnh
+Dữ liệu thử tải được sinh tự động: 5.006 nhân viên, 456.149 lượt chấm, 1.094.193 dòng ngày công, 51.209 phiếu lương và 59.731 đơn. Phép đo chạy trên chính VPS đang triển khai, 1 vCPU Xeon 2,1~GHz và 2~GB RAM, với một bộ dịch vụ riêng đặt cạnh
 bộ đang chạy thật. Tải được gửi từ máy khác qua đường hầm SSH với độ trễ nền khoảng 78~ms. Mỗi phiên ảo mở một trang rồi nghỉ 2,5--7,5~s, và mỗi lượt mở trang gửi đúng các yêu cầu GET ghi lại từ trình duyệt thật. Mỗi mức đo 60~s; 10 phiên gồm 7 nhân viên, 1 quản lý và 2 vai nghiệp vụ.
 
-Theo Bảng~\ref{tab:tai_vps}, hệ thống đáp ứng được 10 phiên đồng thời với 14,5 yêu cầu mỗi giây, thời gian mở trang p50 là 210~ms và p95 là 1,48~s. Ở 20 phiên, hệ thống quá tải: p95 lên 28,5~s và API trả lỗi 500 do các truy vấn chậm chiếm hết
-10 kết nối của pool. Ước tính 20\% của 5.000 người mở ứng dụng trong 15 phút tạo ra khoảng 14 yêu cầu mỗi giây, tương đương mức 10 phiên này.
+Theo Bảng~\ref{tab:tai_vps}, hệ thống đáp ứng được 10 phiên đồng thời với 14,5 yêu cầu mỗi giây, thời gian mở trang có trung vị (p50) 210~ms và p95 1,48~s. Ở 20 phiên, hệ thống quá tải: p95 lên 28,5~s và API trả lỗi 500 do các truy vấn chậm chiếm hết
+10 kết nối tới cơ sở dữ liệu. Sau lượt quá tải, máy chưa hồi phục ngay: vẫn 5 phiên nhưng p95 của một lượt gọi tăng từ 0,80~s lên 9,30~s. Ước tính 20\% của 5.000 người mở ứng dụng trong 15 phút tạo khoảng 14 yêu cầu mỗi giây, ngang mức 10 phiên.
 
 \begin{table}[!htb]
 \centering
 \small
-\caption{Tải trên VPS với dữ liệu 5.000 nhân viên (ms).}
+\caption{Tải trên VPS với dữ liệu 5.000 nhân viên, thời gian tính bằng ms.}
 \label{tab:tai_vps}
 \begin{tabular}{|c|c|c|c|c|c|c|}
 \hline
-\textbf{Phiên} & \textbf{Yêu cầu/s} & \textbf{Gọi p50} & \textbf{Gọi p95} & \textbf{Mở trang p50} & \textbf{Mở trang p95} & \textbf{Lỗi} \\
+\textbf{Phiên} & \textbf{Yêu cầu/s} & \textbf{Gọi p50} & \textbf{Gọi p95} & \textbf{Mở trang p50} & \textbf{Mở trang p95} & \textbf{Số lỗi} \\
 \hline
 5 & 7,4 & 157 & 802 & 188 & 1.321 & 0 \\
 \hline
@@ -749,11 +749,11 @@ Theo Bảng~\ref{tab:tai_vps}, hệ thống đáp ứng được 10 phiên đồ
 \begin{samepage}
 \looseness=-1
 Phép đo chỉ ra ba nguyên nhân. (i)~Câu đếm lượt chấm chờ duyệt quét cả bảng 456.149 dòng do cách Prisma gửi tham số không khớp với chỉ mục từng phần, mất 1,65--3,26~s; thử một chỉ mục phù hợp thì câu này còn 0,08~ms. (ii)~Phép kiểm tra sức khỏe của
-EMQX khởi động một máy ảo Erlang mỗi 10~s, tốn khoảng 7~s CPU. (iii)~Một vCPU phải chia cho Node, PostgreSQL, Redis, Traefik, EMQX và MinIO.
+EMQX khởi động một máy ảo Erlang mỗi 10~s, mỗi lần tốn khoảng 7~s CPU. (iii)~Một vCPU phải chia cho Node, PostgreSQL, Redis, Traefik, EMQX và MinIO.
 \par\end{samepage}
 
-Với các việc nặng, chạy lương cho 4.776 người mất 403,8~s một lượt, so với 11,3~s trên máy phát triển. BullMQ coi việc này bị treo, chạy lại lần hai rồi đánh dấu thất bại. Chốt kỳ 4.804 phiếu mất 92,6~s. Kỳ lương ở quy mô 5.000 người do đó chạy được
-trên máy phát triển nhưng chưa chạy xong trên VPS này.
+Với các việc nặng, chạy lương cho 4.776 người mất 403,8~s một lượt, so với 11,3~s cho 4.804 người trên máy phát triển. BullMQ coi việc này bị treo, chạy lại lần hai rồi đánh dấu thất bại. Chốt kỳ 4.804 phiếu mất 92,6~s. Kỳ lương ở quy mô 5.000 người chạy được
+trên máy phát triển nhưng chưa xong trên VPS này.
 
 Bảng~\ref{tab:quy_mo} so các cách viết truy vấn ở quy mô 5.000 người, đo trên máy phát triển 20 lõi và chỉ có ý nghĩa so sánh tương đối.
 
@@ -804,11 +804,13 @@ không còn. Bốn bản kê khai firmware sai và năm bản kê khai mô hình
 \subsection{Giao diện điện thoại}
 \label{section:5.7.3}
 
-Bản dựng production được duyệt qua 93 trang của năm vai mà không có lỗi console. Trên trình duyệt của laptop ở bề rộng 390~px, với mạng trễ 150~ms, 1,6~Mbps và CPU chậm 4 lần,
-khung giao diện hiện sau 0,70~s khi mở lần đầu và 0,17~s khi mở lại, và trang của nhân viên đạt 89 điểm Lighthouse mobile. Thông báo đẩy mã hóa dài 210~byte và không mang tên hay số tiền. Sáu ca e2e kiểm rằng đơn gửi khi mất mạng không bị tạo hai lần.
+Bản dựng production được kiểm qua 93 lượt mở trang của năm vai mà không có lỗi trong console của trình duyệt. Trên trình duyệt của laptop ở bề rộng 390~px, với mạng trễ 150~ms, 1,6~Mbps và CPU chậm 4 lần,
+khung giao diện hiện sau 0,70~s khi mở lần đầu và 0,17~s khi mở lại, và trang của nhân viên đạt 89 điểm Lighthouse mobile. Thông báo đẩy mã hóa dài 210~byte và không mang tên hay số tiền. Sáu ca e2e kiểm tra rằng đơn gửi khi mất mạng không bị tạo hai lần. Phép đo này chưa thay được một máy Android tầm thấp.
 
 \subsection{Đối chiếu với yêu cầu}
 \label{section:5.7.4}
+
+Bảng~\ref{tab:chua_do} liệt kê các phép thử đã có kế hoạch nhưng chưa thực hiện, cùng thứ còn thiếu để làm.
 
 \begin{table}[!htb]
 \centering
@@ -841,7 +843,7 @@ Tải trang trên máy Android tầm thấp & Một máy tầm thấp, mạng 3G
 \end{table}
 
 \looseness=-1
-Bảng~\ref{tab:chua_do} liệt kê các phép thử đã có kế hoạch nhưng chưa thực hiện. Bảng~\ref{tab:doi_chieu_f} và Bảng~\ref{tab:doi_chieu_nf} đối chiếu yêu cầu chức năng và phi chức năng: mức Đạt là có bằng chứng ở các mục trên, mức Một phần là còn phép thử chưa thực hiện hoặc còn phần chưa đạt.
+Bảng~\ref{tab:doi_chieu_f} và Bảng~\ref{tab:doi_chieu_nf} đối chiếu yêu cầu chức năng và phi chức năng: mức Đạt là nội dung yêu cầu đã có bằng chứng đo hoặc kiểm thử, mức Một phần là còn phần chưa thử hoặc chưa đạt.
 
 \begin{table}[!htb]
 \centering
@@ -862,7 +864,7 @@ F4 & Đạt & Máy hoạt động theo cảm biến khoảng cách và tự vào
 \hline
 F5 & Một phần & 30 bản ghi dồn lại gửi đủ, 604 bản ghi gửi hết qua TLS; chưa ngắt mạng 1 giờ \\
 \hline
-F6 & Một phần & Lệnh mở từ dashboard về \texttt{DONE}, máy chào và đọc tên người vừa chấm; servo chưa gắn thanh chắn \\
+F6 & Một phần & Mở được từ dashboard, đọc đúng tên người chấm; servo chưa gắn thanh chắn \\
 \hline
 F7 & Đạt & Duyệt máy thật qua dashboard đang triển khai, 13 ca e2e \\
 \hline
@@ -872,13 +874,13 @@ F9 & Một phần & OTA firmware 74~s, tự quay về bản cũ trên máy thậ
 \hline
 F10 & Đạt & 241 ca hồ sơ, 97 ca phân quyền \\
 \hline
-F11 & Một phần & 105 ca công và đơn; chưa có ca làm qua nửa đêm \\
+F11 & Một phần & 105 ca công và đơn; chưa hỗ trợ ca làm qua nửa đêm \\
 \hline
 F12 & Đạt & 105 ca công và đơn \\
 \hline
-F13 & Một phần & 133 ca lương; chạy lương cho 4.776 người chưa xong trên VPS \\
+F13 & Một phần & 133 ca lương; chạy lương cho 4.776 người chưa xong trên VPS; thuế làm thêm giờ chưa theo luật mới \\
 \hline
-F14 & Đạt & Trang điện thoại đo ở 390~px, 93 trang không lỗi \\
+F14 & Đạt & Trang điện thoại đo ở 390~px, 93 lượt mở trang không lỗi \\
 \hline
 F15 & Đạt & Đẩy 210~byte, đọc lại dữ liệu đã tải, 6 ca đơn khi mất mạng \\
 \hline
@@ -908,7 +910,7 @@ NF6 & Một phần & TLS, JWT riêng từng máy, phạm vi theo dòng, TOTP; Se
 \hline
 NF7 & Một phần & Tìm, lọc, phân trang có đủ, đáp ứng 10 phiên đồng thời; quá tải ở 20 phiên, chưa chạy xong lương cho 4.776 người trên VPS \\
 \hline
-NF8 & Đạt & Hai ngôn ngữ ở máy và web, thiếu bản dịch là lỗi lúc build \\
+NF8 & Đạt & Hai ngôn ngữ ở máy và web; cổng nhân viên đo ở bề rộng 390~px \\
 \hline
 NF9 & Đạt & Một ESP32-S3 và các module bán sẵn trên một mạch đế \\
 \hline
@@ -918,7 +920,7 @@ NF9 & Đạt & Một ESP32-S3 và các module bán sẵn trên một mạch đ�
 \section{Các giải pháp và đóng góp nổi bật}
 \label{section:5.8}
 
-Mục này trình bày bảy giải pháp cụ thể đứng sau các đóng góp đã nêu ở Mục~\ref{section:1.3}. Mỗi giải pháp gồm vấn đề, cách giải quyết và kết quả. Bảng~\ref{tab:dong_gop} tóm tắt cả bảy.
+Mục này trình bày bảy giải pháp cụ thể đứng sau các đóng góp đã nêu ở Mục~\ref{section:1.3}. Mỗi giải pháp gồm vấn đề, cách giải quyết và kết quả. Bảng~\ref{tab:dong_gop} tóm tắt cả bảy theo vấn đề và kết quả đo.
 
 \begin{table}[!htb]
 \centering
@@ -931,9 +933,9 @@ Mục này trình bày bảy giải pháp cụ thể đứng sau các đóng gó
 \hline
 Kernel ESP-DL khớp từng bit & Đồ thị chưa vá mất 444,8~ms & Giảm 25,0\% thời gian, không đổi một bit \\
 \hline
-Chọn cấu hình lượng tử bằng thước đo của máy & AUC công khai không phản ánh số mặt thật bị loại & 30 cấu hình qua cùng một quy tắc \\
+Chọn cấu hình lượng tử theo quy tắc cố định & AUC công khai không phản ánh số mặt thật bị loại & 30 cấu hình qua cùng một quy tắc \\
 \hline
-Chống giả mạo cho OV5640 & Mô hình huấn luyện từ đầu chỉ đạt AUC 0,6473 & Cả bước chặn 66/66 khung giả \\
+Chống giả mạo cho OV5640 & Bản tự huấn luyện đầu tiên chỉ đạt AUC 0,6473 & Cả bước chặn 66/66 khung giả \\
 \hline
 Giữ RAM nội cho Wi-Fi và DMA & Ba mô hình chiếm 94~KB, TLS cần vùng đệm liền & Đáy 28.675~B khi có TLS \\
 \hline
@@ -941,7 +943,7 @@ Lượt chấm không mất, không trùng & Mạng giao ít nhất một lần,
 \hline
 Cập nhật từ xa có đường quay về & Gói mô hình hỏng vẫn khởi động được & OTA 74~s, bản lỗi tự quay về trên máy thật \\
 \hline
-Nghiệp vụ trên máy chủ nhỏ & Tổng hợp ở Node chiếm 586~MB heap & Chỉ thêm 3~MB, nhanh hơn 40 lần \\
+Nghiệp vụ trên máy chủ nhỏ & Tổng hợp ở Node chiếm 586~MB heap & Chỉ thêm 3~MB, nhanh hơn gần 40 lần \\
 \hline
 \end{tabular}
 \end{table}
@@ -949,7 +951,9 @@ Nghiệp vụ trên máy chủ nhỏ & Tổng hợp ở Node chiếm 586~MB heap
 \subsection{Kernel ESP-DL khớp từng bit}
 \label{section:5.8.1}
 
-Một lượt chấm đi qua ba mô hình với tổng 287,3 triệu MAC trên chip 240~MHz, trong khi NF1 chỉ cho 360~ms. ESP-DL nguyên bản mất 444,8~ms. Bảng~\ref{tab:gio_theo_op} là thời gian theo loại phép toán, đo bằng \texttt{profile\_module} và lệch vài phần trăm so với thời gian một khung. Tích chập chiếm 69--75\%, activation chạy riêng chiếm 17--24\%. Phân tích từng module cho thấy nhiều mẫu đi qua đường chậm: tích chập 1$\times$1 đọc lại trọng số từ PSRAM
+Một lượt chấm đi qua ba mô hình với tổng 287,3 triệu MAC trên chip 240~MHz, trong khi NF1 chỉ cho 360~ms. ESP-DL nguyên bản mất 444,8~ms, vượt mức này 24\%, tức phải bớt ít nhất 84,8~ms.
+
+Bảng~\ref{tab:gio_theo_op} là thời gian theo loại phép toán, đo bằng \texttt{profile\_module} và lệch vài phần trăm so với thời gian một khung. Tích chập chiếm 69--75\%, hàm kích hoạt chạy riêng chiếm 17--24\%. Phân tích từng module cho thấy nhiều mẫu đi qua đường chậm: tích chập 1$\times$1 đọc lại trọng số từ PSRAM
 ở mỗi điểm, khối ECA tách thành năm phép toán nhỏ, tích chập đầu 3 kênh không khớp bội 16.
 
 \begin{table}[!htb]
@@ -963,7 +967,7 @@ Một lượt chấm đi qua ba mô hình với tổng 287,3 triệu MAC trên c
 \hline
 Tích chập & 43,3 & 64,3 & 221,9 \\
 \hline
-Activation chạy riêng & 15,2 & 14,5 & 51,1 \\
+Hàm kích hoạt chạy riêng & 15,2 & 14,5 & 51,1 \\
 \hline
 Còn lại & 4,7 & 6,4 & 28,1 \\
 \hline
@@ -975,28 +979,28 @@ Tổng & 63,2 & 85,2 & 301,1 \\
 Đồ án không sửa mã nguồn esp-dl mà bổ sung phép toán từ bên ngoài, theo từng cặp bản vá Python và module C++ đã mô tả ở Mục~\ref{section:4.3.4}. Một bản vá chỉ được giữ khi chip khớp mô phỏng từng bit trên khung OV5640 thật và thời gian giảm. Quy tắc này tách tốc độ khỏi chất
 lượng: bản vá giữ nguyên số nguyên không làm đổi độ chính xác và không cần đánh giá lại, chỉ bản vá làm tròn mới phải qua thang.
 
-Kết quả ở Hình~\ref{fig:chuoi_toi_uu}: một lượt giảm từ 444,8~ms xuống 333,8~ms mà không đổi một bit. So với TFLite Micro + esp-nn, bản triển khai nhanh hơn 10,51 lần. Đổi lại, ảnh ứng dụng lớn gấp 3,3 lần, và khi nâng phiên bản esp-dl phải
-kiểm tra lại cả bảy phép toán.
+Kết quả ở Hình~\ref{fig:chuoi_toi_uu}: một lượt giảm từ 444,8 xuống 333,8~ms mà không đổi một bit. So với TFLite Micro + esp-nn, bản triển khai nhanh hơn 10,51 lần. Đổi lại, tệp ứng dụng lớn gấp 3,3 lần, và nâng phiên bản esp-dl thì phải
+kiểm lại bảy phép toán.
 
-\subsection{Chọn cấu hình lượng tử bằng thước đo của máy}
+\subsection{Chọn cấu hình lượng tử theo quy tắc cố định}
 \label{section:5.8.2}
 
-Biến thể gộp PReLU của nhánh chống giả mạo có AUC 0,8217 trên CelebA-Spoof, cao hơn mô hình float, và chạy khoảng 39,6~ms so với 72,63~ms của cấu hình đã chọn. Nếu chỉ nhìn thước đo công khai, đây là lựa chọn tốt nhất. Trên khung OV5640, nó chỉ giữ 49/62 mặt thật, tức từ chối
-nhầm 21\% khung mặt thật.
+Biến thể gộp PReLU theo lưới đầu vào của nhánh chống giả mạo có AUC 0,8249 trên CelebA-Spoof, cao nhất Bảng~\ref{tab:thang_gia_mao}, và chạy khoảng 39,6~ms so với 72,63~ms của cấu hình đã chọn. Nếu chỉ nhìn thước đo công khai, đây là lựa chọn tốt nhất. Trên khung OV5640, nó chỉ giữ 50/62 mặt thật, tức từ chối
+nhầm 19\%.
 
-Đồ án cố định ba điều trước khi chạy thang: (i)~mỗi nhánh đi trọn bốn bậc kể cả khi bậc đầu đã đạt; (ii)~mức chấp nhận gồm cả thước đo công khai lẫn tập OV5640; (iii)~quy tắc chọn được viết thành mã chạy tự động, không phụ thuộc người đọc bảng. Thời gian lấy trên chip và độ chính xác
-lấy trên đồ thị đã vá, tức mọi số trong bảng là số của đúng tệp nạp lên máy.
+Đồ án cố định ba điều trước khi chạy thang: (i)~mỗi nhánh đi trọn bốn bậc kể cả khi bậc đầu đã đạt; (ii)~mức chấp nhận của nhánh chống giả mạo có thêm tập OV5640; (iii)~quy tắc chọn được viết thành mã chạy tự động, không phụ thuộc người đọc bảng. Thời gian lấy trên chip và độ chính xác
+lấy trên đồ thị đã vá, tức số của cấu hình được chọn là số của đúng tệp nạp lên máy.
 
 Tổng cộng 30 cấu hình lượng tử của ba nhánh đi qua cùng một quy tắc, và cấu hình được chọn cho mỗi nhánh là cấu hình đang chạy trên máy.
 
 \subsection{Chống giả mạo cho OV5640}
 \label{section:5.8.3}
 
-Mô hình chống giả mạo đồ án huấn luyện từ đầu trên các tập công khai chỉ đạt AUC 0,6473 trên 85 khung OV5640, và để lọt 81,0\% khung giả khi giữ tỉ lệ từ chối nhầm ở 5\%. Đồ án tìm nguyên nhân bằng cách đo độ nét bề mặt. Trong tập huấn luyện, ảnh giả nét hơn mặt thật, với tỉ số thật trên
-giả là 0,915. Trên máy thì ngược lại: mặt thật nét hơn, tỉ số 1,591. Các phép hiệu chỉnh như làm mờ nhân cả hai phía với cùng một hệ số và không đảo được quan hệ này. Độ bão hòa màu của mặt thật cũng lệch 1,82 lần, 0,6556 trên máy so với 0,3606 trong tập huấn luyện. Càng khớp với tập huấn luyện, mô hình càng đi ngược dữ liệu của máy.
+Bản chống giả mạo tự huấn luyện đầu tiên chỉ đạt AUC 0,6473 trên 85 khung OV5640 có lúc đó, gồm 64 khung thật và 21 khung giả, và để lọt 81,0\% khung giả khi giữ tỉ lệ từ chối nhầm ở 5\%. Đồ án tìm nguyên nhân bằng cách đo độ nét bề mặt. Trong tập huấn luyện, ảnh giả nét hơn mặt thật, với tỉ số thật trên
+giả là 0,915. Trên máy thì ngược lại: mặt thật nét hơn, tỉ số 1,591. Các phép hiệu chỉnh, chẳng hạn làm mờ, nhân cả hai phía với cùng một hệ số và không đảo được quan hệ này. Độ bão hòa màu của mặt thật cũng lệch 1,82 lần, 0,6556 trên máy so với 0,3606 trong tập huấn luyện. Càng khớp với tập huấn luyện, mô hình càng đi ngược dữ liệu của máy, và bản tự huấn luyện tốt nhất dừng ở AUC 0,9449.
 
-Đồ án chuyển sang chọn điểm khởi tạo trong các bộ trọng số tiền huấn luyện công khai, bằng cách đánh giá chúng trên đúng đường ảnh của chip. Bảng~\ref{tab:mo_hinh_cong_khai} là kết quả với mô hình float trên 87 khung; cột cuối là số mặt thật bị loại khi chặn hết khung màn hình. Hai mô hình của
-Minivision giữ đủ 62 mặt thật ở vùng cắt 2,7 lần. Phần lớn mô hình huấn luyện trên CelebA-Spoof mất từ 6 tới 34 mặt. facenox giữ đủ ở vùng cắt 1,5 lần, nhưng cần 108,9 triệu MAC, gấp 2,6 lần V1SE, và mất 5 mặt ở vùng cắt 2,7 lần mà firmware dùng.
+Đồ án chuyển sang chọn mô hình trong các bộ trọng số công khai trên GitHub, ModelScope và Open Model Zoo, bằng cách đánh giá chúng trên đúng đường ảnh của chip. Bảng~\ref{tab:mo_hinh_cong_khai} là kết quả với mô hình float trên 87 khung; cột cuối là số mặt thật bị loại khi chặn hết khung màn hình. Hai mô hình của
+Minivision giữ đủ 62 mặt thật ở vùng cắt 2,7 lần. Phần lớn mô hình huấn luyện trên CelebA-Spoof mất từ 6 tới 34 mặt. facenox giữ đủ ở vùng cắt 1,5 lần, nhưng cần 108,9 triệu MAC, gấp 2,7 lần V1SE, và mất 5 mặt ở vùng cắt 2,7 lần mà firmware dùng.
 
 \begin{table}[!htb]
 \centering
@@ -1007,9 +1011,9 @@ Minivision giữ đủ 62 mặt thật ở vùng cắt 2,7 lần. Phần lớn m
 \hline
 \textbf{Mô hình} & \textbf{Huấn luyện trên} & \textbf{Vùng cắt} & \textbf{AUC} & \textbf{Thật mất} \\
 \hline
-MiniFASNetV1SE, Minivision & Bộ riêng & 2,7 & 1,0000 & 0/62 \\
+MiniFASNetV1SE, Minivision & Dữ liệu riêng & 2,7 & 1,0000 & 0/62 \\
 \hline
-MiniFASNetV2, Minivision & Bộ riêng & 2,7 & 1,0000 & 0/62 \\
+MiniFASNetV2, Minivision & Dữ liệu riêng & 2,7 & 1,0000 & 0/62 \\
 \hline
 facenox & CelebA-Spoof & 1,5 & 1,0000 & 0/62 \\
 \hline
@@ -1029,20 +1033,20 @@ hairymax \texttt{print-replay\_1.5\_128} & CelebA-Spoof & 1,5 & 0,9032 & 34/62 \
 \end{table}
 
 \begin{samepage}
-Các mô hình đứng đầu dựa vào vành ngữ cảnh quanh khuôn mặt: cùng trọng số V2, ở vùng cắt 1,0 lần mất 21/64 mặt thật. Cách cắt cũng ảnh hưởng rõ. Ô vuông trượt theo khung cho khoảng cách +0,553 giữa phân vị 5 của mặt thật và phân vị 95 của khung giả, còn hình chữ nhật kéo giãn như kho gốc chỉ
-cho +0,022 do làm sai tỉ lệ viền máy. Giữa V1SE và V2, đồ án chọn V1SE với khoảng cách sau lượng tử hóa +0,559 so với +0,365.
+Các mô hình đứng đầu dựa vào vành ngữ cảnh quanh khuôn mặt: cùng trọng số V2, ở vùng cắt 1,0 lần mất 21/64 mặt thật của 85 khung nói trên. Cách cắt cũng ảnh hưởng rõ. Với V1SE ở vùng cắt 4,0 lần, ô vuông trượt theo khung cho khoảng cách +0,553 giữa phân vị 5 của mặt thật và phân vị 95 của khung giả, còn hình chữ nhật kéo giãn như kho gốc chỉ
+cho +0,022 do làm sai tỉ lệ viền điện thoại. Giữa V1SE và V2, đồ án chọn V1SE với khoảng cách sau lượng tử hóa +0,559 so với +0,365.
 \par\end{samepage}
 
-Điểm của một mặt thật có thể thay đổi từ 0,023 lên 0,877 trong chưa đầy một giây, và máy thử 3 lần rồi mới báo giả mạo. Kết quả là AUC 1,0000 trên khung màn hình. Cả bước chống giả mạo của máy chặn 66/66 khung giả và giữ 59/62 mặt thật, trong giới hạn của tập đo đã nêu ở
+Điểm của một mặt thật có thể thay đổi từ 0,023 lên 0,877 trong chưa đầy một giây, và máy thử 3 lần rồi mới báo giả mạo. Mô hình đạt AUC 1,0000 trên khung màn hình. Cả bước chống giả mạo của máy chặn 66/66 khung giả và giữ 59/62 mặt thật, trong giới hạn của tập đo đã nêu ở
 Mục~\ref{section:5.4}.
 
 \subsection{Giữ RAM nội cho Wi-Fi và DMA}
 \label{section:5.8.4}
 
 RAM nội là tài nguyên khan hiếm nhất của máy. Wi-Fi và DMA của camera, màn hình đều cần nó, và NF2 yêu cầu đáy từ 24~KB. Theo mặc định, ba mô hình chiếm 94~KB RAM nội, một phiên TLS cần vùng đệm vào 16~KB liền và đệm ra 4~KB, hai task mạng cần thêm 11~KB ngăn xếp. Tổng dung lượng trống chưa phản
-ánh hết tình hình: ở một lượt đo còn 32.655~B trống nhưng khối liền lớn nhất chỉ 22.516~B, do 4.700~B nằm ở RTCRAM, nơi FreeRTOS không đặt được ngăn xếp, và 4.636~B bị phân mảnh thành bảy khe giữa 289 khối đã cấp.
+ánh hết tình hình: ở một lượt đo còn 32.655~B trống nhưng khối liền lớn nhất chỉ 22.516~B, chủ yếu do 4.700~B nằm ở RTCRAM, nơi FreeRTOS không đặt được ngăn xếp, và 4.636~B bị phân mảnh thành bảy khe giữa 289 khối đã cấp.
 
-Bảng~\ref{tab:doi_ram} là các thay đổi trả lại RAM nội. Trong đó, giảm đệm bounce là thay đổi duy nhất tăng cả tổng trống lẫn khối liền lớn nhất, do phần thu về nằm đúng trong vùng DMA nội và gộp được với vùng trống bên cạnh. Chuyển ngăn xếp của task MQTT sang PSRAM làm tổng trống tăng nhưng khối
+Bảng~\ref{tab:doi_ram} là các thay đổi trả lại RAM nội. Trong đó, giảm đệm bounce làm khối liền lớn nhất tăng mạnh nhất, do phần thu về nằm đúng trong vùng DMA nội và gộp được với vùng trống bên cạnh. Chuyển ngăn xếp của task MQTT sang PSRAM làm tổng trống tăng nhưng khối
 liền giảm 256~B, do khối điều khiển task vẫn ở RAM nội.
 
 \begin{table}[!htb]
@@ -1054,7 +1058,7 @@ liền giảm 256~B, do khối điều khiển task vẫn ở RAM nội.
 \hline
 \textbf{Thay đổi} & \textbf{Thu về} & \textbf{Đánh đổi} \\
 \hline
-Guard chuyển đối tượng nhỏ của ESP-DL sang PSRAM & RAM nội lấy khi dựng từ 94~KB về 0 & Thêm PSRAM \\
+Chuyển đối tượng nhỏ của ESP-DL sang PSRAM & RAM nội lấy khi dựng từ 94~KB về 0 & Thêm PSRAM \\
 \hline
 Đệm mbedTLS sang PSRAM & Đệm vào 16.384~B, đệm ra 4.096~B & Thêm PSRAM \\
 \hline
@@ -1065,7 +1069,7 @@ Guard chuyển đối tượng nhỏ của ESP-DL sang PSRAM & RAM nội lấy k
 \end{tabular}
 \end{table}
 
-Khi chạy đủ giao diện và phiên TLS, máy có đáy 28.675~B sau 16 phút, cao hơn yêu cầu 4.099~B. Chi phí được chuyển sang PSRAM.
+Khi chạy đủ giao diện và phiên TLS, máy có đáy 28.675~B sau 16 phút, dư 4.099~B so với yêu cầu.
 
 \subsection{Lượt chấm không mất, không trùng}
 \label{section:5.8.5}
@@ -1104,8 +1108,8 @@ Kết quả đo ở Mục~\ref{section:5.7.1} cho thấy 604 bản ghi được 
 
 Máy được lắp ở lối ra vào và không nối cáp với máy tính. Nếu một bản firmware hay gói mô hình hỏng mà máy không tự khắc phục được, người vận hành phải đến tận nơi nạp lại. Gói mô hình khó xử lý hơn firmware: máy vẫn khởi động bình thường nhưng không nhận ra người nào.
 
-Đồ án dùng hai khe firmware và hai khe mô hình, bản mới luôn được ghi vào khe không chạy. Địa chỉ, định dạng sha256 và cỡ ảnh được kiểm trước khi ghi flash, và sha256 được
-băm trên chính luồng dữ liệu đang tải. Bản mới chạy ở trạng thái thử tới khi đủ 30~s và mô hình đã nạp. Khi gói mô hình không nạp được, máy quay về khe cũ đúng một lần, được ghi nhớ bằng một khóa trong NVS, để hai gói cùng hỏng không làm máy đổi khe liên tục. Nếu
+Đồ án dùng hai khe firmware và hai khe mô hình, bản mới luôn được ghi vào khe không chạy. Địa chỉ, định dạng sha256 và cỡ tệp được kiểm trước khi ghi flash, và sha256 được
+tính trên chính luồng dữ liệu đang tải. Bản mới chạy ở trạng thái thử tới khi đủ 30~s và mô hình đã nạp. Khi gói mô hình không nạp được, máy quay về khe cũ đúng một lần, được ghi nhớ bằng một khóa trong NVS, để hai gói cùng hỏng không làm máy đổi khe liên tục. Nếu
 gói đang dùng hỏng ngoài lượt thử, máy tiếp tục chạy không có AI và báo mã lỗi về máy chủ, để vẫn nhận được bản kế tiếp.
 
 Một lần cập nhật firmware mất 74~s và bản mới tự xác nhận ở giây 30. Khi một bản firmware lỗi thật sự xuất hiện (Mục~\ref{section:5.7.2}), máy đã tự quay về bản trước và báo về máy chủ mà không cần can thiệp tại chỗ. Chín bản kê khai sai đều bị từ chối, và khi phân vùng \texttt{models\_0} bị xóa, máy vẫn chạy và
@@ -1119,10 +1123,10 @@ Hệ thống chạy trên VPS 1 vCPU, 2~GB RAM, và cách viết truy vấn ản
 Đồ án đặt năm quy tắc cho mọi truy vấn lớn: (i)~số tổng hợp được gộp ở PostgreSQL; (ii)~ngày công chia mảnh theo tháng, truy vấn một tháng chỉ đọc một mảnh; (iii)~danh sách dài dùng con trỏ trên cặp khóa có thứ tự toàn phần, trang 1.000 nhanh như trang đầu và lượt ghi xen giữa không làm lặp dòng; (iv)~phép đếm có
 giới hạn trên, quá giới hạn thì giao diện hiển thị là hơn 10.000; (v)~việc dài được đưa vào hàng đợi, chia lô và chạy lại được.
 
-Gộp ở PostgreSQL mất 82~ms với heap thêm 3~MB, nhanh hơn 40 lần so với tổng hợp ở Node, và con trỏ giữ 1,36~ms ở trang 1.000. Phần quá tải ở Mục~\ref{section:5.6.2} đến từ một câu nằm ngoài quy tắc và từ việc tính lương dài trên
-một vCPU.
+Gộp ở PostgreSQL mất 82~ms với heap thêm 3~MB, nhanh hơn gần 40 lần so với tổng hợp ở Node, và con trỏ giữ 1,36~ms ở trang 1.000. Phần quá tải ở Mục~\ref{section:5.6.2} đến từ một câu đếm nằm ngoài quy tắc, phép kiểm tra sức khỏe của EMQX và
+một vCPU chia cho mọi dịch vụ.
 
 Tổng hợp lại, ba mô hình chạy một lượt trong 353,6~ms lúc rảnh và 406,2~ms khi có xem trước, bước chống giả mạo chặn 66/66 khung giả của tập OV5640, và backend đạt 982/982 ca e2e.
-Phần chưa đạt trọn là NF1 ở điểm vận hành, độ chính xác của nhận diện sau lượng tử hóa và khả năng chịu tải của VPS.
+Phần chưa đạt đáng kể nhất là NF1 ở điểm vận hành, độ chính xác của nhận diện sau lượng tử hóa và khả năng chịu tải của VPS.
 
 \end{document}
