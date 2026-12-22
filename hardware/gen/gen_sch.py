@@ -198,9 +198,9 @@ FOOTPRINTS = {
 }
 
 
-def sym_pin(name: str, number: int, x: float, y: float, angle: int) -> str:
+def sym_pin(name: str, number: int, x: float, y: float, angle: int, length: float = STUB) -> str:
     return (
-        f"        (pin passive line (at {x} {y} {angle}) (length {STUB})\n"
+        f"        (pin passive line (at {x} {y} {angle}) (length {length})\n"
         f'          (name "{name}" {FONT})\n'
         f'          (number "{number}" {FONT})\n'
         f"        )"
@@ -231,20 +231,42 @@ def lib_symbol(ref: str, left: list, right: list) -> str:
     return "\n".join(out)
 
 
+def polyline(points: list[tuple[float, float]], width: float) -> str:
+    joined = " ".join(f"(xy {x} {y})" for x, y in points)
+    stroke = f"(stroke (width {width}) (type default))"
+    return f"        (polyline (pts {joined}) {stroke} (fill (type none)))"
+
+
+def two_pin_body(ref: str) -> list[str]:
+    """The IEC outline: a box for a resistor, two plates and a plus on pin 1 for an electrolytic."""
+    if ref[0] == "R":
+        return [
+            "        (rectangle (start -1.27 2.54) (end 1.27 -2.54)",
+            "          (stroke (width 0.254) (type default)) (fill (type none)))",
+        ]
+    return [
+        polyline([(0, 2.54), (0, 0.635)], 0),
+        polyline([(-2.032, 0.635), (2.032, 0.635)], 0.4),
+        polyline([(-2.032, -0.635), (2.032, -0.635)], 0.4),
+        polyline([(0, -0.635), (0, -2.54)], 0),
+        polyline([(-2.54, 1.778), (-1.524, 1.778)], 0.2),
+        polyline([(-2.032, 2.286), (-2.032, 1.27)], 0.2),
+    ]
+
+
 def lib_two_pin(ref: str) -> str:
     return "\n".join(
         [
-            f'    (symbol "kiosk:{ref}" (pin_names (offset 0.508) hide)',
+            f'    (symbol "kiosk:{ref}" (pin_numbers hide) (pin_names (offset 0.508) hide)',
             "      (exclude_from_sim no) (in_bom yes) (on_board yes)",
             f'      (property "Reference" "{ref[0]}" (at 3.81 1.27 0) {FONT})',
             f'      (property "Value" "{ref}" (at 3.81 -1.27 0) {FONT})',
             '      (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))',
             '      (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))',
             f'      (symbol "{ref}_1_1"',
-            "        (rectangle (start -1.27 2.54) (end 1.27 -2.54)",
-            "          (stroke (width 0.254) (type default)) (fill (type none)))",
-            sym_pin("1", 1, 0, 5.08, 270),
-            sym_pin("2", 2, 0, -5.08, 90),
+            *two_pin_body(ref),
+            sym_pin("1", 1, 0, 5.08, 270, 2.54),
+            sym_pin("2", 2, 0, -5.08, 90, 2.54),
             "      )",
             "    )",
         ]
