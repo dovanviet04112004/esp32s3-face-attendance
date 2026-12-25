@@ -63,8 +63,8 @@ Chương~\ref{chapter:Experiment} được lấy trên chính board ESP32-S3-CAM
 
 \begin{figure}[!htb]
 \centering
-\anh{anh_ban_lap.jpg}{0.8\textwidth}{6cm}
-\caption{Máy chấm công lắp trên mạch đế.}
+\anh{anh_ban_lap.jpg}{0.8\textwidth}{8.4cm}
+\caption{Máy chấm công lắp trên mạch đế, bên phải là khối pin.}
 \label{fig:ban_lap}
 \end{figure}
 
@@ -75,7 +75,7 @@ Hộp pin cho 8,3~V, hai module được chỉnh ở 5,11--5,12~V. Khối không
 \begin{figure}[!htb]
 \centering
 \anh{anh_khoi_pin.jpg}{0.6\textwidth}{5cm}
-\caption{Khối pin 2S và hai module hạ áp.}
+\caption{Khối pin 2S và hai module hạ áp, quấn băng cách điện.}
 \label{fig:khoi_pin}
 \end{figure}
 
@@ -364,16 +364,14 @@ Mỗi màn hình là một lớp con của \texttt{Screen}, và \texttt{ScreenMa
 độ phủ, rồi \texttt{cam} trộn bản đồ này vào từng dải 20 dòng ngay khi đẩy ra màn hình. Lớp phủ nhờ đó không tốn thêm lượt ghi SPI nào và không phải quét lại cả khung. Hai bản của lớp phủ được dùng luân phiên theo
 quy tắc giữ chỗ: \texttt{ui} không được xóa bản mà \texttt{cam} đang đọc. Khi chưa có quy tắc này, 156/660 khung bị lỗi lúc chạm liên tục; sau khi áp dụng, 0/840 khung bị lỗi.
 
-Chữ lấy từ bảng glyph 4~bit sinh sẵn từ phông MiSans, với 109 chuỗi khai báo ở \texttt{StrId} bằng hai ngôn ngữ. Hình~\ref{fig:man_may} là màn quét và màn lấy mẫu. Màn lấy mẫu có ba vạch sáng dần theo
+Chữ lấy từ bảng glyph 4~bit sinh sẵn từ phông MiSans, với 109 chuỗi khai báo ở \texttt{StrId} bằng hai ngôn ngữ. Hình~\ref{fig:man_may} là màn quét khi chưa có khuôn mặt. Màn lấy mẫu có ba vạch sáng dần theo
 số mẫu đã giữ, đổi câu nhắc theo tư thế đang chờ, và luôn hiện tên người đang được chụp ở thanh trên để tránh gán nhầm người. Màn Cài đặt gồm các nhóm ngôn ngữ, Wi-Fi, độ sáng, âm lượng và thông tin
 thiết bị, giá trị được ghi vào NVS.
 
 \begin{figure}[!htb]
 \centering
 \anh{anh_man_quet.jpg}{0.4\textwidth}{7cm}
-\hspace{4mm}
-\anh{anh_man_mau.jpg}{0.4\textwidth}{7cm}
-\caption{Màn quét và màn lấy mẫu trên máy chấm công.}
+\caption{Màn quét trên máy chấm công.}
 \label{fig:man_may}
 \end{figure}
 
